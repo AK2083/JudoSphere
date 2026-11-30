@@ -116,7 +116,7 @@ Competition-day **Persona** is a GitHub Projects **multi-select** on **JudoSpher
 | Competitor          | Athlete competing                     |
 | Spectator           | Audience (not an operational role)    |
 
-Agents: read Persona from Planning via `projectPersonaFieldName` before UX, permission, host-vs-client, or copy decisions (wiring lands in later Tasks).
+Agents: `next-context` / orientation inject include **Persona** next to Feature/Task ids (Task override when set; `(unset)` when missing). Read Persona before UX, permission, host-vs-client, or copy decisions.
 
 ## Agent wiring
 

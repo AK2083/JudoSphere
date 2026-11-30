@@ -374,6 +374,16 @@ def build_next_task_context(feature_number: int | None = None) -> str:
     tasks = fetch_feature_tasks(feature)
     open_tasks = [t for t in tasks if task_is_open(t)]
     lines.append(f"Active Feature: #{feature}")
+    existing_early = load_state()
+    previous_active_early = _coerce_issue_number(existing_early.get("activeTaskIssue"))
+    persona_task = previous_active_early
+    if persona_task is None and open_tasks:
+        persona_task = int(open_tasks[0]["number"])
+    persona = resolve_workflow_persona(feature, persona_task)
+    lines.append(
+        f"Persona: **{persona['label']}** "
+        f"(from {persona['source']}; field `{persona_field_name()}`)"
+    )
     if not tasks:
         lines.append(
             "No Task sub-issues found for this Feature (or `gh` unavailable). "
@@ -390,8 +400,8 @@ def build_next_task_context(feature_number: int | None = None) -> str:
         marker = "OPEN" if task_is_open(task) else "DONE"
         lines.append(f"- #{task.get('number')} [{marker}] {task.get('title')}")
 
-    existing = load_state()
-    previous_active = _coerce_issue_number(existing.get("activeTaskIssue"))
+    existing = existing_early
+    previous_active = previous_active_early
 
     if open_tasks:
         nxt = open_tasks[0]
@@ -540,6 +550,14 @@ def build_feature_orientation_briefing(
     def bullets(items: list[str]) -> str:
         return "\n".join(f"  - {item}" for item in items) if items else "  - (none listed)"
 
+    persona = resolve_workflow_persona(
+        feature_number, next_number if next_task is not None else None
+    )
+    persona_line = (
+        f"- Persona: **{persona['label']}** (from {persona['source']}; "
+        f"field `{persona_field_name()}`)"
+    )
+
     lines = [
         "## Orientation facts (for skill `brief-active-task`)",
         "",
@@ -559,6 +577,7 @@ def build_feature_orientation_briefing(
             else "- First open Task: (none — all Tasks done or missing)"
         ),
         f"- Build order: {len(all_tasks)} Task(s) (ascending issue number)",
+        persona_line,
         "",
         "### Feature user story (raw)",
         feature_story or "(missing — infer carefully from title + ACs)",
@@ -849,6 +868,120 @@ def fetch_issue_project_items(issue_id: str) -> list[dict[str, Any]]:
     except (KeyError, TypeError):
         return []
     return [item for item in (items or []) if isinstance(item, dict)]
+
+
+def persona_field_name(cfg: dict[str, Any] | None = None) -> str:
+    """Configured Planning Persona field name (default `Persona`)."""
+    cfg = cfg or load_config()
+    name = str(cfg.get("projectPersonaFieldName") or "Persona").strip()
+    return name or "Persona"
+
+
+def format_persona_label(personas: list[str] | None) -> str:
+    """Display string for inject lines; empty → clear unset signal."""
+    names = [str(p).strip() for p in (personas or []) if str(p).strip()]
+    return ", ".join(names) if names else "(unset)"
+
+
+def fetch_project_item_persona(item_id: str, field_name: str) -> list[str]:
+    """Read Persona option names from a Projects V2 item (multi- or single-select)."""
+    wanted = field_name.casefold()
+    data = gh_graphql(
+        """
+        query($id:ID!) {
+          node(id:$id) {
+            ... on ProjectV2Item {
+              fieldValues(first:40) {
+                nodes {
+                  ... on ProjectV2ItemFieldSingleSelectValue {
+                    name
+                    field { ... on ProjectV2FieldCommon { name } }
+                  }
+                  ... on ProjectV2ItemFieldMultiSelectValue {
+                    options { name }
+                    field { ... on ProjectV2FieldCommon { name } }
+                  }
+                }
+              }
+            }
+          }
+        }
+        """,
+        {"id": item_id},
+    )
+    try:
+        nodes = data["data"]["node"]["fieldValues"]["nodes"]
+    except (KeyError, TypeError):
+        return []
+    names: list[str] = []
+    for node in nodes or []:
+        if not isinstance(node, dict):
+            continue
+        field_meta = node.get("field") or {}
+        if str(field_meta.get("name") or "").casefold() != wanted:
+            continue
+        options = node.get("options")
+        if isinstance(options, list):
+            for opt in options:
+                if isinstance(opt, dict):
+                    label = str(opt.get("name") or "").strip()
+                    if label:
+                        names.append(label)
+            return names
+        single = str(node.get("name") or "").strip()
+        return [single] if single else []
+    return []
+
+
+def fetch_issue_persona(issue_number: int, cfg: dict[str, Any] | None = None) -> list[str]:
+    """Persona values for an issue on the configured Planning project (empty if unset)."""
+    cfg = cfg or load_config()
+    if not cfg.get("projectTitle"):
+        return []
+    project = resolve_project_v2(cfg)
+    if not project:
+        return []
+    issue_id = fetch_issue_node_id(int(issue_number), cfg)
+    if not issue_id:
+        return []
+    planning_id = str(project["id"])
+    item_id: str | None = None
+    for item in fetch_issue_project_items(issue_id):
+        if ((item.get("project") or {}).get("id")) == planning_id:
+            item_id = str(item.get("id") or "") or None
+            break
+    if not item_id:
+        return []
+    try:
+        return fetch_project_item_persona(item_id, persona_field_name(cfg))
+    except Exception as exc:  # noqa: BLE001
+        log(f"fetch_issue_persona failed for #{issue_number}: {exc}")
+        return []
+
+
+def resolve_workflow_persona(
+    feature_number: int,
+    task_number: int | None = None,
+    cfg: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Resolve Persona for inject: Task override when set, else Feature; never crash."""
+    cfg = cfg or load_config()
+    feature_personas = fetch_issue_persona(int(feature_number), cfg)
+    task_personas: list[str] = []
+    source = "feature" if feature_personas else "unset"
+    personas = list(feature_personas)
+    if task_number is not None:
+        task_personas = fetch_issue_persona(int(task_number), cfg)
+        if task_personas:
+            personas = list(task_personas)
+            source = "task"
+    return {
+        "personas": personas,
+        "source": source,
+        "label": format_persona_label(personas),
+        "featurePersonas": feature_personas,
+        "taskPersonas": task_personas,
+    }
 
 
 def ensure_project_item(issue_id: str, project_id: str) -> str | None:
