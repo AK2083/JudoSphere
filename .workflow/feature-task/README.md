@@ -66,6 +66,58 @@ Task creation defaults (skill `create-feature-tasks`):
 
 Optional: set `inProgressStatusId` / `doneStatusId` when GitHub issue planning statuses are available.
 
+## Persona field (Planning + Roadmap)
+
+Competition-day **Persona** is a GitHub Projects **multi-select** on **JudoSphere Planning** (delivery) and **JudoSphere Roadmap 2027** (quarterly view). Config key: `projectPersonaFieldName` (default `Persona`). Option **names are fixed English labels** for Cursor — do not rename them; change descriptions only if the role wording needs clarity.
+
+### When to set
+
+| Item                                   | Rule                                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Feature**                            | Set Persona when the Feature enters Planning (one or more roles). Match the “As a …” audience where possible. |
+| **Task**                               | Inherit the parent Feature’s Persona. Override only when the Task intentionally targets another surface/role. |
+| **Bug**                                | Same vocabulary on Roadmap/Planning when the bug is role-specific; otherwise leave unset.                     |
+| **Task / Spike / Workflow / Refactor** | Stay on Planning when needed; **not** on Roadmap (`roadmapAllowedIssueTypes` = Feature + Bug only).           |
+
+### Fields table — JudoSphere Planning
+
+| Field                    | Type             | Purpose                                                          |
+| ------------------------ | ---------------- | ---------------------------------------------------------------- |
+| Status                   | single-select    | Todo / In progress / Done                                        |
+| Priority                 | single-select    | P0–P2                                                            |
+| Size                     | single-select    | XS–XL                                                            |
+| **Persona**              | **multi-select** | Competition-day role(s) for Cursor UX / host-vs-client decisions |
+| Iteration                | iteration        | Sprint / cycle                                                   |
+| Estimate                 | number           | Optional estimate                                                |
+| Start date / Target date | date             | Optional dates                                                   |
+
+### Fields table — JudoSphere Roadmap 2027
+
+| Field                    | Type             | Purpose                                   |
+| ------------------------ | ---------------- | ----------------------------------------- |
+| Status                   | single-select    | Todo / In progress / Done                 |
+| Team                     | single-select    | Optional team                             |
+| Quarter                  | iteration        | Quarterly planning                        |
+| **Persona**              | **multi-select** | Same fixed options as Planning (mirrored) |
+| Start date / Target date | date             | Optional dates                            |
+
+### Persona options (fixed names)
+
+| Option              | Role (summary)                        |
+| ------------------- | ------------------------------------- |
+| Tournament director | Runs competition day on the host      |
+| Registration desk   | Athlete check-in and entries          |
+| Weigh-in staff      | Official weigh-in                     |
+| Scoring judge       | Scores matches (LAN / browser client) |
+| List keeper         | Bout lists and score sheets           |
+| Coach               | Coaches athletes at the event         |
+| Setup crew          | Mats, tables, venue setup/teardown    |
+| Catering            | Food and drinks for the event         |
+| Competitor          | Athlete competing                     |
+| Spectator           | Audience (not an operational role)    |
+
+Agents: read Persona from Planning via `projectPersonaFieldName` before UX, permission, host-vs-client, or copy decisions (wiring lands in later Tasks).
+
 ## Agent wiring
 
 Supported path: **Cursor hooks + Husky `mark-done`**.

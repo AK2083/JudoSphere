@@ -5,6 +5,7 @@
   "taskTitlePrefix": "Task:",
   "defaultAssignee": "AK2083",
   "projectTitle": "JudoSphere Planning",
+  "projectPersonaFieldName": "Persona",
   "roadmapProjectTitles": ["JudoSphere Roadmap 2027"],
   "roadmapAllowedIssueTypes": ["Feature", "Bug"],
   "projectStatusFieldName": "Status",

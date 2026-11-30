@@ -56,14 +56,14 @@ Hooks and this skill use that number as the Feature parent id.
 
 Read defaults from `.workflow/feature-task/config.json` (see `config.example.json` for field comments):
 
-| Field        | Requirement                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------- |
-| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                              |
-| **Type**     | `issueTypeTask` from config (default **Task**)                                                      |
-| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                         |
-| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only** |
-| **Title**    | `Task: …`                                                                                           |
-| **Body**     | Short **User Story** + **Acceptance Criteria** checklist                                            |
+| Field        | Requirement                                                                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                                                                                                                                                                                           |
+| **Type**     | `issueTypeTask` from config (default **Task**)                                                                                                                                                                                                                   |
+| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                                                                                                                                                                                      |
+| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only**. Persona field name: `projectPersonaFieldName` (default **Persona**) — Features should already have Persona set on Planning; Tasks inherit unless overridden |
+| **Title**    | `Task: …`                                                                                                                                                                                                                                                        |
+| **Body**     | Short **User Story** + **Acceptance Criteria** checklist                                                                                                                                                                                                         |
 
 Also copy milestone/labels from the Feature when present.
 

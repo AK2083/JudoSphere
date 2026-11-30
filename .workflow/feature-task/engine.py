@@ -65,6 +65,7 @@ def load_config() -> dict[str, Any]:
         "taskTitlePrefix": "Task:",
         "defaultAssignee": None,
         "projectTitle": None,
+        "projectPersonaFieldName": "Persona",
         "roadmapProjectTitles": ["JudoSphere Roadmap 2027"],
         "roadmapAllowedIssueTypes": ["Feature", "Bug"],
         "projectStatusFieldName": "Status",

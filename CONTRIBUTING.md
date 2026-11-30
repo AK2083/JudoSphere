@@ -183,6 +183,8 @@ Generic reusable workflow for GitHub **Feature** issues with ordered **Task** su
 4. Agents stop for review and must not commit alone
 5. After you approve/create the commit (include `Refs #<task>`), the Task is marked Done (project Status **Done**)
 
+**Persona (Planning / Roadmap):** when a Feature enters **JudoSphere Planning**, set the multi-select **Persona** field to the competition-day role(s) it serves (fixed English option names — do not rename). Tasks inherit the parent Feature’s Persona unless they intentionally target another surface. Field name is configurable as `projectPersonaFieldName` (default `Persona`) in [`.workflow/feature-task/config.json`](.workflow/feature-task/config.json); see the Fields tables in [`.workflow/feature-task/README.md`](.workflow/feature-task/README.md#persona-field-planning--roadmap).
+
 Shared engine: [`.workflow/feature-task/`](.workflow/feature-task/) (`engine.py`, `config.json`; field notes in `config.example.json`).  
 Runtime active Feature/Task state is **local/feature-specific** (gitignored): `.workflow/feature-task/state.json`.
 
