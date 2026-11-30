@@ -11,18 +11,25 @@ Do **not** default to a generic “user”. Prefer the injected Persona(s). If s
 
 ## Map Persona → surface (align with `project-overview.md`)
 
-| Persona (fixed name)    | Primary surface                                                 | Decision constraints                                                                                       |
-| ----------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Tournament director** | Tauri **host**                                                  | Organizer/tournament-director flows; privileged ops stay in host commands; serves LAN UI                   |
-| **Registration desk**   | Usually **host** (or host-backed desk UI)                       | Check-in/entries; no browser-only privilege escalation                                                     |
-| **Weigh-in staff**      | Host or limited client as Feature scope says                    | Weigh-in recording; minimize PII exposure                                                                  |
-| **Scoring judge**       | **LAN / browser** client                                        | Scoring/match actions only; no host secrets; no organizer-only controls                                    |
-| **List keeper**         | LAN client and/or host as Feature scope says                    | Bout lists / score sheets; same secrecy rules as scoring judge when on LAN                                 |
-| **Coach**               | Out of product core unless Feature explicitly includes coach UI | Do not invent coach portals without Feature scope                                                          |
-| **Setup crew**          | Operational / non-app or host ops notes                         | Rarely in-app; avoid fake “setup” product surfaces                                                         |
-| **Catering**            | Non-app / ops                                                   | Not a software role unless Feature says otherwise                                                          |
-| **Competitor**          | Product **out of scope** for portals (see project-overview)     | May appear on Features for awareness; do not build competitor-facing product without explicit scope change |
-| **Spectator**           | Product **out of scope**                                        | Same as audience — no spectator portals unless scope changes                                               |
+SSOT: `.workflow/feature-task/personas.json` (do not edit the table by hand — run `sync_personas.py render`).
+
+<!-- personas:generated:start -->
+
+| Persona                 | Summary                               | Typical surface                                                 | Implementation constraints                                                                                 |
+| ----------------------- | ------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Tournament director** | Runs competition day on the host      | Tauri **host**                                                  | Organizer/tournament-director flows; privileged ops stay in host commands; serves LAN UI                   |
+| **Registration desk**   | Athlete check-in and entries          | Usually **host** (or host-backed desk UI)                       | Check-in/entries; no browser-only privilege escalation                                                     |
+| **Weigh-in staff**      | Official weigh-in                     | Host or limited client as Feature scope says                    | Weigh-in recording; minimize PII exposure                                                                  |
+| **Scoring judge**       | Scores matches (LAN / browser client) | **LAN / browser** client                                        | Scoring/match actions only; no host secrets; no organizer-only controls                                    |
+| **List keeper**         | Bout lists and score sheets           | LAN client and/or host as Feature scope says                    | Bout lists / score sheets; same secrecy rules as scoring judge when on LAN                                 |
+| **Coach**               | Coaches athletes at the event         | Out of product core unless Feature explicitly includes coach UI | Do not invent coach portals without Feature scope                                                          |
+| **Setup crew**          | Mats, tables, venue setup/teardown    | Operational / non-app or host ops notes                         | Rarely in-app; avoid fake “setup” product surfaces                                                         |
+| **Catering**            | Food and drinks for the event         | Non-app / ops                                                   | Not a software role unless Feature says otherwise                                                          |
+| **Competitor**          | Athlete competing                     | Product **out of scope** for portals (see project-overview)     | May appear on Features for awareness; do not build competitor-facing product without explicit scope change |
+| **Spectator**           | Audience (not an operational role)    | Product **out of scope**                                        | Same as audience — no spectator portals unless scope changes                                               |
+
+_Generated from `.workflow/feature-task/personas.json`. Edit the JSON, then run `python3 .workflow/feature-task/sync_personas.py render`._
+<!-- personas:generated:end -->
 
 Host vs client shorthand from project-overview: **Tournament director** ≈ organizer on host; **Scoring judge** (and often **List keeper**) ≈ intranet browser client.
 

@@ -28,6 +28,8 @@ Cursor `beforeSubmitPrompt` can only continue/deny (no context injection) — it
 | Path                  | Role                                                             |
 | --------------------- | ---------------------------------------------------------------- |
 | `engine.py`           | Shared logic (Cursor hooks + Husky `mark-done`)                  |
+| `personas.json`       | **SSOT** for competition-day Persona options (names + copy)      |
+| `sync_personas.py`    | Render derived docs + sync Persona options to Planning/Roadmap   |
 | `config.json`         | Repo policy (assignee/project defaults; no Feature/Task numbers) |
 | `config.example.json` | Template + English `_comments` per field                         |
 | `state.json`          | **Runtime** active Feature/Task (gitignored; feature-specific)   |
@@ -68,7 +70,15 @@ Optional: set `inProgressStatusId` / `doneStatusId` when GitHub issue planning s
 
 ## Persona field (Planning + Roadmap)
 
-Competition-day **Persona** is a GitHub Projects **multi-select** on **JudoSphere Planning** (delivery) and **JudoSphere Roadmap 2027** (quarterly view). Config key: `projectPersonaFieldName` (default `Persona`). Option **names are fixed English labels** for Cursor — do not rename them; change descriptions only if the role wording needs clarity.
+Competition-day **Persona** is a GitHub Projects **multi-select** on **JudoSphere Planning** (delivery) and **JudoSphere Roadmap 2027** (quarterly view). Config key: `projectPersonaFieldName` (default `Persona`). Option **names are fixed English labels** for Cursor — do not rename them lightly.
+
+**SSOT:** edit [`personas.json`](personas.json), then:
+
+```bash
+python3 .workflow/feature-task/sync_personas.py render   # rules / README / Feature template
+python3 .workflow/feature-task/sync_personas.py sync     # Planning + Roadmap field options
+python3 .workflow/feature-task/sync_personas.py check    # verify docs (+ GitHub) match SSOT
+```
 
 ### When to set
 
@@ -103,6 +113,8 @@ Competition-day **Persona** is a GitHub Projects **multi-select** on **JudoSpher
 
 ### Persona options (fixed names)
 
+<!-- personas:generated:start -->
+
 | Option              | Role (summary)                        |
 | ------------------- | ------------------------------------- |
 | Tournament director | Runs competition day on the host      |
@@ -115,6 +127,9 @@ Competition-day **Persona** is a GitHub Projects **multi-select** on **JudoSpher
 | Catering            | Food and drinks for the event         |
 | Competitor          | Athlete competing                     |
 | Spectator           | Audience (not an operational role)    |
+
+_Generated from `personas.json`. Run `python3 .workflow/feature-task/sync_personas.py render` after edits._
+<!-- personas:generated:end -->
 
 Agents: `next-context` / orientation inject include **Persona** next to Feature/Task ids (Task override when set; `(unset)` when missing). Read Persona before UX, permission, host-vs-client, or copy decisions.
 

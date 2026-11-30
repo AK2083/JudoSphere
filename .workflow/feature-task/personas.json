@@ -1,0 +1,86 @@
+{
+  "_comment": "Single source of truth for competition-day Persona options. Edit this file, then run: python3 .workflow/feature-task/sync_personas.py render && python3 .workflow/feature-task/sync_personas.py sync. Do not rename option names lightly — Cursor and GitHub Planning share them.",
+  "fieldName": "Persona",
+  "personas": [
+    {
+      "name": "Tournament director",
+      "color": "BLUE",
+      "description": "Runs competition day on the host: draws, mats, schedule, and overall tournament operations.",
+      "summary": "Runs competition day on the host",
+      "surface": "Tauri **host**",
+      "constraints": "Organizer/tournament-director flows; privileged ops stay in host commands; serves LAN UI"
+    },
+    {
+      "name": "Registration desk",
+      "color": "PURPLE",
+      "description": "Handles athlete check-in, entries, and registration changes on competition day.",
+      "summary": "Athlete check-in and entries",
+      "surface": "Usually **host** (or host-backed desk UI)",
+      "constraints": "Check-in/entries; no browser-only privilege escalation"
+    },
+    {
+      "name": "Weigh-in staff",
+      "color": "YELLOW",
+      "description": "Conducts official weigh-in and records weight categories before competition.",
+      "summary": "Official weigh-in",
+      "surface": "Host or limited client as Feature scope says",
+      "constraints": "Weigh-in recording; minimize PII exposure"
+    },
+    {
+      "name": "Scoring judge",
+      "color": "GREEN",
+      "description": "Scores matches at the mat (typically via the LAN / browser client).",
+      "summary": "Scores matches (LAN / browser client)",
+      "surface": "**LAN / browser** client",
+      "constraints": "Scoring/match actions only; no host secrets; no organizer-only controls"
+    },
+    {
+      "name": "List keeper",
+      "color": "GREEN",
+      "description": "Maintains bout lists and score sheets; keeps the fight order current.",
+      "summary": "Bout lists and score sheets",
+      "surface": "LAN client and/or host as Feature scope says",
+      "constraints": "Bout lists / score sheets; same secrecy rules as scoring judge when on LAN"
+    },
+    {
+      "name": "Coach",
+      "color": "ORANGE",
+      "description": "Coaches athletes at the competition; accompanies competitors at the mat area.",
+      "summary": "Coaches athletes at the event",
+      "surface": "Out of product core unless Feature explicitly includes coach UI",
+      "constraints": "Do not invent coach portals without Feature scope"
+    },
+    {
+      "name": "Setup crew",
+      "color": "GRAY",
+      "description": "Sets up and tears down mats, tables, displays, and venue equipment.",
+      "summary": "Mats, tables, venue setup/teardown",
+      "surface": "Operational / non-app or host ops notes",
+      "constraints": "Rarely in-app; avoid fake “setup” product surfaces"
+    },
+    {
+      "name": "Catering",
+      "color": "PINK",
+      "description": "Provides food and drinks for staff, coaches, and participants during the event.",
+      "summary": "Food and drinks for the event",
+      "surface": "Non-app / ops",
+      "constraints": "Not a software role unless Feature says otherwise"
+    },
+    {
+      "name": "Competitor",
+      "color": "RED",
+      "description": "Athlete competing in the tournament; subject of weigh-in, draws, and matches.",
+      "summary": "Athlete competing",
+      "surface": "Product **out of scope** for portals (see project-overview)",
+      "constraints": "May appear on Features for awareness; do not build competitor-facing product without explicit scope change"
+    },
+    {
+      "name": "Spectator",
+      "color": "GRAY",
+      "description": "Audience watching the competition; not an operational competition-day role.",
+      "summary": "Audience (not an operational role)",
+      "surface": "Product **out of scope**",
+      "constraints": "Same as audience — no spectator portals unless scope changes"
+    }
+  ]
+}

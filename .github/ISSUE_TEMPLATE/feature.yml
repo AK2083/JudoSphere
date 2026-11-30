@@ -11,7 +11,9 @@ body:
         After creating the issue, set **Persona** on **JudoSphere Planning** to match that audience (one or more options).
         Infra/workflow Features may leave Persona unset (cross-cutting). This template does **not** add in-app persona switchers or RBAC.
 
+        <!-- personas:generated:start -->
         Persona options: Tournament director, Registration desk, Weigh-in staff, Scoring judge, List keeper, Coach, Setup crew, Catering, Competitor, Spectator.
+        <!-- personas:generated:end -->
 
   - type: textarea
     id: user_story
