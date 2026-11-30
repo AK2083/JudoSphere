@@ -57,7 +57,9 @@ Task creation defaults (skill `create-feature-tasks`):
 - Parent = Feature (required)
 - Type = `issueTypeTask` (Task)
 - Assignee = `defaultAssignee` (this repo: `AK2083`)
-- Project = `projectTitle` (this repo: `JudoSphere Planning`) — needs `gh auth` scopes `read:project` + `project`. Do **not** add Tasks to `JudoSphere Roadmap 2027` (Roadmap = Features only).
+- Project = `projectTitle` (this repo: `JudoSphere Planning`) — needs `gh auth` scopes `read:project` + `project`
+- Roadmap (`roadmapProjectTitles`, default `JudoSphere Roadmap 2027`) only for `roadmapAllowedIssueTypes` (**Feature**, **Bug**). Task / Spike / Workflow / Refactor / other types are stripped
+- After each Task create: `python3 .workflow/feature-task/engine.py ensure-task-projects <n>` (Planning membership + Roadmap strip when not Feature/Bug; also runs on Status updates)
 - On Task **creation**: Feature project Status → `inProgressStatusName` (`In progress`); Tasks stay Todo
 - On Task **start** (`start-task`): that Task project Status → `inProgressStatusName` (`In progress`)
 - On Task done: project Status → `doneStatusName` (`Done`), then close unless configured otherwise

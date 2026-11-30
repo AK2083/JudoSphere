@@ -65,6 +65,8 @@ def load_config() -> dict[str, Any]:
         "taskTitlePrefix": "Task:",
         "defaultAssignee": None,
         "projectTitle": None,
+        "roadmapProjectTitles": ["JudoSphere Roadmap 2027"],
+        "roadmapAllowedIssueTypes": ["Feature", "Bug"],
         "projectStatusFieldName": "Status",
         "inProgressStatusName": "In progress",
         "doneStatusName": "Done",
@@ -825,14 +827,15 @@ def project_status_option_id(field: dict[str, Any], option_name: str) -> str | N
     return None
 
 
-def ensure_project_item(issue_id: str, project_id: str) -> str | None:
+def fetch_issue_project_items(issue_id: str) -> list[dict[str, Any]]:
+    """Return Projects V2 items linked to an issue (`id` + `project.id` / `project.title`)."""
     data = gh_graphql(
         """
         query($id:ID!) {
           node(id:$id) {
             ... on Issue {
               projectItems(first:20) {
-                nodes { id project { id } }
+                nodes { id project { id title } }
               }
             }
           }
@@ -843,8 +846,12 @@ def ensure_project_item(issue_id: str, project_id: str) -> str | None:
     try:
         items = data["data"]["node"]["projectItems"]["nodes"]
     except (KeyError, TypeError):
-        items = []
-    for item in items or []:
+        return []
+    return [item for item in (items or []) if isinstance(item, dict)]
+
+
+def ensure_project_item(issue_id: str, project_id: str) -> str | None:
+    for item in fetch_issue_project_items(issue_id):
         if ((item.get("project") or {}).get("id")) == project_id:
             return str(item.get("id"))
 
@@ -863,6 +870,174 @@ def ensure_project_item(issue_id: str, project_id: str) -> str | None:
     except (KeyError, TypeError):
         log(f"failed to add issue to project: {added}")
         return None
+
+
+def _config_string_list(raw: Any, *, default: list[str]) -> list[str]:
+    if raw is None:
+        return list(default)
+    if isinstance(raw, str):
+        title = raw.strip()
+        return [title] if title else []
+    titles: list[str] = []
+    for entry in raw or []:
+        title = str(entry or "").strip()
+        if title:
+            titles.append(title)
+    return titles
+
+
+def roadmap_project_titles(cfg: dict[str, Any] | None = None) -> list[str]:
+    """Roadmap (and similar) boards that only Feature/Bug may remain on."""
+    cfg = cfg or load_config()
+    # Prefer roadmapProjectTitles; accept legacy taskProjectDenyTitles.
+    if "roadmapProjectTitles" in cfg:
+        return _config_string_list(cfg.get("roadmapProjectTitles"), default=["JudoSphere Roadmap 2027"])
+    if "taskProjectDenyTitles" in cfg:
+        return _config_string_list(cfg.get("taskProjectDenyTitles"), default=["JudoSphere Roadmap 2027"])
+    return ["JudoSphere Roadmap 2027"]
+
+
+def roadmap_allowed_issue_types(cfg: dict[str, Any] | None = None) -> list[str]:
+    """Issue types allowed on Roadmap boards (templates: Feature + Bug only)."""
+    cfg = cfg or load_config()
+    return _config_string_list(cfg.get("roadmapAllowedIssueTypes"), default=["Feature", "Bug"])
+
+
+def task_project_deny_titles(cfg: dict[str, Any] | None = None) -> list[str]:
+    """Deprecated alias for `roadmap_project_titles` (kept for older callers/tests)."""
+    return roadmap_project_titles(cfg)
+
+
+def issue_allowed_on_roadmap(
+    issue_type_name: str | None,
+    issue_title: str | None,
+    cfg: dict[str, Any] | None = None,
+) -> bool:
+    """True only for Feature/Bug (by issue type or matching title prefix)."""
+    cfg = cfg or load_config()
+    allowed = roadmap_allowed_issue_types(cfg)
+    allowed_fold = {name.casefold() for name in allowed}
+    type_name = str(issue_type_name or "").strip()
+    if type_name and type_name.casefold() in allowed_fold:
+        return True
+    title = str(issue_title or "").strip()
+    for name in allowed:
+        prefix = f"{name}:"
+        if title.casefold().startswith(prefix.casefold()):
+            return True
+    return False
+
+
+def fetch_issue_type_and_title(issue_id: str) -> tuple[str | None, str | None]:
+    data = gh_graphql(
+        """
+        query($id:ID!) {
+          node(id:$id) {
+            ... on Issue {
+              title
+              issueType { name }
+            }
+          }
+        }
+        """,
+        {"id": issue_id},
+    )
+    try:
+        node = data["data"]["node"] or {}
+    except (KeyError, TypeError):
+        return None, None
+    type_name = ((node.get("issueType") or {}) or {}).get("name")
+    title = node.get("title")
+    return (
+        str(type_name) if type_name else None,
+        str(title) if title else None,
+    )
+
+
+def delete_project_v2_item(project_id: str, item_id: str) -> bool:
+    data = gh_graphql(
+        """
+        mutation($projectId:ID!, $itemId:ID!) {
+          deleteProjectV2Item(input:{projectId:$projectId, itemId:$itemId}) {
+            deletedItemId
+          }
+        }
+        """,
+        {"projectId": project_id, "itemId": item_id},
+    )
+    if data.get("errors"):
+        log(f"deleteProjectV2Item failed: {data['errors']}")
+        return False
+    try:
+        return bool(data["data"]["deleteProjectV2Item"]["deletedItemId"])
+    except (KeyError, TypeError):
+        return False
+
+
+def ensure_task_projects(issue_number: int, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Ensure Planning membership; strip Roadmap unless issue type is Feature or Bug."""
+    cfg = cfg or load_config()
+    result: dict[str, Any] = {
+        "task": int(issue_number),
+        "ok": False,
+        "planningItemId": None,
+        "removed": [],
+        "issueType": None,
+        "roadmapAllowed": False,
+    }
+    if not cfg.get("projectTitle"):
+        result["skipped"] = "project-unconfigured"
+        return result
+
+    project = resolve_project_v2(cfg)
+    if not project:
+        result["error"] = "project-not-found"
+        return result
+
+    issue_id = fetch_issue_node_id(int(issue_number), cfg)
+    if not issue_id:
+        result["error"] = "issue-not-found"
+        return result
+
+    issue_type, issue_title = fetch_issue_type_and_title(issue_id)
+    result["issueType"] = issue_type
+    allowed_on_roadmap = issue_allowed_on_roadmap(issue_type, issue_title, cfg)
+    result["roadmapAllowed"] = allowed_on_roadmap
+
+    planning_id = str(project["id"])
+    item_id = ensure_project_item(issue_id, planning_id)
+    if not item_id:
+        result["error"] = "project-item-missing"
+        return result
+    result["planningItemId"] = item_id
+
+    if allowed_on_roadmap:
+        result["ok"] = True
+        return result
+
+    deny = {title.casefold() for title in roadmap_project_titles(cfg)}
+    removed: list[dict[str, str]] = []
+    for item in fetch_issue_project_items(issue_id):
+        project_meta = item.get("project") or {}
+        project_item_id = str(item.get("id") or "")
+        project_id = str(project_meta.get("id") or "")
+        title = str(project_meta.get("title") or "")
+        if not project_item_id or not project_id:
+            continue
+        if project_id == planning_id:
+            continue
+        if title.casefold() not in deny:
+            continue
+        if delete_project_v2_item(project_id, project_item_id):
+            removed.append({"projectId": project_id, "itemId": project_item_id, "title": title})
+            log(
+                f"Removed #{issue_number} ({issue_type or issue_title or 'unknown'}) "
+                f"from Roadmap board {title!r}"
+            )
+
+    result["removed"] = removed
+    result["ok"] = True
+    return result
 
 
 def set_project_item_status(issue_number: int, status_name: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -885,14 +1060,16 @@ def set_project_item_status(issue_number: int, status_name: str, cfg: dict[str, 
     if not option_id:
         result["error"] = f"status-option-not-found:{status_name}"
         return result
-    issue_id = fetch_issue_node_id(issue_number, cfg)
-    if not issue_id:
-        result["error"] = "issue-not-found"
+    membership = ensure_task_projects(int(issue_number), cfg)
+    if not membership.get("ok"):
+        result["error"] = membership.get("error") or membership.get("skipped") or "project-item-missing"
+        result["membership"] = membership
         return result
-    item_id = ensure_project_item(issue_id, str(project["id"]))
+    item_id = membership.get("planningItemId")
     if not item_id:
         result["error"] = "project-item-missing"
         return result
+    result["membership"] = membership
 
     updated = gh_graphql(
         """
@@ -1340,6 +1517,17 @@ def main(argv: list[str]) -> int:
         print(build_feature_orientation_briefing(int(feature), tasks=tasks))
         return 0
 
+    if len(argv) >= 2 and argv[1] == "ensure-task-projects":
+        if len(argv) < 3:
+            print(
+                "feature-task-workflow: usage: engine.py ensure-task-projects <issue> [issue…]",
+                file=sys.stderr,
+            )
+            return 2
+        results = [ensure_task_projects(int(raw)) for raw in argv[2:]]
+        print(json.dumps(results if len(results) > 1 else results[0], indent=2))
+        return 0 if all(item.get("ok") or item.get("skipped") for item in results) else 1
+
     if len(argv) >= 2 and argv[1] == "cursor":
         mode = argv[2] if len(argv) >= 3 else ""
         payload = read_stdin_json()
@@ -1359,7 +1547,8 @@ def main(argv: list[str]) -> int:
 
     print(
         "usage: engine.py [mark-done|set-feature <n>|from-branch|next-context [n]|"
-        "mark-feature-in-progress [n]|start-task [n]|orient-task [n]|cursor <mode>]",
+        "mark-feature-in-progress [n]|start-task [n]|orient-task [n]|"
+        "ensure-task-projects <n> [n…]|cursor <mode>]",
         file=sys.stderr,
     )
     return 2
