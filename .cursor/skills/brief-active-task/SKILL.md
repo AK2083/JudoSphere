@@ -34,12 +34,12 @@ Same tone from Summary through section 5 — no telegraphic lists.
 0. **Summary** (program + Feature, before the deep dive)  
    Two short prose blocks, then name the next step:
    - **Program:** 2–3 sentences on where this Feature sits in the broader JudoSphere direction / current milestone (offline crash & feedback, tournament host, …). Use Feature Dependencies/Notes and linked work when present; do not invent a fake roadmap.
-   - **Feature:** 2–3 sentences on what this Feature itself is for and what it delivers.
+   - **Feature:** 2–3 sentences on what this Feature itself is for and what it delivers. Name the injected **Persona** (or `(unset)` / cross-cutting workflow) so the reader knows which competition-day role the build serves.
    - End with one sentence: which Task is first/open and that implementation starts only when the user asks.
 
 1. **Product / problem**  
-   What hurts today? Who cares? Why local/offline matters?  
-   2–4 plain sentences.
+   What hurts today? Who cares (which Persona)? Why local/offline matters?  
+   2–4 plain sentences. Tie pain to host vs LAN-client when Persona is Tournament director / Scoring judge / List keeper.
 
 2. **What the Feature delivers when finished**  
    In 3–5 sentences, describe the finished capability as if explaining to a teammate.  
@@ -75,13 +75,14 @@ Same tone from Summary through section 5 — no telegraphic lists.
 
 ## Procedure
 
-1. Read facts from `mark-feature-in-progress` / `orient-task` (do not show raw facts to the user).
+1. Read facts from `mark-feature-in-progress` / `orient-task` (do not show raw facts to the user). Note the **Persona** line in Identifiers.
 2. Inspect the relevant code (host slice, migrations, `@shared/api`, prior Features’ work if any).
-3. Write the Summary + sections 1–5 above in the **user-visible reply**.
+3. Write the Summary + sections 1–5 above in the **user-visible reply**, with Persona visible in Summary / problem / done-when when it affects the build.
 4. Stop — do **not** call `start-task` or implement product code until the user asks.
 
 ## Guardrails
 
 - Briefing belongs to Task **creation**, not to starting implementation
-- No product-domain invention that contradicts the Feature text — if unsure, say what you verified in-repo
+- No product-domain invention that contradicts the Feature text or Persona — if unsure, say what you verified in-repo
+- Follow rule `persona-decisions` (and `project-overview.md`) for host vs LAN-client framing
 - Keep it readable in a couple of minutes; depth beats slogans

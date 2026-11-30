@@ -108,6 +108,7 @@ Right: Feature → In progress on Task creation; Task → In progress only when 
 6. Derive an ordered Task list from the Feature:
    - Prefer an explicit numbered roadmap in the Feature body
    - Else split acceptance criteria into small, implementable Tasks
+   - Read Planning **Persona** (or Feature body audience). Surface Persona in each Task’s acceptance criteria when role/surface matters (host vs LAN client). Infra/workflow Features may leave Persona unset (cross-cutting) — do not force a competition-day role.
 7. Create each Task via GraphQL `createIssue` (or equivalent) with **all** required fields above:
    - `issueTypeId` for Task
    - `parentIssueId` = Feature node id (from the branch)
@@ -124,14 +125,15 @@ python3 .workflow/feature-task/engine.py from-branch
 
 Do **not** run `start-task` or mark any Task In progress here. Prefer not to rely on `next-context` for Status flips — context listing must not start a Task.
 
-11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply (program → Feature → ordered Tasks → repo starting point). Use facts from `mark-feature-in-progress` / `orient-task` plus a quick repo look. Do **not** defer this briefing until implementation starts.
+11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply (program → Feature → ordered Tasks → repo starting point). Use facts from `mark-feature-in-progress` / `orient-task` (including **Persona**) plus a quick repo look. Do **not** defer this briefing until implementation starts.
 12. Tell the user which Tasks were created, that the **Feature** is In progress, that the briefing above is the orientation for this Feature, and that implementation of the **first open** Task (via `start-task`) starts only after they ask.
 
 ## Guardrails
 
 - Feature work runs on `feature/<issueNumber>-<slug>` so the Feature id is unambiguous
 - Tasks **belong to the Feature** (parent/sub-issue) — never create orphan Tasks for this workflow
-- Generic drafting only — no product-domain hardcoding in titles beyond the Feature text and config defaults
+- Generic drafting only — no product-domain hardcoding in titles beyond the Feature text, Persona vocabulary, and config defaults
+- Consult rule `persona-decisions` when splitting Tasks by host vs LAN client
 - One Feature at a time
 - Do not start coding the Feature until Tasks exist (unless the user explicitly waives that)
 - The knowledge briefing is part of Task **creation**, not of `start-task`

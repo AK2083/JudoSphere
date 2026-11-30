@@ -22,7 +22,7 @@ Offline-first Tauri application for organizing **smaller judo competitions** and
 3. Scoring judges open the host-provided website in a browser.
 4. Competition data stays local-first on the host.
 
-When building new features, consider these roles: organizer = host app; scoring judge = browser client on the LAN.
+When building new features, consider these roles: organizer = host app; scoring judge = browser client on the LAN. Planning **Persona** (fixed English multi-select) drives Cursor decisions — see rule `persona-decisions` (Tournament director ≈ host; Scoring judge / List keeper ≈ LAN client).
 
 ## Milestones and issues
 
