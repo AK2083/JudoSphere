@@ -7,15 +7,19 @@ body:
     attributes:
       value: |
         Describe the feature as a **user story** and name the **target audience** in the "As a …" clause.
-        The story covers who, what, and why — add acceptance criteria and optional planning artifacts below.
+        Use the same vocabulary as the Planning **Persona** multi-select (fixed English names — do not invent aliases).
+        After creating the issue, set **Persona** on **JudoSphere Planning** to match that audience (one or more options).
+        Infra/workflow Features may leave Persona unset (cross-cutting). This template does **not** add in-app persona switchers or RBAC.
+
+        Persona options: Tournament director, Registration desk, Weigh-in staff, Scoring judge, List keeper, Coach, Setup crew, Catering, Competitor, Spectator.
 
   - type: textarea
     id: user_story
     attributes:
       label: User Story
-      description: Who needs this, what they want, and why. Always include the target audience.
+      description: Who needs this, what they want, and why. Prefer a Planning Persona option name in "As a …", then set the Persona field on Planning to match.
       value: |
-        As a [target audience, e.g. tournament organizer / scoring judge / club admin],
+        As a [Persona, e.g. Tournament director / Scoring judge / Weigh-in staff],
         I want [capability],
         so that [benefit].
       render: markdown
