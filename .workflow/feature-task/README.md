@@ -28,6 +28,8 @@ Cursor `beforeSubmitPrompt` can only continue/deny (no context injection) — it
 | Path                  | Role                                                             |
 | --------------------- | ---------------------------------------------------------------- |
 | `engine.py`           | Shared logic (Cursor hooks + Husky `mark-done`)                  |
+| `personas.json`       | **SSOT** for competition-day Persona options (names + copy)      |
+| `sync_personas.py`    | Render derived docs + sync Persona options to Planning/Roadmap   |
 | `config.json`         | Repo policy (assignee/project defaults; no Feature/Task numbers) |
 | `config.example.json` | Template + English `_comments` per field                         |
 | `state.json`          | **Runtime** active Feature/Task (gitignored; feature-specific)   |
@@ -57,12 +59,79 @@ Task creation defaults (skill `create-feature-tasks`):
 - Parent = Feature (required)
 - Type = `issueTypeTask` (Task)
 - Assignee = `defaultAssignee` (this repo: `AK2083`)
-- Project = `projectTitle` (this repo: `JudoSphere Planning`) — needs `gh auth` scopes `read:project` + `project`. Do **not** add Tasks to `JudoSphere Roadmap 2027` (Roadmap = Features only).
+- Project = `projectTitle` (this repo: `JudoSphere Planning`) — needs `gh auth` scopes `read:project` + `project`
+- Roadmap (`roadmapProjectTitles`, default `JudoSphere Roadmap 2027`) only for `roadmapAllowedIssueTypes` (**Feature**, **Bug**). Task / Spike / Workflow / Refactor / other types are stripped
+- After each Task create: `python3 .workflow/feature-task/engine.py ensure-task-projects <n>` (Planning membership + Roadmap strip when not Feature/Bug; also runs on Status updates)
 - On Task **creation**: Feature project Status → `inProgressStatusName` (`In progress`); Tasks stay Todo
 - On Task **start** (`start-task`): that Task project Status → `inProgressStatusName` (`In progress`)
 - On Task done: project Status → `doneStatusName` (`Done`), then close unless configured otherwise
 
 Optional: set `inProgressStatusId` / `doneStatusId` when GitHub issue planning statuses are available.
+
+## Persona field (Planning + Roadmap)
+
+Competition-day **Persona** is a GitHub Projects **multi-select** on **JudoSphere Planning** (delivery) and **JudoSphere Roadmap 2027** (quarterly view). Config key: `projectPersonaFieldName` (default `Persona`). Option **names are fixed English labels** for Cursor — do not rename them lightly.
+
+**SSOT:** edit [`personas.json`](personas.json), then:
+
+```bash
+python3 .workflow/feature-task/sync_personas.py render   # rules / README / Feature template
+python3 .workflow/feature-task/sync_personas.py sync     # Planning + Roadmap field options
+python3 .workflow/feature-task/sync_personas.py check    # verify docs (+ GitHub) match SSOT
+```
+
+### When to set
+
+| Item                                   | Rule                                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Feature**                            | Set Persona when the Feature enters Planning (one or more roles). Match the “As a …” audience where possible. |
+| **Task**                               | Inherit the parent Feature’s Persona. Override only when the Task intentionally targets another surface/role. |
+| **Bug**                                | Same vocabulary on Roadmap/Planning when the bug is role-specific; otherwise leave unset.                     |
+| **Task / Spike / Workflow / Refactor** | Stay on Planning when needed; **not** on Roadmap (`roadmapAllowedIssueTypes` = Feature + Bug only).           |
+
+### Fields table — JudoSphere Planning
+
+| Field                    | Type             | Purpose                                                          |
+| ------------------------ | ---------------- | ---------------------------------------------------------------- |
+| Status                   | single-select    | Todo / In progress / Done                                        |
+| Priority                 | single-select    | P0–P2                                                            |
+| Size                     | single-select    | XS–XL                                                            |
+| **Persona**              | **multi-select** | Competition-day role(s) for Cursor UX / host-vs-client decisions |
+| Iteration                | iteration        | Sprint / cycle                                                   |
+| Estimate                 | number           | Optional estimate                                                |
+| Start date / Target date | date             | Optional dates                                                   |
+
+### Fields table — JudoSphere Roadmap 2027
+
+| Field                    | Type             | Purpose                                   |
+| ------------------------ | ---------------- | ----------------------------------------- |
+| Status                   | single-select    | Todo / In progress / Done                 |
+| Team                     | single-select    | Optional team                             |
+| Quarter                  | iteration        | Quarterly planning                        |
+| **Persona**              | **multi-select** | Same fixed options as Planning (mirrored) |
+| Start date / Target date | date             | Optional dates                            |
+
+### Persona options (fixed names)
+
+<!-- personas:generated:start -->
+
+| Option              | Role (summary)                        |
+| ------------------- | ------------------------------------- |
+| Tournament director | Runs competition day on the host      |
+| Registration desk   | Athlete check-in and entries          |
+| Weigh-in staff      | Official weigh-in                     |
+| Scoring judge       | Scores matches (LAN / browser client) |
+| List keeper         | Bout lists and score sheets           |
+| Coach               | Coaches athletes at the event         |
+| Setup crew          | Mats, tables, venue setup/teardown    |
+| Catering            | Food and drinks for the event         |
+| Competitor          | Athlete competing                     |
+| Spectator           | Audience (not an operational role)    |
+
+_Generated from `personas.json`. Run `python3 .workflow/feature-task/sync_personas.py render` after edits._
+<!-- personas:generated:end -->
+
+Agents: `next-context` / orientation inject include **Persona** next to Feature/Task ids (Task override when set; `(unset)` when missing). Read Persona before UX, permission, host-vs-client, or copy decisions.
 
 ## Agent wiring
 

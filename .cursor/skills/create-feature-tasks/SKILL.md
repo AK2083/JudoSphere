@@ -56,36 +56,36 @@ Hooks and this skill use that number as the Feature parent id.
 
 Read defaults from `.workflow/feature-task/config.json` (see `config.example.json` for field comments):
 
-| Field        | Requirement                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------- |
-| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                              |
-| **Type**     | `issueTypeTask` from config (default **Task**)                                                      |
-| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                         |
-| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only** |
-| **Title**    | `Task: …`                                                                                           |
-| **Body**     | Short **User Story** + **Acceptance Criteria** checklist                                            |
+| Field        | Requirement                                                                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                                                                                                                                                                                           |
+| **Type**     | `issueTypeTask` from config (default **Task**)                                                                                                                                                                                                                   |
+| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                                                                                                                                                                                      |
+| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only**. Persona field name: `projectPersonaFieldName` (default **Persona**) — Features should already have Persona set on Planning; Tasks inherit unless overridden |
+| **Title**    | `Task: …`                                                                                                                                                                                                                                                        |
+| **Body**     | Short **User Story** + **Acceptance Criteria** checklist                                                                                                                                                                                                         |
 
 Also copy milestone/labels from the Feature when present.
 
 ### Project scope note
 
-**Never** add Tasks to **JudoSphere Roadmap 2027** (or any other Roadmap project). Roadmap boards are for Features / planning items only. Tasks belong only on `projectTitle` (**JudoSphere Planning**).
+**Roadmap** (`roadmapProjectTitles`, default **JudoSphere Roadmap 2027**) may only keep issue types in `roadmapAllowedIssueTypes` (**Feature** and **Bug**). Task, Spike, Workflow, Refactor, and any other template/type must not remain there. Tasks belong on `projectTitle` (**JudoSphere Planning**).
 
-If a Task appears on a Roadmap project (GitHub often auto-adds sub-issues when the parent Feature is on Roadmap), remove that project item immediately after creation:
+GitHub often auto-adds Feature sub-issues to Roadmap. **Do not** hand-roll `deleteProjectV2Item` — after each Task is created, run the engine helper (adds Planning + strips Roadmap when the type is not Feature/Bug):
 
 ```bash
-# deleteProjectV2Item requires both projectId and itemId
-gh api graphql -f query='mutation($projectId:ID!,$itemId:ID!){deleteProjectV2Item(input:{projectId:$projectId,itemId:$itemId}){deletedItemId}}' \
-  -F projectId='PVT_…' -F itemId='PVTI_…'
+python3 .workflow/feature-task/engine.py ensure-task-projects <taskNumber>
+# or batch:
+python3 .workflow/feature-task/engine.py ensure-task-projects 128 129 130
 ```
 
-Adding to Projects V2 needs `gh` scopes `read:project` and `project`. If `gh project …` fails with insufficient scopes, tell the user to run:
+Status updates (`start-task` / Done) call the same helper. Adding to Projects V2 needs `gh` scopes `read:project` and `project`. If that fails, tell the user to run:
 
 ```bash
 gh auth refresh -s read:project,project
 ```
 
-Then retry adding the created Tasks to **JudoSphere Planning** only. Do not skip parent/type/assignee while waiting on project scopes.
+Then retry `ensure-task-projects` for the created Tasks. Do not skip parent/type/assignee while waiting on project scopes.
 
 ## Status timing (mandatory)
 
@@ -108,14 +108,14 @@ Right: Feature → In progress on Task creation; Task → In progress only when 
 6. Derive an ordered Task list from the Feature:
    - Prefer an explicit numbered roadmap in the Feature body
    - Else split acceptance criteria into small, implementable Tasks
+   - Read Planning **Persona** (or Feature body audience). Surface Persona in each Task’s acceptance criteria when role/surface matters (host vs LAN client). Infra/workflow Features may leave Persona unset (cross-cutting) — do not force a competition-day role.
 7. Create each Task via GraphQL `createIssue` (or equivalent) with **all** required fields above:
    - `issueTypeId` for Task
    - `parentIssueId` = Feature node id (from the branch)
    - `assigneeIds` = configured default assignee
-   - Then `gh project item-add` (or GraphQL `addProjectV2ItemById`) using `projectTitle` only — never Roadmap
-   - If the Task was auto-added to a Roadmap project, delete that project item (`projectId` + `itemId`)
+   - Immediately run `python3 .workflow/feature-task/engine.py ensure-task-projects <n>` (Planning membership; strips Roadmap unless type is Feature/Bug). Do **not** add Roadmap yourself.
 8. Order = ascending issue number = build order (create in intended sequence).
-9. Verify each created issue: parent = Feature, type = Task, assignee set, on `projectTitle` only (not on any Roadmap board). New Tasks must remain **Todo** (not In progress).
+9. Verify each created issue: parent = Feature, type = Task, assignee set, on `projectTitle` only (not on Roadmap). New Tasks must remain **Todo** (not In progress).
 10. Set the **Feature** to In progress and bind workflow state **without** starting a Task:
 
 ```bash
@@ -125,14 +125,15 @@ python3 .workflow/feature-task/engine.py from-branch
 
 Do **not** run `start-task` or mark any Task In progress here. Prefer not to rely on `next-context` for Status flips — context listing must not start a Task.
 
-11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply (program → Feature → ordered Tasks → repo starting point). Use facts from `mark-feature-in-progress` / `orient-task` plus a quick repo look. Do **not** defer this briefing until implementation starts.
+11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply (program → Feature → ordered Tasks → repo starting point). Use facts from `mark-feature-in-progress` / `orient-task` (including **Persona**) plus a quick repo look. Do **not** defer this briefing until implementation starts.
 12. Tell the user which Tasks were created, that the **Feature** is In progress, that the briefing above is the orientation for this Feature, and that implementation of the **first open** Task (via `start-task`) starts only after they ask.
 
 ## Guardrails
 
 - Feature work runs on `feature/<issueNumber>-<slug>` so the Feature id is unambiguous
 - Tasks **belong to the Feature** (parent/sub-issue) — never create orphan Tasks for this workflow
-- Generic drafting only — no product-domain hardcoding in titles beyond the Feature text and config defaults
+- Generic drafting only — no product-domain hardcoding in titles beyond the Feature text, Persona vocabulary, and config defaults
+- Consult rule `persona-decisions` when splitting Tasks by host vs LAN client
 - One Feature at a time
 - Do not start coding the Feature until Tasks exist (unless the user explicitly waives that)
 - The knowledge briefing is part of Task **creation**, not of `start-task`
