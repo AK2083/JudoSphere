@@ -1,3 +1,4 @@
+/// <reference path="./deno.d.ts" />
 /**
  * Minimal local Edge Function stub for report intake (anon key gateway).
  * Writes are validated here; production should use service role only inside the function.
