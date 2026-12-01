@@ -10,7 +10,10 @@ import {
   insertErrorEvent,
   listErrorEventsByFingerprint,
   listFeedbackDraftsByStatus,
+  prepareReportUploadPayload,
+  prepareReportUploadPayloads,
   preprocessErrorReportEvent,
+  serializeReportUploadPayload,
   upsertFeedbackDraft,
   upsertFingerprintGate,
   upsertKnownFingerprint
@@ -152,6 +155,34 @@ describe('errorReport facade', () => {
     }
     await expect(deriveErrorFingerprint(input)).resolves.toBe('abc123')
     expect(invokeMock).toHaveBeenCalledWith('derive_error_fingerprint', { input })
+  })
+
+  it('prepares report upload payloads from local drafts without uploading', async () => {
+    const payload = {
+      contractVersion: 1,
+      eventId: 'draft-1',
+      fingerprint: 'fp-a',
+      occurrence: 2,
+      sanitizedExcerpt: '{}',
+      appVersion: '0.0.0',
+      userNotes: 'hall'
+    }
+    invokeMock.mockResolvedValueOnce(payload)
+    await expect(prepareReportUploadPayload('draft-1')).resolves.toEqual(payload)
+    expect(invokeMock).toHaveBeenCalledWith('prepare_report_upload_payload', {
+      draftId: 'draft-1'
+    })
+
+    invokeMock.mockResolvedValueOnce(null)
+    await expect(prepareReportUploadPayload('missing')).resolves.toBeNull()
+
+    invokeMock.mockResolvedValueOnce([payload])
+    await expect(prepareReportUploadPayloads()).resolves.toEqual([payload])
+    expect(invokeMock).toHaveBeenCalledWith('prepare_report_upload_payloads')
+
+    invokeMock.mockResolvedValueOnce('{"event_id":"draft-1"}')
+    await expect(serializeReportUploadPayload(payload)).resolves.toBe('{"event_id":"draft-1"}')
+    expect(invokeMock).toHaveBeenCalledWith('serialize_report_upload_payload', { payload })
   })
 
   it('preprocesses error reports via the host gate command', async () => {

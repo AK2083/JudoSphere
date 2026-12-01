@@ -6,6 +6,8 @@ pub mod log_excerpt;
 pub mod preprocess;
 pub mod store;
 pub mod types;
+pub mod upload_adapter;
+pub mod upload_contract;
 
 #[cfg(test)]
 mod pipeline_tests;

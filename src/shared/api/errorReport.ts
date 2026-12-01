@@ -109,6 +109,22 @@ export type FeedbackDraft = {
 }
 
 /**
+ * Host-facing report upload contract (camelCase over Tauri).
+ * Wire JSON for Edge Functions uses snake_case — see docs/report-upload-contract.md.
+ * Never includes Supabase service-role or GitHub tokens.
+ */
+export type ReportUploadPayload = {
+  contractVersion: number
+  /** Idempotent send key (stable feedback draft id). */
+  eventId: string
+  fingerprint: string
+  occurrence: number
+  sanitizedExcerpt: string
+  appVersion: string
+  userNotes: string | null
+}
+
+/**
  * Derives a stable error fingerprint on the host (sanitized + normalized).
  * Vue must not reimplement fingerprint rules.
  * @param input - Message, optional error type, and optional key stack frames.
@@ -237,4 +253,32 @@ export async function listFeedbackDraftsByStatus(
   status: FeedbackDraftStatus
 ): Promise<FeedbackDraft[]> {
   return invoke<FeedbackDraft[]>('list_feedback_drafts_by_status', { status })
+}
+
+/**
+ * Prepares one upload-contract payload from a local feedback draft (no upload).
+ * @param draftId - Local feedback draft id (`event_id` on the wire).
+ * @returns Payload, or `null` when missing / discarded / no fingerprint.
+ */
+export async function prepareReportUploadPayload(
+  draftId: string
+): Promise<ReportUploadPayload | null> {
+  return invoke<ReportUploadPayload | null>('prepare_report_upload_payload', { draftId })
+}
+
+/**
+ * Prepares upload-contract payloads for pending + ready local drafts (no upload).
+ * @returns Payloads ready for a later explicit send path.
+ */
+export async function prepareReportUploadPayloads(): Promise<ReportUploadPayload[]> {
+  return invoke<ReportUploadPayload[]>('prepare_report_upload_payloads')
+}
+
+/**
+ * Serializes a prepared payload to Edge Function wire JSON (snake_case).
+ * @param payload - Host contract payload (no service-role / GitHub tokens).
+ * @returns Wire JSON string for a later explicit upload.
+ */
+export async function serializeReportUploadPayload(payload: ReportUploadPayload): Promise<string> {
+  return invoke<string>('serialize_report_upload_payload', { payload })
 }

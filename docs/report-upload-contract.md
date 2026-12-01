@@ -1,0 +1,51 @@
+# Report upload contract (host → Edge Function)
+
+Stable client↔server payload for crash/feedback intake (Milestone **Report intake – Supabase Functions & GitHub**). The tournament-director host prepares this shape from local SQLite feedback drafts; upload is a later, explicit step.
+
+## Auth & secrets
+
+- Hall hosts must **not** sign in to Supabase Auth / the dashboard to send reports.
+- The desktop app may hold only the project **anon** (public) key for a later Edge Function call.
+- **Never** embed the Supabase **service role** key or a GitHub token in the app or in this payload.
+
+## Wire JSON (snake_case)
+
+Posted to the Edge Function body:
+
+| Field               | Type   | Required | Notes                                                 |
+| ------------------- | ------ | -------- | ----------------------------------------------------- |
+| `contract_version`  | number | yes      | Currently `1`                                         |
+| `event_id`          | string | yes      | Idempotent key = local feedback draft id              |
+| `fingerprint`       | string | yes      | Stable host fingerprint (no PII)                      |
+| `occurrence`        | number | yes      | `>= 1`; from local fingerprint gate when present      |
+| `sanitized_excerpt` | string | yes      | Already-sanitized JSON extract (or `{}`)              |
+| `app_version`       | string | yes      | Host SemVer (`CARGO_PKG_VERSION` / package alignment) |
+| `user_notes`        | string | no       | Omitted when blank                                    |
+
+Example:
+
+```json
+{
+  "contract_version": 1,
+  "event_id": "draft-1",
+  "fingerprint": "fp-a",
+  "occurrence": 2,
+  "sanitized_excerpt": "{\"lines\":[\"boom\"]}",
+  "app_version": "0.0.0",
+  "user_notes": "mat 2 crashed after weigh-in"
+}
+```
+
+## Host bridge (camelCase)
+
+Tauri commands / `@shared/api` use camelCase: `contractVersion`, `eventId`, `sanitizedExcerpt`, `appVersion`, `userNotes`.
+
+- `prepare_report_upload_payload` / `prepareReportUploadPayload(draftId)` — one draft → payload or `null`
+- `prepare_report_upload_payloads` / `prepareReportUploadPayloads()` — pending + ready queue → payloads
+- `serialize_report_upload_payload` / `serializeReportUploadPayload(payload)` — host payload → wire JSON
+
+These commands **only prepare / serialize**; they do not upload.
+
+## Idempotency
+
+Retries must reuse the same `event_id` (draft id) and `fingerprint` so the server can fold duplicates instead of creating spam rows/issues.

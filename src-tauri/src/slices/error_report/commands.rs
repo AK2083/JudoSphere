@@ -11,6 +11,10 @@ use super::types::{
     ErrorEvent, FeedbackDraft, FeedbackDraftStatus, FeedbackDraftWrite, FingerprintGate,
     FingerprintGateWrite, KnownFingerprint, KnownFingerprintWrite, NewErrorEvent,
 };
+use super::upload_adapter::{
+    host_app_version, prepare_upload_payload_for_draft, prepare_upload_payloads_from_queue,
+};
+use super::upload_contract::ReportUploadPayload;
 
 /// Derives a stable error fingerprint on the host (sanitized + normalized SHA-256).
 #[tauri::command]
@@ -137,4 +141,31 @@ pub fn list_feedback_drafts_by_status(
 ) -> Result<Vec<FeedbackDraft>, String> {
     let conn = state.0.lock().map_err(|error| error.to_string())?;
     store::list_feedback_drafts_by_status(&conn, &status)
+}
+
+/// Prepares one upload-contract payload from a local feedback draft (no network).
+///
+/// Returns `null` when the draft is missing, discarded, or has no fingerprint.
+#[tauri::command]
+pub fn prepare_report_upload_payload(
+    state: State<'_, DbState>,
+    draft_id: String,
+) -> Result<Option<ReportUploadPayload>, String> {
+    let conn = state.0.lock().map_err(|error| error.to_string())?;
+    prepare_upload_payload_for_draft(&conn, &draft_id, host_app_version())
+}
+
+/// Prepares upload-contract payloads for pending + ready local drafts (no network).
+#[tauri::command]
+pub fn prepare_report_upload_payloads(
+    state: State<'_, DbState>,
+) -> Result<Vec<ReportUploadPayload>, String> {
+    let conn = state.0.lock().map_err(|error| error.to_string())?;
+    prepare_upload_payloads_from_queue(&conn, host_app_version())
+}
+
+/// Serializes a prepared payload to Edge Function wire JSON (snake_case, no secrets).
+#[tauri::command]
+pub fn serialize_report_upload_payload(payload: ReportUploadPayload) -> Result<String, String> {
+    payload.to_wire_json()
 }
