@@ -8,5 +8,8 @@
   "tailwindCSS.includeLanguages": {
     "vue": "html",
     "css": "css"
+  },
+  "json.schemaDownload.trustedDomains": {
+    "https://supabase.com/schemas/": true
   }
 }
