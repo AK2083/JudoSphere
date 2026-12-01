@@ -14,7 +14,10 @@ export type {
   PreprocessDisposition,
   PreprocessOptions,
   PreprocessResult,
-  ReportUploadPayload
+  ReportUploadPayload,
+  ReportUploadSendResult,
+  ReportUploadSkipReason,
+  SendReportUploadOptions
 } from './errorReport'
 export {
   bumpFingerprintOccurrence,
@@ -29,6 +32,7 @@ export {
   prepareReportUploadPayload,
   prepareReportUploadPayloads,
   preprocessErrorReportEvent,
+  sendReportUploadPayload,
   serializeReportUploadPayload,
   upsertFeedbackDraft,
   upsertFingerprintGate,

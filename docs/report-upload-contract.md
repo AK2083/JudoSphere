@@ -43,9 +43,17 @@ Tauri commands / `@shared/api` use camelCase: `contractVersion`, `eventId`, `san
 - `prepare_report_upload_payload` / `prepareReportUploadPayload(draftId)` — one draft → payload or `null`
 - `prepare_report_upload_payloads` / `prepareReportUploadPayloads()` — pending + ready queue → payloads
 - `serialize_report_upload_payload` / `serializeReportUploadPayload(payload)` — host payload → wire JSON
+- `send_report_upload_payload_cmd` / `sendReportUploadPayload(payload, options)` — **explicit** gated upload
 
-These commands **only prepare / serialize**; they do not upload.
+### Gated send
+
+- Requires `explicitSend: true` (no silent live shipping).
+- Skips with `offline` when connectivity probe fails or `forceOffline: true`.
+- POSTs wire JSON to `{JUDOSPHERE_SUPABASE_URL}/functions/v1/report-intake` with **anon** key headers only (`Authorization: Bearer` + `apikey`).
+- Optional local overrides: `supabaseUrl` + `anonKey` (still rejected if they look like `service_role` / `ghp_` / `github_pat_`).
+
+Local stub: `supabase/functions/report-intake`.
 
 ## Idempotency
 
-Retries must reuse the same `event_id` (draft id) and `fingerprint` so the server can fold duplicates instead of creating spam rows/issues.
+Retries must reuse the same `event_id` (draft id) and `fingerprint` so the server can fold duplicates instead of creating spam rows/issues. The host may POST the same prepared payload again safely.

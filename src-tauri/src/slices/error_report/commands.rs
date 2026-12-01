@@ -15,6 +15,11 @@ use super::upload_adapter::{
     host_app_version, prepare_upload_payload_for_draft, prepare_upload_payloads_from_queue,
 };
 use super::upload_contract::ReportUploadPayload;
+use super::upload_send::{
+    ReportUploadEndpointConfig, ReportUploadGate, ReportUploadSendResult,
+    UreqReportUploadTransport, resolve_online_gate, send_report_upload_payload,
+};
+use serde::Deserialize;
 
 /// Derives a stable error fingerprint on the host (sanitized + normalized SHA-256).
 #[tauri::command]
@@ -168,4 +173,60 @@ pub fn prepare_report_upload_payloads(
 #[tauri::command]
 pub fn serialize_report_upload_payload(payload: ReportUploadPayload) -> Result<String, String> {
     payload.to_wire_json()
+}
+
+/// Options for an explicit, gated report upload (tournament-director host only).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SendReportUploadOptions {
+    /// Must be `true` — no silent shipping without an explicit send.
+    pub explicit_send: bool,
+    /// When `Some(true)`, skip as offline without probing.
+    pub force_offline: Option<bool>,
+    /// Optional local/dev override (with `anon_key`); otherwise host env is used.
+    pub supabase_url: Option<String>,
+    /// Optional local/dev anon key override (never service_role / GitHub tokens).
+    pub anon_key: Option<String>,
+}
+
+/// Uploads one prepared payload to the Edge Function when online + explicit send.
+///
+/// Uses the project anon key only. Idempotent retries of the same `event_id` are allowed.
+#[tauri::command]
+pub fn send_report_upload_payload_cmd(
+    payload: ReportUploadPayload,
+    options: SendReportUploadOptions,
+) -> Result<ReportUploadSendResult, String> {
+    if !options.explicit_send {
+        return Ok(ReportUploadSendResult::Skipped {
+            reason: super::upload_send::ReportUploadSkipReason::SendNotAllowed,
+        });
+    }
+
+    let config = match (options.supabase_url, options.anon_key) {
+        (Some(url), Some(key)) => ReportUploadEndpointConfig::from_supabase_base(&url, &key)?,
+        (None, None) => ReportUploadEndpointConfig::from_env()?,
+        _ => {
+            return Err(
+                "supabase_url and anon_key must both be provided or both omitted (use host env)"
+                    .into(),
+            );
+        }
+    };
+
+    let transport = UreqReportUploadTransport;
+    let online = resolve_online_gate(
+        &transport,
+        &config.functions_url,
+        options.force_offline,
+    );
+    send_report_upload_payload(
+        &payload,
+        &config,
+        &ReportUploadGate {
+            explicit_send: true,
+            online,
+        },
+        &transport,
+    )
 }

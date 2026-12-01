@@ -1,4 +1,4 @@
-supabase
+# Local Supabase CLI runtime (keep config + functions tracked)
 supabase/.branches
 supabase/.temp
 supabase/snippets

@@ -13,6 +13,7 @@ import {
   prepareReportUploadPayload,
   prepareReportUploadPayloads,
   preprocessErrorReportEvent,
+  sendReportUploadPayload,
   serializeReportUploadPayload,
   upsertFeedbackDraft,
   upsertFingerprintGate,
@@ -183,6 +184,40 @@ describe('errorReport facade', () => {
     invokeMock.mockResolvedValueOnce('{"event_id":"draft-1"}')
     await expect(serializeReportUploadPayload(payload)).resolves.toBe('{"event_id":"draft-1"}')
     expect(invokeMock).toHaveBeenCalledWith('serialize_report_upload_payload', { payload })
+  })
+
+  it('sends prepared payloads only via explicit host command options', async () => {
+    const payload = {
+      contractVersion: 1,
+      eventId: 'draft-1',
+      fingerprint: 'fp-a',
+      occurrence: 1,
+      sanitizedExcerpt: '{}',
+      appVersion: '0.0.0',
+      userNotes: null
+    }
+    invokeMock.mockResolvedValueOnce({ status: 'sent', httpStatus: 200 })
+    await expect(
+      sendReportUploadPayload(payload, {
+        explicitSend: true,
+        supabaseUrl: 'http://127.0.0.1:54321',
+        anonKey: 'anon-test'
+      })
+    ).resolves.toEqual({ status: 'sent', httpStatus: 200 })
+    expect(invokeMock).toHaveBeenCalledWith('send_report_upload_payload_cmd', {
+      payload,
+      options: {
+        explicitSend: true,
+        forceOffline: null,
+        supabaseUrl: 'http://127.0.0.1:54321',
+        anonKey: 'anon-test'
+      }
+    })
+
+    invokeMock.mockResolvedValueOnce({ status: 'skipped', reason: 'offline' })
+    await expect(
+      sendReportUploadPayload(payload, { explicitSend: true, forceOffline: true })
+    ).resolves.toEqual({ status: 'skipped', reason: 'offline' })
   })
 
   it('preprocesses error reports via the host gate command', async () => {

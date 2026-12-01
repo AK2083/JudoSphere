@@ -39,6 +39,7 @@ pub fn run() {
             slices::error_report::commands::prepare_report_upload_payload,
             slices::error_report::commands::prepare_report_upload_payloads,
             slices::error_report::commands::serialize_report_upload_payload,
+            slices::error_report::commands::send_report_upload_payload_cmd,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

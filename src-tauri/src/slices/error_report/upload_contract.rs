@@ -96,6 +96,7 @@ impl ReportUploadPayload {
     }
 
     /// Parses a wire JSON body back into the host payload shape.
+    #[allow(dead_code)] // used by contract unit tests; kept for Edge Function consumers
     pub fn from_wire_json(raw: &str) -> Result<Self, String> {
         let wire: ReportUploadWirePayload =
             serde_json::from_str(raw).map_err(|error| error.to_string())?;
