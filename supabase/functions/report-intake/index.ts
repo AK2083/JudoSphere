@@ -1,10 +1,10 @@
-/// <reference path="./deno.d.ts" />
 /**
  * Minimal local Edge Function stub for report intake (anon key gateway).
  * Writes are validated here; production should use service role only inside the function.
  * Does not require organizer Supabase Auth login.
  *
  * Uses built-in `Deno.serve` (no deno.land std import — avoids Node/IDE module resolution errors).
+ * Ambient types: `./deno.d.ts` (IDE / Deno); this folder is excluded from root ESLint.
  */
 
 type ReportWire = {

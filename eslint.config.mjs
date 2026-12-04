@@ -51,7 +51,9 @@ export default defineConfig([
       'storybook-static',
       'docs/api',
       // Rust/Tauri host — not linted by ESLint (maps to Electron main in DojoSphere)
-      'src-tauri'
+      'src-tauri',
+      // Deno Edge Functions — separate runtime; not part of the Vue/Node ESLint project
+      'supabase/functions'
     ]
   },
   {
