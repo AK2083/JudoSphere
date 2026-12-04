@@ -8,5 +8,11 @@
   "tailwindCSS.includeLanguages": {
     "vue": "html",
     "css": "css"
-  }
+  },
+  "json.schemaDownload.trustedDomains": {
+    "https://supabase.com/schemas/": true
+  },
+  "deno.enable": true,
+  "deno.enablePaths": ["supabase/functions"],
+  "deno.config": "supabase/functions/deno.json"
 }
