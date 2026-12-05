@@ -125,7 +125,7 @@ python3 .workflow/feature-task/engine.py from-branch
 
 Do **not** run `start-task` or mark any Task In progress here. Prefer not to rely on `next-context` for Status flips — context listing must not start a Task.
 
-11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply (program → Feature → ordered Tasks → repo starting point). Use facts from `mark-feature-in-progress` / `orient-task` (including **Persona**) plus a quick repo look. Do **not** defer this briefing until implementation starts.
+11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply: **compact Summary**, then **more thorough** sections (problem → outcome → build steps → starting point → done-when) in plain language — no buzzwords. Use facts from `mark-feature-in-progress` / `orient-task` (including **Persona**) plus a quick repo look. Do **not** defer this briefing until implementation starts.
 12. Tell the user which Tasks were created, that the **Feature** is In progress, that the briefing above is the orientation for this Feature, and that implementation of the **first open** Task (via `start-task`) starts only after they ask.
 
 ## Guardrails

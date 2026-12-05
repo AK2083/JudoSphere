@@ -31,7 +31,7 @@ branch shape for Feature work.
 When implementing that Feature:
 
 0. **Ensure Tasks exist** for the Feature id from the branch (GitHub Task sub-issues in build order). If none exist yet, **create them first** before writing product code — follow the project skill `create-feature-tasks` (hook = when/why; skill = how). Creating Tasks sets the **Feature** project Status to **In progress**; do **not** set any Task to In progress yet.
-1. **Immediately after Tasks are created** (same turn): follow skill `brief-active-task`. Write a **top-down knowledge briefing** in the user-visible reply (wide product/Feature context → ordered Tasks as building steps → repo starting point). No buzzword checklists. Do **not** wait until implementation starts; do **not** call `start-task` here.
+1. **Immediately after Tasks are created** (same turn): follow skill `brief-active-task`. Write a **top-down knowledge briefing** in the user-visible reply: **compact Summary**, then **more thorough** sections (problem → outcome → build steps → repo starting point → done-when) in plain language — no buzzword checklists. Do **not** wait until implementation starts; do **not** call `start-task` here.
 2. Load the Feature and its Task sub-issues (order = ascending issue number).
 3. Work on **exactly one** Task at a time: the first open / not-done Task. **Only when you begin implementing that Task**, set its project Status to **In progress** (`engine.py start-task`). Creating Tasks or loading context must not mark a Task In progress. No mandatory briefing at `start-task` — that already happened at Task creation.
 4. Before review, unit coverage on every source file touched by the Task must be **100%** (statements/branches/functions/lines); fix gaps before stopping.
@@ -598,14 +598,16 @@ def build_feature_orientation_briefing(
         bullets(next_acs if next_acs else feature_acs),
         "",
         "### Required user-visible shape (Summary + top-down prose)",
-        "0. **Summary** — program (2–3 sentences) + Feature (2–3 sentences) + name first open Task as next",
-        "1. **Product / problem** — 2–4 short plain sentences (this tone is the model)",
-        "2. **Feature when finished** — 3–5 sentences of outcomes (not a bullet dump)",
-        "3. **How we build it** — for each Task, 2–3 full sentences (what we add → what that enables)",
-        "4. **Starting point** — three short paragraphs: already there / first Task will add / later Tasks",
-        "5. **Done when (Feature)** — 2–4 full sentences of hand-checkable end-state checks",
+        "0. **Summary** (compact) — program 2–3 sentences + Feature 2–3 sentences + name first open Task;",
+        "   orient only; do not teach the whole Feature here; avoid buzzword-only lines",
+        "1. **Product / problem** — fuller paragraph ≈4–6 plain sentences (pain, Persona, offline why)",
+        "2. **Feature when finished** — fuller paragraph ≈5–8 sentences of outcomes (not a bullet dump)",
+        "3. **How we build it** — for each Task, ≈3–5 full sentences (what we add → why → what that enables)",
+        "4. **Starting point** — three explanatory mini-paragraphs: already there / first Task / later Tasks",
+        "5. **Done when (Feature)** — ≈4–6 full sentences of hand-checkable end-state checks",
         "",
-        "Prose over stubs. Short sentences. Do not paste this facts block to the user.",
+        "Prose over stubs. Short sentences. Compact Summary; put teaching depth in sections 1–5.",
+        "Do not paste this facts block to the user.",
         "Stop after the briefing; wait for the user to ask to implement the first Task.",
     ]
     return "\n".join(lines)
