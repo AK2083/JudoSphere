@@ -66,6 +66,7 @@ describe('reportIntakeValidateDocs', () => {
       'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
       'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
       'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
+      'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
       'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
     ])
   })
