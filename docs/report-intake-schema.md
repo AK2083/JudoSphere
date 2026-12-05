@@ -92,5 +92,6 @@ After `supabase db reset` (or applying the migration on a remote):
 
 1. Tables `report_intake_events` and `report_fingerprint_aggregates` exist with the columns above.
 2. RLS is enabled; `anon` cannot insert via the Data API.
-3. Service-role SQL / Edge Function path can insert (later Feature work).
-4. No Storage bucket is required for intake today.
+3. Service-role SQL / Edge Function path can insert. Direct `anon` / `authenticated` Data API writes stay revoked — only the Edge Function’s `SUPABASE_SERVICE_ROLE_KEY` path writes receipts and folds aggregates (`event_id` idempotent).
+4. Automated fixtures for validate / fold / reject live in `src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts` (Vitest). Deno is not required locally; boundary markers assert the Edge entry + persist twins stay aligned.
+5. No Storage bucket is required for intake today.

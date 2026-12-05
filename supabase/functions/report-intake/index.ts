@@ -1,55 +1,71 @@
+/// <reference path="./deno.d.ts" />
 /**
- * Minimal local Edge Function stub for report intake (anon key gateway).
- * Writes are validated here; production should use service role only inside the function.
- * Does not require organizer Supabase Auth login.
+ * Report intake Edge Function — validate, rate-gate, service-role persist (Feature #136 / Task #152).
+ * Anon-key gateway: validates the upload contract, applies a per-fingerprint rate gate,
+ * then writes with SUPABASE_SERVICE_ROLE_KEY. Hosts never receive or hold the service role.
+ * Success body carries host known-fingerprint cache fields. No organizer Supabase Auth.
  *
  * Uses built-in `Deno.serve` (no deno.land std import — avoids Node/IDE module resolution errors).
  * Ambient types: `./deno.d.ts` (IDE / Deno); this folder is excluded from root ESLint.
  */
 
-type ReportWire = {
-  contract_version?: number
-  event_id?: string
-  fingerprint?: string
-  occurrence?: number
-  log_excerpt?: string
-  app_version?: string
-  user_notes?: string
+import { buildHostCacheStatus } from './hostCache.ts'
+import { persistReportIntake } from './persist.ts'
+import { applyFingerprintRateGate } from './rateGate.ts'
+import type { JsonValue } from './types.ts'
+import { jsonError, validateReportWireBody, validateReportWireMethod } from './validate.ts'
+
+function logIntakeFailure(error: string, status: number, field?: string): void {
+  console.error(
+    JSON.stringify({
+      scope: 'report-intake',
+      level: 'error',
+      error,
+      status,
+      field: field ?? null,
+      at: new Date().toISOString()
+    })
+  )
+}
+
+function failResponse(status: number, error: string, field?: string): Response {
+  logIntakeFailure(error, status, field)
+  return jsonError(status, error, field)
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'method_not_allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json' }
-    })
+  const methodFailure = validateReportWireMethod(req.method)
+  if (methodFailure) {
+    return failResponse(405, methodFailure.error)
   }
 
-  let body: ReportWire
+  let body: JsonValue
   try {
-    body = (await req.json()) as ReportWire
+    body = (await req.json()) as JsonValue
   } catch {
-    return new Response(JSON.stringify({ error: 'invalid_json' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' }
-    })
+    return failResponse(400, 'invalid_json')
   }
 
-  if (!body.event_id || !body.fingerprint || body.occurrence == null) {
-    return new Response(JSON.stringify({ error: 'missing_idempotency_fields' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' }
-    })
+  const result = validateReportWireBody(body)
+  if (!result.ok) {
+    return failResponse(400, result.error, result.field)
   }
 
-  // Idempotent acknowledgement — real fold/persist comes in a later Feature.
-  return new Response(
-    JSON.stringify({
-      ok: true,
-      event_id: body.event_id,
-      fingerprint: body.fingerprint,
-      occurrence: body.occurrence
-    }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } }
-  )
+  const rate = applyFingerprintRateGate(result.payload.fingerprint)
+  if (!rate.allow) {
+    const response = failResponse(429, rate.error)
+    response.headers.set('Retry-After', String(rate.retry_after_seconds))
+    return response
+  }
+
+  const persisted = await persistReportIntake(result.payload)
+  if (!persisted.ok) {
+    const status = persisted.error === 'service_role_missing' ? 503 : 500
+    return failResponse(status, persisted.error)
+  }
+
+  return new Response(JSON.stringify(buildHostCacheStatus(persisted)), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' }
+  })
 })
