@@ -11,6 +11,10 @@ modeSlugs:
 
 Use this skill when Supabase is introduced or changed.
 
+## Pre-production migrations
+
+Report intake is not live on a shared remote yet. Prefer **editing/squashing** `supabase/migrations/*_report_intake_schema.sql` over adding new timestamped scripts for local table/RLS changes. Stack new migrations only after a real remote has applied the schema.
+
 ## Inspection checklist
 
 1. **RLS enabled** on every non-public table.

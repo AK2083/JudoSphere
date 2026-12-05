@@ -1,0 +1,96 @@
+# Report intake schema (Supabase)
+
+Maintainer-facing description of the cloud intake tables for crash/feedback reports (Feature **#135**). Local SQLite on the hall host remains the offline source of truth; this schema is only for optional online intake.
+
+Persona: cross-cutting maintainer/ops — not a competition-day organizer UI.
+
+## Write model
+
+1. The desktop host POSTs the [report upload contract](./report-upload-contract.md) to the Edge Function `/functions/v1/report-intake` using the project **anon** key only.
+2. The Edge Function validates the payload.
+3. Persists with the **service role** (server secret). The service role bypasses RLS; table grants are explicit for that role.
+4. Direct Data API access for `anon` / `authenticated` is **revoked**. Organizer Supabase Auth is **not** required.
+
+While pre-production, schema + RLS live in one squashed migration: `supabase/migrations/*_report_intake_schema.sql`. Edit that file in place instead of stacking new scripts until a real remote has applied it.
+
+## Tables
+
+Two tables, two jobs:
+
+| Table                           | Job                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `report_intake_events`          | **Receipt log** — keep every accepted upload as its own row (what was sent, when, with which log excerpt).                           |
+| `report_fingerprint_aggregates` | **Bug catalog** — one row per distinct fingerprint so maintainers can track “is this crash known?” without re-reading every receipt. |
+
+They are linked by `fingerprint`, not by a foreign key: many receipts can share one catalog entry. The Edge Function (later Feature work) writes a receipt and upserts the matching catalog row in the same intake path.
+
+**Timestamps:** all time columns use Postgres `timestamptz`. Postgres stores them as an absolute UTC instant (no hall locale, no winter/summer time on the server). Defaults such as `now()` are likewise UTC wall-clock on the database. Wire/examples use ISO-8601 with a `Z` suffix. Local display (CET/CEST, organizer timezone, etc.) is a client concern only — never rewrite stored rows for DST.
+
+### `report_intake_events` — receipt log
+
+**Purpose:** Store each successful upload as an immutable-enough intake record. This is the audit trail and the place where the concrete payload lives (`log_excerpt`, notes, app version). Retries of the same local feedback draft must not create a second receipt: `event_id` is unique and equals the host draft id.
+
+**Not for:** maintainer workflow state (`new` / `known` / …). That lives only in the aggregates table.
+
+| Column             | Type        | Description                                                                                                                    | Example                                                            |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `id`               | uuid        | Server primary key for this receipt (`gen_random_uuid()` / UUID v4 by default; the Edge Function may insert a UUIDv7 instead). | `0193f0a2-7c3d-7b8e-9f1a-2b3c4d5e6f70`                             |
+| `event_id`         | uuid        | Idempotent key = local feedback draft id from the hall host; same value on retry folds into one row (`UNIQUE`).                | `550e8400-e29b-41d4-a716-446655440000`                             |
+| `fingerprint`      | text        | Stable, non-PII SHA-256 hex digest of the crash or feedback as prepared on the host; points at the catalog row.                | `a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988` |
+| `occurrence`       | integer     | How often this fingerprint had been seen locally when this report was prepared; must be at least `1`.                          | `2`                                                                |
+| `contract_version` | integer     | Version of the [upload contract](./report-upload-contract.md) this payload followed; must be at least `1`.                     | `1`                                                                |
+| `log_excerpt`      | text        | Compact JSON log extract from the host; already sanitized before upload (no separate raw-excerpt column).                      | `{"lines":["boom"]}`                                               |
+| `app_version`      | text        | SemVer of the hall host that prepared the report.                                                                              | `0.0.0`                                                            |
+| `user_notes`       | text        | Optional organizer free-text; null when the wire payload omitted blank notes.                                                  | `mat 2 crashed after weigh-in`                                     |
+| `received_at`      | timestamptz | Absolute UTC instant when intake accepted this receipt (defaults to `now()`).                                                  | `2026-12-05T14:22:00Z`                                             |
+
+**Constraints:** primary key on `id`; unique on `event_id`; `occurrence >= 1`; `contract_version >= 1`; several columns `NOT NULL` as in the migration.
+
+**Indexes:** `fingerprint` (list receipts for one bug); `received_at DESC` (recent-first browsing).
+
+### `report_fingerprint_aggregates` — bug catalog
+
+**Purpose:** One folded row per fingerprint for maintainer triage and later sync back to the hall host (“this crash is already known / tracked as issue X”). `occurrence_count` and `first_seen` come from intake folding; `status` and `remote_ref` are the catalog fields the host will eventually pull down.
+
+**Not for:** storing the full upload body or “when was this last reported?” — excerpts/notes live on `report_intake_events`; latest activity is `max(received_at)` on those receipts (no denormalized `last_seen` on the catalog).
+
+| Column             | Type        | Description                                                                                                | Example                                                            |
+| ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `fingerprint`      | text        | Primary key; one catalog entry per distinct SHA-256 fingerprint.                                           | `a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988` |
+| `occurrence_count` | integer     | Folded how-often for this fingerprint (quantity, not recency); must be `>= 0`.                             | `2`                                                                |
+| `first_seen`       | timestamptz | Absolute UTC instant when this fingerprint first entered the cloud catalog.                                | `2026-12-01T09:00:00Z`                                             |
+| `status`           | text        | Maintainer state aligned with host SQLite: `new`, `known`, or `in_progress`.                               | `known`                                                            |
+| `remote_ref`       | text        | Optional non-PII pointer such as a GitHub issue number once the GitHub gate exists.                        | `135`                                                              |
+| `updated_at`       | timestamptz | Absolute UTC instant of the last catalog update (status, count fold, etc.; defaults to `now()` on insert). | `2026-12-05T14:22:00Z`                                             |
+
+**Constraints:** primary key on `fingerprint`; `occurrence_count >= 0`; `status` in `new` / `known` / `in_progress`.
+
+**Indexes:** primary key on `fingerprint` is enough for current catalog lookups.
+
+## Privacy minimization
+
+- Columns match the upload contract only: fingerprint, occurrence, log excerpt, app version, optional free-text notes.
+- The host must sanitize `log_excerpt` before upload; the cloud does not store a parallel unsanitized blob.
+- No organizer identity, email, phone, passwords, or unsanitized log blobs.
+- `user_notes` may contain operator-written text; treat as potentially sensitive in reviews and retention decisions. This doc does **not** claim automatic GDPR compliance — operators remain responsible for lawful processing.
+
+## Storage for larger attachments — deferred
+
+**Decision:** Supabase Storage for large report attachments is **deferred**.
+
+**Rationale:**
+
+- The current contract is a compact, already-sanitized JSON log excerpt plus small optional notes — not multi-megabyte attachments.
+- Edge Function fold/persist (#136) and GitHub gating can land on the two tables above without a Storage bucket.
+- Adding Storage now would mean buckets, object policies, and another secret surface before intake is productive; that is out of scope while the schema is still pre-production and intentionally kept as a single squashed migration.
+
+**Revisit when:** the wire contract gains an attachment field, or maintainers need objects larger than what fits safely in `log_excerpt`. Then add Storage in a dedicated migration (only after the base schema is on a real remote, or still squash if still pre-production).
+
+## Operator checks
+
+After `supabase db reset` (or applying the migration on a remote):
+
+1. Tables `report_intake_events` and `report_fingerprint_aggregates` exist with the columns above.
+2. RLS is enabled; `anon` cannot insert via the Data API.
+3. Service-role SQL / Edge Function path can insert (later Feature work).
+4. No Storage bucket is required for intake today.

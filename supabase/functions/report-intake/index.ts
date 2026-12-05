@@ -12,7 +12,7 @@ type ReportWire = {
   event_id?: string
   fingerprint?: string
   occurrence?: number
-  sanitized_excerpt?: string
+  log_excerpt?: string
   app_version?: string
   user_notes?: string
 }

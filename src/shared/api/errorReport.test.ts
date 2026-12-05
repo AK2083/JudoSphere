@@ -164,7 +164,7 @@ describe('errorReport facade', () => {
       eventId: 'draft-1',
       fingerprint: 'fp-a',
       occurrence: 2,
-      sanitizedExcerpt: '{}',
+      logExcerpt: '{}',
       appVersion: '0.0.0',
       userNotes: 'hall'
     }
@@ -192,7 +192,7 @@ describe('errorReport facade', () => {
       eventId: 'draft-1',
       fingerprint: 'fp-a',
       occurrence: 1,
-      sanitizedExcerpt: '{}',
+      logExcerpt: '{}',
       appVersion: '0.0.0',
       userNotes: null
     }
