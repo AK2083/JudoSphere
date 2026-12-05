@@ -1,7 +1,13 @@
--- Maintainer-owned Supabase intake schema for crash/feedback reports (Feature #135 / Task #145).
+-- Maintainer-owned Supabase intake schema for crash/feedback reports (Feature #135).
 -- Aligns with docs/report-upload-contract.md: privacy-minimized wire fields only (no organizer identity,
 -- no unsanitized logs). Host SQLite remains the offline source of truth; this is cloud intake only.
--- Write front door is Edge Function + server service role key (RLS on; explicit policies/grants in Task #146).
+--
+-- Pre-production: this intake is NOT live on a shared cloud project yet. Edit and squash this single
+-- migration instead of adding new timestamped scripts for every local schema tweak. Only start a
+-- second migration after the schema has been applied to a real (non-throwaway) remote database.
+--
+-- Write front door: Edge Function validates the wire payload, then writes with the server service role.
+-- Desktop may hold only the public anon key. Organizer Supabase Auth is not required for intake.
 
 create table public.report_intake_events (
   id bigint generated always as identity primary key,
@@ -24,9 +30,6 @@ create index report_intake_events_fingerprint_idx
 create index report_intake_events_received_at_idx
   on public.report_intake_events (received_at desc);
 
-comment on table public.report_intake_events is
-  'Parsed/validated report uploads keyed by event_id for idempotent intake.';
-
 create table public.report_fingerprint_aggregates (
   fingerprint text primary key,
   occurrence_count integer not null default 0 check (occurrence_count >= 0),
@@ -39,8 +42,23 @@ create table public.report_fingerprint_aggregates (
   updated_at timestamptz not null default now()
 );
 
-comment on table public.report_fingerprint_aggregates is
-  'Folded fingerprint catalog (occurrence + status) for known-status sync back to the host.';
-
 alter table public.report_intake_events enable row level security;
 alter table public.report_fingerprint_aggregates enable row level security;
+
+-- No CREATE POLICY for anon/authenticated: with RLS on and no allow-policies, those roles
+-- cannot read or write rows even if table privileges remain. Revoke privileges anyway so
+-- PostgREST returns permission-denied instead of empty results / silent no-ops.
+
+revoke all on table public.report_intake_events from anon, authenticated;
+revoke all on table public.report_fingerprint_aggregates from anon, authenticated;
+
+-- Server-side Edge Function path (service role bypasses RLS; keep explicit table grants).
+grant select, insert, update, delete on table public.report_intake_events to service_role;
+grant select, insert, update, delete on table public.report_fingerprint_aggregates to service_role;
+grant usage, select on sequence public.report_intake_events_id_seq to service_role;
+
+comment on table public.report_intake_events is
+  'Parsed/validated report uploads. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
+
+comment on table public.report_fingerprint_aggregates is
+  'Fingerprint catalog. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';

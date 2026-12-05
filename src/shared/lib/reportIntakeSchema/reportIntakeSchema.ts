@@ -3,21 +3,16 @@
  * Keeps migration SQL reviewable from shared TypeScript without embedding secrets.
  */
 
-export /**
- *
- */
-const REPORT_INTAKE_EVENT_TABLE = 'report_intake_events'
-export /**
- *
- */
-const REPORT_FINGERPRINT_AGGREGATE_TABLE = 'report_fingerprint_aggregates'
+/** Intake events table name (parsed wire payloads). */
+export const REPORT_INTAKE_EVENT_TABLE = 'report_intake_events'
+
+/** Fingerprint aggregate catalog table name. */
+export const REPORT_FINGERPRINT_AGGREGATE_TABLE = 'report_fingerprint_aggregates'
 
 /** Status values aligned with local SQLite `known_fingerprints.status`. */
 export const REPORT_FINGERPRINT_STATUSES = ['new', 'known', 'in_progress'] as const
 
-/**
- *
- */
+/** Fingerprint catalog status string union. */
 export type ReportFingerprintStatus = (typeof REPORT_FINGERPRINT_STATUSES)[number]
 
 /** Parsed event columns aligned with docs/report-upload-contract.md (plus intake metadata). */
@@ -47,9 +42,7 @@ export const REPORT_FINGERPRINT_AGGREGATE_COLUMNS = [
 /** Filename suffix for the versioned intake migration under `supabase/migrations/`. */
 export const REPORT_INTAKE_MIGRATION_SUFFIX = '_report_intake_schema.sql'
 
-/**
- *
- */
+/** One schema-contract validation finding. */
 export type ReportIntakeSchemaIssue = {
   code: string
   detail: string
@@ -139,10 +132,11 @@ export function validateReportIntakeMigrationSql(sql: string): ReportIntakeSchem
     })
   }
 
-  // Guard against common PII-heavy columns that must not appear in intake schema.
-  const forbidden = ['email', 'full_name', 'phone', 'password', 'service_role']
+  // Guard against common PII-heavy columns in DDL (ignore comments and grant/revoke role names).
+  const ddlSurface = trimmed.replace(/--.*$/gm, '').replace(/^\s*(grant|revoke)\b[\s\S]*?;/gim, '')
+  const forbidden = ['email', 'full_name', 'phone', 'password']
   for (const name of forbidden) {
-    if (new RegExp(`\\b${name}\\b`, 'i').test(trimmed)) {
+    if (new RegExp(`\\b${name}\\b`, 'i').test(ddlSurface)) {
       issues.push({
         code: 'forbidden_column',
         detail: `Unexpected identifier '${name}' — keep intake privacy-minimized`

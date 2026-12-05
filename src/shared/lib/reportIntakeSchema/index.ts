@@ -1,4 +1,10 @@
 export {
+  describeAnonIntakeDenial,
+  isReportIntakeRlsMigrationFileName,
+  REPORT_INTAKE_RLS_MIGRATION_SUFFIX,
+  validateReportIntakeRlsMigrationSql
+} from './reportIntakeRls'
+export {
   isReportIntakeMigrationFileName,
   REPORT_FINGERPRINT_AGGREGATE_COLUMNS,
   REPORT_FINGERPRINT_AGGREGATE_TABLE,

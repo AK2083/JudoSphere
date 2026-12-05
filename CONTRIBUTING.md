@@ -247,6 +247,12 @@ The Vue frontend follows [Feature-Sliced Design](https://feature-sliced.design/)
 - Host DB: `rusqlite` (bundled) file `judosphere.db` in the app data directory; migrations under `src-tauri/src/slices/database/migrations/`.
 - Frontend: only `@shared/api` helpers (`getAppValue` / `setAppValue` / `deleteAppValue`) which call Tauri commands — no SQL and no DB SDK in Vue.
 
+### Supabase (cloud intake — pre-production)
+
+- SQL lives under `supabase/migrations/`. Report intake is **not** applied to a shared production project yet.
+- While pre-production: **edit and squash** the existing intake migration (`*_report_intake_schema.sql`) instead of adding a new timestamped script for every local table/RLS tweak. Local `db reset` is enough.
+- Start stacking new migrations only after a real (non-throwaway) remote database has applied the schema.
+
 ## IDE
 
 - VS Code / Cursor + Vue - Official + Tauri + rust-analyzer + **CodeLLDB** + ESLint + Prettier + Storybook

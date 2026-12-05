@@ -70,17 +70,19 @@
       // If disabled, migrations will be skipped during a db push or reset.
       "enabled": true,
       // Versioned SQL lives in ./migrations/*_<name>.sql (e.g. report intake schema).
+      // Pre-production: squash/edit the existing intake migration locally — do not stack a new
+      // timestamped script for every table tweak until a real remote DB has applied the schema.
       // schema_paths is for declarative schemas (legacy migra ordering); leave empty on pg-delta.
       // Supports paths relative to supabase directory: "./schemas/*.sql", "./database".
       "schema_paths": []
     },
 
     "seed": {
-      // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
+      // Disabled until we have real local fixtures. Add a seed file only when needed.
+      "enabled": false,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      "sql_paths": []
     },
 
     "network_restrictions": {

@@ -8,6 +8,14 @@ Stable client↔server payload for crash/feedback intake (Milestone **Report int
 - The desktop app may hold only the project **anon** (public) key for a later Edge Function call.
 - **Never** embed the Supabase **service role** key or a GitHub token in the app or in this payload.
 
+## Cloud write front door
+
+- Hosts POST this contract to the **Edge Function** (`/functions/v1/report-intake`) with the **anon** key only.
+- The Edge Function validates the payload, then writes intake tables with the **service role** (server secret only).
+- Direct Data API / PostgREST access with `anon` or `authenticated` is **revoked** on `report_intake_events` and `report_fingerprint_aggregates` (RLS enabled, no allow-policies for those roles).
+- Organizer Supabase Auth is **not** required for report intake — there is no `auth.uid()` gate on these tables.
+- Migration (single file while pre-production): `supabase/migrations/*_report_intake_schema.sql` (tables + RLS/grants together).
+
 ## Wire JSON (snake_case)
 
 Posted to the Edge Function body:
