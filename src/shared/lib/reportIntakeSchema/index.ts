@@ -1,4 +1,12 @@
 export {
+  REPORT_INTAKE_SCHEMA_DOC_PATH,
+  REPORT_INTAKE_SCHEMA_DOC_REQUIRED_PHRASES,
+  REPORT_INTAKE_STORAGE_DEFERRED,
+  REPORT_UPLOAD_CONTRACT_DOC_PATH,
+  type ReportIntakeDocsIssue,
+  validateReportIntakeSchemaDoc
+} from './reportIntakeDocs'
+export {
   describeAnonIntakeDenial,
   isReportIntakeRlsMigrationFileName,
   REPORT_INTAKE_RLS_MIGRATION_SUFFIX,

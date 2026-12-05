@@ -15,6 +15,7 @@ Stable client↔server payload for crash/feedback intake (Milestone **Report int
 - Direct Data API / PostgREST access with `anon` or `authenticated` is **revoked** on `report_intake_events` and `report_fingerprint_aggregates` (RLS enabled, no allow-policies for those roles).
 - Organizer Supabase Auth is **not** required for report intake — there is no `auth.uid()` gate on these tables.
 - Migration (single file while pre-production): `supabase/migrations/*_report_intake_schema.sql` (tables + RLS/grants together).
+- Operator schema reference (tables, privacy, Storage deferral): [report-intake-schema.md](./report-intake-schema.md).
 
 ## Wire JSON (snake_case)
 

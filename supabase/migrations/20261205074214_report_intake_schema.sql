@@ -8,6 +8,7 @@
 --
 -- Write front door: Edge Function validates the wire payload, then writes with the server service role.
 -- Desktop may hold only the public anon key. Organizer Supabase Auth is not required for intake.
+-- Storage for large attachments is deferred — see docs/report-intake-schema.md (compact wire contract only).
 
 create table public.report_intake_events (
   id bigint generated always as identity primary key,
