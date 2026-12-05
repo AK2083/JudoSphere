@@ -119,7 +119,8 @@ export type ReportUploadPayload = {
   eventId: string
   fingerprint: string
   occurrence: number
-  sanitizedExcerpt: string
+  /** Compact log excerpt; must already be sanitized on the host. */
+  logExcerpt: string
   appVersion: string
   userNotes: string | null
 }

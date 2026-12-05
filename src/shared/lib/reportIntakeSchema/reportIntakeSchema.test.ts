@@ -33,9 +33,9 @@ describe('reportIntakeSchema', () => {
     expect(REPORT_INTAKE_EVENT_TABLE).toBe('report_intake_events')
     expect(REPORT_FINGERPRINT_AGGREGATE_TABLE).toBe('report_fingerprint_aggregates')
     expect(REPORT_INTAKE_EVENT_COLUMNS).toContain('event_id')
-    expect(REPORT_INTAKE_EVENT_COLUMNS).toContain('sanitized_excerpt')
+    expect(REPORT_INTAKE_EVENT_COLUMNS).toContain('log_excerpt')
     expect(REPORT_FINGERPRINT_AGGREGATE_COLUMNS).toEqual(
-      expect.arrayContaining(['occurrence_count', 'first_seen', 'last_seen', 'status'])
+      expect.arrayContaining(['occurrence_count', 'first_seen', 'status'])
     )
     expect(REPORT_FINGERPRINT_STATUSES).toEqual(['new', 'known', 'in_progress'])
   })

@@ -8,8 +8,8 @@ use super::store;
 use super::types::{FeedbackDraft, FeedbackDraftStatus};
 use super::upload_contract::ReportUploadPayload;
 
-/// Default sanitized excerpt when a draft has none attached.
-const EMPTY_SANITIZED_EXCERPT: &str = "{}";
+/// Default log excerpt when a draft has none attached.
+const EMPTY_LOG_EXCERPT: &str = "{}";
 
 /// Host app version stamped onto prepared payloads (aligned with Cargo / package SemVer).
 pub fn host_app_version() -> &'static str {
@@ -31,18 +31,18 @@ pub fn map_draft_to_upload_payload(
         .filter(|value| !value.is_empty())
         .ok_or_else(|| "feedback draft is missing fingerprint".to_string())?;
 
-    let sanitized_excerpt = draft
+    let log_excerpt = draft
         .log_excerpt_json
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .unwrap_or(EMPTY_SANITIZED_EXCERPT);
+        .unwrap_or(EMPTY_LOG_EXCERPT);
 
     ReportUploadPayload::new(
         draft.id.clone(),
         fingerprint,
         occurrence,
-        sanitized_excerpt,
+        log_excerpt,
         app_version,
         Some(draft.notes.clone()),
     )
@@ -171,7 +171,7 @@ mod tests {
         assert_eq!(payload.event_id, "draft-1");
         assert_eq!(payload.fingerprint, "fp-a");
         assert_eq!(payload.occurrence, 2);
-        assert_eq!(payload.sanitized_excerpt, r#"{"lines":["boom"]}"#);
+        assert_eq!(payload.log_excerpt, r#"{"lines":["boom"]}"#);
         assert_eq!(payload.app_version, "0.0.0");
         assert_eq!(payload.user_notes.as_deref(), Some("hall note"));
         assert!(!payload.to_wire_json().unwrap().contains("service_role"));
@@ -233,7 +233,7 @@ mod tests {
         assert_eq!(payloads.len(), 1);
         assert_eq!(payloads[0].event_id, "draft-ok");
         assert_eq!(payloads[0].occurrence, 1);
-        assert_eq!(payloads[0].sanitized_excerpt, EMPTY_SANITIZED_EXCERPT);
+        assert_eq!(payloads[0].log_excerpt, EMPTY_LOG_EXCERPT);
         assert_eq!(payloads[0].app_version, "9.9.9");
     }
 

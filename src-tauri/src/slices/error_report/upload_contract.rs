@@ -16,8 +16,8 @@ pub struct ReportUploadPayload {
     pub event_id: String,
     pub fingerprint: String,
     pub occurrence: i64,
-    /// Already-sanitized log excerpt JSON (or compact placeholder).
-    pub sanitized_excerpt: String,
+    /// Compact log excerpt JSON; must already be sanitized on the host (or `{}`).
+    pub log_excerpt: String,
     pub app_version: String,
     pub user_notes: Option<String>,
 }
@@ -29,7 +29,7 @@ pub struct ReportUploadWirePayload {
     pub event_id: String,
     pub fingerprint: String,
     pub occurrence: i64,
-    pub sanitized_excerpt: String,
+    pub log_excerpt: String,
     pub app_version: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_notes: Option<String>,
@@ -41,13 +41,13 @@ impl ReportUploadPayload {
         event_id: impl Into<String>,
         fingerprint: impl Into<String>,
         occurrence: i64,
-        sanitized_excerpt: impl Into<String>,
+        log_excerpt: impl Into<String>,
         app_version: impl Into<String>,
         user_notes: Option<String>,
     ) -> Result<Self, String> {
         let event_id = event_id.into();
         let fingerprint = fingerprint.into();
-        let sanitized_excerpt = sanitized_excerpt.into();
+        let log_excerpt = log_excerpt.into();
         let app_version = app_version.into();
 
         require_non_empty("event_id", &event_id)?;
@@ -71,7 +71,7 @@ impl ReportUploadPayload {
             event_id,
             fingerprint,
             occurrence,
-            sanitized_excerpt,
+            log_excerpt,
             app_version,
             user_notes,
         })
@@ -84,7 +84,7 @@ impl ReportUploadPayload {
             event_id: self.event_id.clone(),
             fingerprint: self.fingerprint.clone(),
             occurrence: self.occurrence,
-            sanitized_excerpt: self.sanitized_excerpt.clone(),
+            log_excerpt: self.log_excerpt.clone(),
             app_version: self.app_version.clone(),
             user_notes: self.user_notes.clone(),
         }
@@ -105,7 +105,7 @@ impl ReportUploadPayload {
             wire.event_id,
             wire.fingerprint,
             wire.occurrence,
-            wire.sanitized_excerpt,
+            wire.log_excerpt,
             wire.app_version,
             wire.user_notes,
         )
@@ -182,7 +182,7 @@ mod tests {
         let wire = payload.to_wire_json().unwrap();
         assert!(wire.contains("\"event_id\":\"draft-9\""));
         assert!(wire.contains("\"fingerprint\":\"fp-z\""));
-        assert!(wire.contains("\"sanitized_excerpt\""));
+        assert!(wire.contains("\"log_excerpt\""));
         assert!(!wire.to_lowercase().contains("service_role"));
         assert!(!wire.to_lowercase().contains("github"));
 

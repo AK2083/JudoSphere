@@ -21,10 +21,9 @@ export const REPORT_INTAKE_EVENT_COLUMNS = [
   'fingerprint',
   'occurrence',
   'contract_version',
-  'sanitized_excerpt',
+  'log_excerpt',
   'app_version',
   'user_notes',
-  'wire_payload',
   'received_at'
 ] as const
 
@@ -33,7 +32,6 @@ export const REPORT_FINGERPRINT_AGGREGATE_COLUMNS = [
   'fingerprint',
   'occurrence_count',
   'first_seen',
-  'last_seen',
   'status',
   'remote_ref',
   'updated_at'

@@ -11,16 +11,18 @@
 -- Storage for large attachments is deferred — see docs/report-intake-schema.md (compact wire contract only).
 
 create table public.report_intake_events (
-  id bigint generated always as identity primary key,
-  event_id text not null,
+  -- UUID PK for consistency with other cloud rows; gen_random_uuid() (v4) on PG17.
+  -- Edge Function may later supply a UUIDv7 instead when inserting.
+  id uuid primary key default gen_random_uuid(),
+  -- Idempotent upload key = local feedback draft id (host uses crypto.randomUUID()).
+  event_id uuid not null,
   fingerprint text not null,
   occurrence integer not null check (occurrence >= 1),
   contract_version integer not null check (contract_version >= 1),
-  sanitized_excerpt text not null default '{}',
+  -- Compact log excerpt; host must sanitize before upload (contract guarantee, not a second raw field).
+  log_excerpt text not null default '{}',
   app_version text not null,
   user_notes text,
-  -- Validated raw wire JSON (snake_case contract). Still privacy-minimized — not unsanitized logs.
-  wire_payload jsonb not null,
   received_at timestamptz not null default now(),
   constraint report_intake_events_event_id_key unique (event_id)
 );
@@ -34,8 +36,8 @@ create index report_intake_events_received_at_idx
 create table public.report_fingerprint_aggregates (
   fingerprint text primary key,
   occurrence_count integer not null default 0 check (occurrence_count >= 0),
+  -- Catalog birth only; latest intake time comes from max(report_intake_events.received_at).
   first_seen timestamptz not null default now(),
-  last_seen timestamptz not null default now(),
   status text not null default 'new'
     check (status in ('new', 'known', 'in_progress')),
   -- Optional remote catalog ref (e.g. GitHub issue number) for later host sync — not PII.
@@ -56,10 +58,9 @@ revoke all on table public.report_fingerprint_aggregates from anon, authenticate
 -- Server-side Edge Function path (service role bypasses RLS; keep explicit table grants).
 grant select, insert, update, delete on table public.report_intake_events to service_role;
 grant select, insert, update, delete on table public.report_fingerprint_aggregates to service_role;
-grant usage, select on sequence public.report_intake_events_id_seq to service_role;
 
 comment on table public.report_intake_events is
-  'Parsed/validated report uploads. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
+  'Receipt log: one row per accepted upload (payload + when). Linked to the catalog by fingerprint. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
 
 comment on table public.report_fingerprint_aggregates is
-  'Fingerprint catalog. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
+  'Bug catalog: one folded row per fingerprint (status, counts, optional remote_ref for host sync). Excerpts live on report_intake_events. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
