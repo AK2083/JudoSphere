@@ -3,8 +3,10 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { REPORT_INTAKE_PERSIST_ERROR_CODES } from './reportIntakePersistTypes'
 import {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
+  REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH,
   REPORT_INTAKE_VALIDATE_SHARED_PATHS,
@@ -21,19 +23,27 @@ function readRepo(relativePath: string): string {
   return readFileSync(path.join(repoRoot(), relativePath), 'utf8')
 }
 
-function entryWith(importPath: string, note: string): string {
-  return `import '${importPath}'\n// ${note}`
+function entryWith(note: string): string {
+  return `import './validate.ts'\nimport './persist.ts'\n// ${note}`
 }
 
 function fullErrorCodeSource(quote: '"' | "'" = "'"): string {
-  return REPORT_WIRE_ERROR_CODES.map((code) => `${quote}${code}${quote}`).join('\n')
+  const wire = REPORT_WIRE_ERROR_CODES.map((code) => `${quote}${code}${quote}`).join('\n')
+  const persist = REPORT_INTAKE_PERSIST_ERROR_CODES.map((code) => `${quote}${code}${quote}`).join(
+    '\n'
+  )
+  return `${wire}\n${persist}`
 }
 
-function okDenoBundle(overrides: Partial<{ types: string; validate: string; entry: string }> = {}) {
+function okDenoBundle(
+  overrides: Partial<{ types: string; validate: string; persist: string; entry: string }> = {}
+) {
   return {
     types: fullErrorCodeSource(),
     validate: 'export function validateReportWireBody() {}',
-    entry: entryWith('./validate.ts', 'does not write tables yet'),
+    persist:
+      '// service-role writes\nreport_intake_events\nreport_fingerprint_aggregates\nexport async function persistReportIntake() {}',
+    entry: entryWith('service-role persist'),
     ...overrides
   }
 }
@@ -42,24 +52,31 @@ describe('reportIntakeValidateDocs', () => {
   it('exposes Deno and shared wire paths', () => {
     expect(REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH).toBe('supabase/functions/report-intake/types.ts')
     expect(REPORT_INTAKE_VALIDATE_DENO_PATH).toBe('supabase/functions/report-intake/validate.ts')
+    expect(REPORT_INTAKE_PERSIST_DENO_PATH).toBe('supabase/functions/report-intake/persist.ts')
     expect(REPORT_INTAKE_FUNCTION_ENTRY_PATH).toBe('supabase/functions/report-intake/index.ts')
     expect(REPORT_INTAKE_VALIDATE_SHARED_PATHS).toEqual([
       'src/shared/lib/reportIntakeValidate/jsonValue.ts',
       'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
+      'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
+      'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
       'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
     ])
   })
 
-  it('accepts the tracked Deno types, validate twin, and entry', () => {
+  it('accepts the tracked Deno types, validate, persist, and entry', () => {
     const typesSource = readRepo(REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH)
     expect(
       validateReportIntakeDenoSources({
         types: typesSource,
         validate: readRepo(REPORT_INTAKE_VALIDATE_DENO_PATH),
+        persist: readRepo(REPORT_INTAKE_PERSIST_DENO_PATH),
         entry: readRepo(REPORT_INTAKE_FUNCTION_ENTRY_PATH)
       })
     ).toEqual([])
     for (const code of REPORT_WIRE_ERROR_CODES) {
+      expect(typesSource).toContain(`'${code}'`)
+    }
+    for (const code of REPORT_INTAKE_PERSIST_ERROR_CODES) {
       expect(typesSource).toContain(`'${code}'`)
     }
   })
@@ -73,28 +90,57 @@ describe('reportIntakeValidateDocs', () => {
   })
 
   it('returns emptiness issues when Deno sources are blank', () => {
-    expect(validateReportIntakeDenoSources({ types: '   ', validate: 'x', entry: 'x' })).toEqual([
-      { code: 'empty_types', detail: 'Deno types.ts is empty' }
-    ])
-    expect(validateReportIntakeDenoSources({ types: 'x', validate: '   ', entry: 'x' })).toEqual([
-      { code: 'empty_validate', detail: 'Deno validate.ts is empty' }
-    ])
-    expect(validateReportIntakeDenoSources({ types: 'x', validate: 'x', entry: '   ' })).toEqual([
-      { code: 'empty_entry', detail: 'Deno index.ts is empty' }
-    ])
+    expect(
+      validateReportIntakeDenoSources({
+        types: '   ',
+        validate: 'x',
+        persist: 'x',
+        entry: 'x'
+      })
+    ).toEqual([{ code: 'empty_types', detail: 'Deno types.ts is empty' }])
+    expect(
+      validateReportIntakeDenoSources({
+        types: 'x',
+        validate: '   ',
+        persist: 'x',
+        entry: 'x'
+      })
+    ).toEqual([{ code: 'empty_validate', detail: 'Deno validate.ts is empty' }])
+    expect(
+      validateReportIntakeDenoSources({
+        types: 'x',
+        validate: 'x',
+        persist: '   ',
+        entry: 'x'
+      })
+    ).toEqual([{ code: 'empty_persist', detail: 'Deno persist.ts is empty' }])
+    expect(
+      validateReportIntakeDenoSources({
+        types: 'x',
+        validate: 'x',
+        persist: 'x',
+        entry: '   '
+      })
+    ).toEqual([{ code: 'empty_entry', detail: 'Deno index.ts is empty' }])
   })
 
-  it('aggregates missing codes, import, and no-write note', () => {
+  it('aggregates missing codes, imports, and service-role notes', () => {
     const issues = validateReportIntakeDenoSources({
       types: "export const REPORT_WIRE_ERROR_CODES = ['method_not_allowed']",
       validate: 'export function validateReportWireBody() {}',
+      persist: 'export async function persistReportIntake() {}',
       entry: 'Deno.serve(() => new Response())'
     })
     expect(issues.map((issue) => issue.code)).toEqual(
       expect.arrayContaining([
         'missing_error_code',
+        'missing_persist_error_code',
         'missing_validate_import',
-        'missing_no_write_note'
+        'missing_persist_import',
+        'missing_service_role_persist',
+        'missing_service_role_entry',
+        'missing_events_table',
+        'missing_aggregates_table'
       ])
     )
   })
@@ -130,22 +176,11 @@ describe('reportIntakeValidateDocs', () => {
     ])
   })
 
-  it('accepts double-quoted error codes and validate.js imports', () => {
+  it('accepts double-quoted error codes', () => {
     expect(
       validateReportIntakeDenoSources(
         okDenoBundle({
-          types: fullErrorCodeSource('"'),
-          entry: entryWith('./validate.js', 'does not write tables yet')
-        })
-      )
-    ).toEqual([])
-  })
-
-  it('accepts without-database-writes wording on the entry', () => {
-    expect(
-      validateReportIntakeDenoSources(
-        okDenoBundle({
-          entry: entryWith('./validate.ts', 'without database writes')
+          types: fullErrorCodeSource('"')
         })
       )
     ).toEqual([])

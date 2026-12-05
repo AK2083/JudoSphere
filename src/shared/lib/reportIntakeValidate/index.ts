@@ -1,6 +1,25 @@
 export type { JsonObject, JsonPrimitive, JsonValue } from './jsonValue'
 export {
+  buildFingerprintAggregateUpsert,
+  buildReportIntakeEventInsert,
+  foldOccurrenceCount
+} from './persistReportIntake'
+export {
+  REPORT_FINGERPRINT_STATUSES,
+  REPORT_INTAKE_PERSIST_ERROR_CODES,
+  type ReportFingerprintAggregateExisting,
+  type ReportFingerprintAggregateUpsert,
+  type ReportFingerprintStatus,
+  type ReportIntakeEventInsert,
+  type ReportIntakePersistErrorCode,
+  type ReportIntakePersistFailure,
+  type ReportIntakePersistOutcome,
+  type ReportIntakePersistResult,
+  type ReportIntakePersistSuccess
+} from './reportIntakePersistTypes'
+export {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
+  REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH,
   REPORT_INTAKE_VALIDATE_SHARED_PATHS,

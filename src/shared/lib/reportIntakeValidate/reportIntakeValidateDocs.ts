@@ -1,7 +1,8 @@
 /**
- * Guards that the Deno Edge Function validate twin stays aligned with shared rules.
+ * Guards that the Deno Edge Function twins stay aligned with shared rules.
  */
 
+import { REPORT_INTAKE_PERSIST_ERROR_CODES } from './reportIntakePersistTypes'
 import { REPORT_WIRE_ERROR_CODES } from './reportWireTypes'
 
 /** Repo-relative path to the Deno types twin. */
@@ -10,6 +11,9 @@ export const REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH = 'supabase/functions/report
 /** Repo-relative path to the Deno validation twin. */
 export const REPORT_INTAKE_VALIDATE_DENO_PATH = 'supabase/functions/report-intake/validate.ts'
 
+/** Repo-relative path to the Deno persist twin. */
+export const REPORT_INTAKE_PERSIST_DENO_PATH = 'supabase/functions/report-intake/persist.ts'
+
 /** Repo-relative path to the Edge Function entrypoint. */
 export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-intake/index.ts'
 
@@ -17,6 +21,8 @@ export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-inta
 export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/jsonValue.ts',
   'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
+  'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
+  'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
 ] as const
 
@@ -30,6 +36,7 @@ export type ReportIntakeValidateDocsIssue = {
 export type ReportIntakeDenoSourceBundle = {
   types: string
   validate: string
+  persist: string
   entry: string
 }
 
@@ -39,7 +46,7 @@ export type ReportIntakeSharedWireSourceFile = {
   content: string
 }
 
-const NO_WRITE_NOTE_RE = /no\s+database\s+writes|without\s+(?:db|database)\s+writes|does not write/i
+const SERVICE_ROLE_WRITE_RE = /service[_\s-]?role/i
 
 /** Matches the TypeScript type name `unknown` (not substrings of other identifiers). */
 const UNKNOWN_TYPE_RE = /(?<![A-Za-z0-9_$])unknown(?![A-Za-z0-9_$])/
@@ -54,6 +61,9 @@ function collectEmptyDenoSourceIssues(
   if (!bundle.validate.trim()) {
     issues.push({ code: 'empty_validate', detail: 'Deno validate.ts is empty' })
   }
+  if (!bundle.persist.trim()) {
+    issues.push({ code: 'empty_persist', detail: 'Deno persist.ts is empty' })
+  }
   if (!bundle.entry.trim()) {
     issues.push({ code: 'empty_entry', detail: 'Deno index.ts is empty' })
   }
@@ -67,6 +77,14 @@ function collectMissingErrorCodeIssues(typesSource: string): ReportIntakeValidat
       issues.push({
         code: 'missing_error_code',
         detail: `Expected error code '${code}' in Deno types.ts`
+      })
+    }
+  }
+  for (const code of REPORT_INTAKE_PERSIST_ERROR_CODES) {
+    if (!typesSource.includes(`'${code}'`) && !typesSource.includes(`"${code}"`)) {
+      issues.push({
+        code: 'missing_persist_error_code',
+        detail: `Expected persist error code '${code}' in Deno types.ts`
       })
     }
   }
@@ -85,16 +103,48 @@ function collectMissingValidateImportIssues(entrySource: string): ReportIntakeVa
   ]
 }
 
-function collectMissingNoWriteNoteIssues(entrySource: string): ReportIntakeValidateDocsIssue[] {
-  if (NO_WRITE_NOTE_RE.test(entrySource)) {
+function collectMissingPersistImportIssues(entrySource: string): ReportIntakeValidateDocsIssue[] {
+  if (entrySource.includes('./persist.ts') || entrySource.includes('./persist.js')) {
     return []
   }
   return [
     {
-      code: 'missing_no_write_note',
-      detail: 'Entry should document that validation path does not write tables yet'
+      code: 'missing_persist_import',
+      detail: 'Edge Function entry must import ./persist.ts'
     }
   ]
+}
+
+function collectMissingServiceRoleWriteIssues(
+  persistSource: string,
+  entrySource: string
+): ReportIntakeValidateDocsIssue[] {
+  const issues: ReportIntakeValidateDocsIssue[] = []
+  if (!SERVICE_ROLE_WRITE_RE.test(persistSource)) {
+    issues.push({
+      code: 'missing_service_role_persist',
+      detail: 'Deno persist.ts must document service-role writes'
+    })
+  }
+  if (!SERVICE_ROLE_WRITE_RE.test(entrySource)) {
+    issues.push({
+      code: 'missing_service_role_entry',
+      detail: 'Edge Function entry must document service-role persist'
+    })
+  }
+  if (!persistSource.includes('report_intake_events')) {
+    issues.push({
+      code: 'missing_events_table',
+      detail: 'Deno persist.ts must write report_intake_events'
+    })
+  }
+  if (!persistSource.includes('report_fingerprint_aggregates')) {
+    issues.push({
+      code: 'missing_aggregates_table',
+      detail: 'Deno persist.ts must upsert report_fingerprint_aggregates'
+    })
+  }
+  return issues
 }
 
 function collectForbiddenUnknownTypeIssues(
@@ -113,9 +163,9 @@ function collectForbiddenUnknownTypeIssues(
 }
 
 /**
- * Checks that Deno types/validate/entry sources stay aligned with shared rules.
+ * Checks that Deno types/validate/persist/entry sources stay aligned with shared rules.
  *
- * @param bundle - Contents of Deno `types.ts`, `validate.ts`, and `index.ts`
+ * @param bundle - Contents of Deno twins and entry
  * @returns List of issues (empty when Deno sources align with shared rules)
  */
 export function validateReportIntakeDenoSources(
@@ -123,9 +173,10 @@ export function validateReportIntakeDenoSources(
 ): ReportIntakeValidateDocsIssue[] {
   const types = bundle.types.trim()
   const validate = bundle.validate.trim()
+  const persist = bundle.persist.trim()
   const entry = bundle.entry.trim()
 
-  const emptyIssues = collectEmptyDenoSourceIssues({ types, validate, entry })
+  const emptyIssues = collectEmptyDenoSourceIssues({ types, validate, persist, entry })
   if (emptyIssues.length > 0) {
     return emptyIssues
   }
@@ -133,9 +184,11 @@ export function validateReportIntakeDenoSources(
   return [
     ...collectMissingErrorCodeIssues(types),
     ...collectMissingValidateImportIssues(entry),
-    ...collectMissingNoWriteNoteIssues(entry),
+    ...collectMissingPersistImportIssues(entry),
+    ...collectMissingServiceRoleWriteIssues(persist, entry),
     ...collectForbiddenUnknownTypeIssues(types, 'Deno types.ts'),
     ...collectForbiddenUnknownTypeIssues(validate, 'Deno validate.ts'),
+    ...collectForbiddenUnknownTypeIssues(persist, 'Deno persist.ts'),
     ...collectForbiddenUnknownTypeIssues(entry, 'Deno index.ts')
   ]
 }

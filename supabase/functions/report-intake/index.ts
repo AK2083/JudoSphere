@@ -1,13 +1,14 @@
 /// <reference path="./deno.d.ts" />
 /**
- * Report intake Edge Function — validate path (Feature #136 / Task #150).
- * Anon-key gateway: validates the upload contract, does not write tables yet.
- * Persist/fold with service role lands in a later Task. No organizer Supabase Auth.
+ * Report intake Edge Function — validate + service-role persist/fold (Feature #136 / Task #151).
+ * Anon-key gateway: validates the upload contract, then writes with SUPABASE_SERVICE_ROLE_KEY.
+ * Hosts never receive or hold the service role. No organizer Supabase Auth.
  *
  * Uses built-in `Deno.serve` (no deno.land std import — avoids Node/IDE module resolution errors).
  * Ambient types: `./deno.d.ts` (IDE / Deno); this folder is excluded from root ESLint.
  */
 
+import { persistReportIntake } from './persist.ts'
 import type { JsonValue } from './types.ts'
 import { jsonError, validateReportWireBody, validateReportWireMethod } from './validate.ts'
 
@@ -29,17 +30,19 @@ Deno.serve(async (req) => {
     return jsonError(400, result.error, result.field)
   }
 
-  // Validated acknowledgement only — no database writes in this Task.
-  const { payload } = result
+  const persisted = await persistReportIntake(result.payload)
+  if (!persisted.ok) {
+    const status = persisted.error === 'service_role_missing' ? 503 : 500
+    return jsonError(status, persisted.error)
+  }
+
   return new Response(
     JSON.stringify({
       ok: true,
-      contract_version: payload.contract_version,
-      event_id: payload.event_id,
-      fingerprint: payload.fingerprint,
-      occurrence: payload.occurrence,
-      app_version: payload.app_version,
-      ...(payload.user_notes !== undefined ? { user_notes: payload.user_notes } : {})
+      outcome: persisted.outcome,
+      event_id: persisted.event_id,
+      fingerprint: persisted.fingerprint,
+      occurrence_count: persisted.occurrence_count
     }),
     { status: 200, headers: { 'Content-Type': 'application/json' } }
   )

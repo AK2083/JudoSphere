@@ -27,9 +27,10 @@ Keep **types and type-level constants** out of behavior modules. Prefer dedicate
 
 - `jsonValue.ts` — JSON boundary types
 - `reportWireTypes.ts` — wire contract + outcomes
-- `validateReportWire.ts` — validation only (implementation-local rule types may stay module-top there)
+- `reportIntakePersistTypes.ts` — persist/fold outcomes
+- `validateReportWire.ts` / `persistReportIntake.ts` — logic only
 
-Deno twin: `supabase/functions/report-intake/types.ts` + `validate.ts`.
+Deno twin: `types.ts` + `validate.ts` + `fold.ts` + `persist.ts`.
 
 ```typescript
 // ❌ BAD — domain types buried in the behavior file / inside functions
