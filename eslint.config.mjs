@@ -184,6 +184,24 @@ export default defineConfig([
       'jsdoc/check-types': 'error'
     }
   },
+  {
+    // Report-intake wire validate: prefer JsonValue over TypeScript `unknown`
+    // (tsc cannot ban `unknown`; enforce via ESLint. Deno twin is guarded by Vitest sync.)
+    files: ['src/shared/lib/reportIntakeValidate/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-types': [
+        'error',
+        {
+          types: {
+            unknown: {
+              message:
+                'Avoid unknown in report intake validate — use JsonValue, JsonObject, or a concrete type.'
+            }
+          }
+        }
+      ]
+    }
+  },
   prettier,
   ...storybook.configs['flat/recommended']
 ])
