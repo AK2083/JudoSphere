@@ -1,0 +1,2 @@
+-- Intentionally empty: report intake has no seed fixtures for local reset.
+-- Schema comes from supabase/migrations/*_report_intake_schema.sql.

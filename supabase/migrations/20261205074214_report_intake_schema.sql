@@ -1,0 +1,46 @@
+-- Maintainer-owned Supabase intake schema for crash/feedback reports (Feature #135 / Task #145).
+-- Aligns with docs/report-upload-contract.md: privacy-minimized wire fields only (no organizer identity,
+-- no unsanitized logs). Host SQLite remains the offline source of truth; this is cloud intake only.
+-- Write front door is Edge Function + server service role key (RLS on; explicit policies/grants in Task #146).
+
+create table public.report_intake_events (
+  id bigint generated always as identity primary key,
+  event_id text not null,
+  fingerprint text not null,
+  occurrence integer not null check (occurrence >= 1),
+  contract_version integer not null check (contract_version >= 1),
+  sanitized_excerpt text not null default '{}',
+  app_version text not null,
+  user_notes text,
+  -- Validated raw wire JSON (snake_case contract). Still privacy-minimized — not unsanitized logs.
+  wire_payload jsonb not null,
+  received_at timestamptz not null default now(),
+  constraint report_intake_events_event_id_key unique (event_id)
+);
+
+create index report_intake_events_fingerprint_idx
+  on public.report_intake_events (fingerprint);
+
+create index report_intake_events_received_at_idx
+  on public.report_intake_events (received_at desc);
+
+comment on table public.report_intake_events is
+  'Parsed/validated report uploads keyed by event_id for idempotent intake.';
+
+create table public.report_fingerprint_aggregates (
+  fingerprint text primary key,
+  occurrence_count integer not null default 0 check (occurrence_count >= 0),
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  status text not null default 'new'
+    check (status in ('new', 'known', 'in_progress')),
+  -- Optional remote catalog ref (e.g. GitHub issue number) for later host sync — not PII.
+  remote_ref text,
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.report_fingerprint_aggregates is
+  'Folded fingerprint catalog (occurrence + status) for known-status sync back to the host.';
+
+alter table public.report_intake_events enable row level security;
+alter table public.report_fingerprint_aggregates enable row level security;
