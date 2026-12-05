@@ -1,3 +1,6 @@
+export type { ReportIntakeHostCacheStatus } from './buildHostCacheStatus'
+export { buildHostCacheStatus } from './buildHostCacheStatus'
+export { evaluateFingerprintRateGate } from './evaluateFingerprintRateGate'
 export type { JsonObject, JsonPrimitive, JsonValue } from './jsonValue'
 export {
   buildFingerprintAggregateUpsert,
@@ -18,8 +21,17 @@ export {
   type ReportIntakePersistSuccess
 } from './reportIntakePersistTypes'
 export {
+  REPORT_INTAKE_RATE_LIMITED_ERROR,
+  REPORT_INTAKE_RATE_MAX_REQUESTS,
+  REPORT_INTAKE_RATE_WINDOW_MS,
+  type ReportIntakeRateGateAllow,
+  type ReportIntakeRateGateDecision,
+  type ReportIntakeRateGateDeny
+} from './reportIntakeRateGateTypes'
+export {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
+  REPORT_INTAKE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH,
   REPORT_INTAKE_VALIDATE_SHARED_PATHS,

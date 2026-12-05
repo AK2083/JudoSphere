@@ -4,9 +4,11 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { REPORT_INTAKE_PERSIST_ERROR_CODES } from './reportIntakePersistTypes'
+import { REPORT_INTAKE_RATE_LIMITED_ERROR } from './reportIntakeRateGateTypes'
 import {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
+  REPORT_INTAKE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH,
   REPORT_INTAKE_VALIDATE_SHARED_PATHS,
@@ -24,7 +26,7 @@ function readRepo(relativePath: string): string {
 }
 
 function entryWith(note: string): string {
-  return `import './validate.ts'\nimport './persist.ts'\n// ${note}`
+  return `import './validate.ts'\nimport './persist.ts'\nimport './rateGate.ts'\nimport './hostCache.ts'\n// ${note}`
 }
 
 function fullErrorCodeSource(quote: '"' | "'" = "'"): string {
@@ -32,7 +34,8 @@ function fullErrorCodeSource(quote: '"' | "'" = "'"): string {
   const persist = REPORT_INTAKE_PERSIST_ERROR_CODES.map((code) => `${quote}${code}${quote}`).join(
     '\n'
   )
-  return `${wire}\n${persist}`
+  const rate = `${quote}${REPORT_INTAKE_RATE_LIMITED_ERROR}${quote}`
+  return `${wire}\n${persist}\n${rate}\nstatus\nremote_ref\noccurrence_count`
 }
 
 function okDenoBundle(
@@ -53,12 +56,16 @@ describe('reportIntakeValidateDocs', () => {
     expect(REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH).toBe('supabase/functions/report-intake/types.ts')
     expect(REPORT_INTAKE_VALIDATE_DENO_PATH).toBe('supabase/functions/report-intake/validate.ts')
     expect(REPORT_INTAKE_PERSIST_DENO_PATH).toBe('supabase/functions/report-intake/persist.ts')
+    expect(REPORT_INTAKE_RATE_GATE_DENO_PATH).toBe('supabase/functions/report-intake/rateGate.ts')
     expect(REPORT_INTAKE_FUNCTION_ENTRY_PATH).toBe('supabase/functions/report-intake/index.ts')
     expect(REPORT_INTAKE_VALIDATE_SHARED_PATHS).toEqual([
       'src/shared/lib/reportIntakeValidate/jsonValue.ts',
       'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
+      'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
       'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
+      'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
+      'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
       'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
     ])
   })
@@ -79,6 +86,7 @@ describe('reportIntakeValidateDocs', () => {
     for (const code of REPORT_INTAKE_PERSIST_ERROR_CODES) {
       expect(typesSource).toContain(`'${code}'`)
     }
+    expect(typesSource).toContain(`'${REPORT_INTAKE_RATE_LIMITED_ERROR}'`)
   })
 
   it('accepts tracked shared wire modules without forbidden types', () => {
@@ -135,8 +143,12 @@ describe('reportIntakeValidateDocs', () => {
       expect.arrayContaining([
         'missing_error_code',
         'missing_persist_error_code',
+        'missing_rate_limited_error',
+        'missing_host_cache_field',
         'missing_validate_import',
         'missing_persist_import',
+        'missing_rate_gate_import',
+        'missing_host_cache_import',
         'missing_service_role_persist',
         'missing_service_role_entry',
         'missing_events_table',

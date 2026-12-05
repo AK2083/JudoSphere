@@ -37,13 +37,15 @@ export type ReportFingerprintAggregateUpsert = {
 /** Persist path completed without writing a second receipt. */
 export type ReportIntakePersistOutcome = 'inserted' | 'idempotent_replay'
 
-/** Successful persist / fold result (no secrets). */
+/** Successful persist / fold result (no secrets; host-cache fields included). */
 export type ReportIntakePersistSuccess = {
   ok: true
   outcome: ReportIntakePersistOutcome
   event_id: string
   fingerprint: string
   occurrence_count: number
+  status: ReportFingerprintStatus
+  remote_ref: string | null
 }
 
 /** Stable persist error codes (never include service-role material). */

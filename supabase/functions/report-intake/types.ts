@@ -91,6 +91,8 @@ export type ReportIntakePersistSuccess = {
   event_id: string
   fingerprint: string
   occurrence_count: number
+  status: ReportFingerprintStatus
+  remote_ref: string | null
 }
 
 export const REPORT_INTAKE_PERSIST_ERROR_CODES = ['service_role_missing', 'persist_failed'] as const
@@ -103,3 +105,31 @@ export type ReportIntakePersistFailure = {
 }
 
 export type ReportIntakePersistResult = ReportIntakePersistSuccess | ReportIntakePersistFailure
+
+export const REPORT_INTAKE_RATE_WINDOW_MS = 60_000
+export const REPORT_INTAKE_RATE_MAX_REQUESTS = 20
+export const REPORT_INTAKE_RATE_LIMITED_ERROR = 'rate_limited' as const
+
+export type ReportIntakeRateGateAllow = {
+  allow: true
+  timestamps: number[]
+}
+
+export type ReportIntakeRateGateDeny = {
+  allow: false
+  error: typeof REPORT_INTAKE_RATE_LIMITED_ERROR
+  retry_after_seconds: number
+  timestamps: number[]
+}
+
+export type ReportIntakeRateGateDecision = ReportIntakeRateGateAllow | ReportIntakeRateGateDeny
+
+export type ReportIntakeHostCacheStatus = {
+  ok: true
+  outcome: ReportIntakePersistOutcome
+  event_id: string
+  fingerprint: string
+  occurrence_count: number
+  status: ReportFingerprintStatus
+  remote_ref: string | null
+}

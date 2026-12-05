@@ -1,6 +1,6 @@
 /// <reference path="./supabase-js.d.ts" />
 /**
- * Service-role persist/fold for report-intake (Feature #136 / Task #151).
+ * Service-role persist/fold for report-intake (Feature #136 / Task #151–#152).
  * Uses SUPABASE_SERVICE_ROLE_KEY from the Edge runtime only — never returned to the host.
  */
 
@@ -11,7 +11,9 @@ import type {
   ReportFingerprintAggregateExisting,
   ReportFingerprintStatus,
   ReportIntakeEventInsert,
+  ReportIntakePersistOutcome,
   ReportIntakePersistResult,
+  ReportIntakePersistSuccess,
   ReportWirePayload
 } from './types.ts'
 
@@ -19,7 +21,6 @@ const EVENTS_TABLE = 'report_intake_events'
 const AGGREGATES_TABLE = 'report_fingerprint_aggregates'
 
 type EventIdRow = { event_id: string }
-type AggregateCountRow = { occurrence_count: number }
 type AggregateExistingRow = {
   occurrence_count: number
   status: string
@@ -51,12 +52,30 @@ function isFingerprintStatus(value: string): value is ReportFingerprintStatus {
   return value === 'new' || value === 'known' || value === 'in_progress'
 }
 
+function hostCacheSuccess(
+  outcome: ReportIntakePersistOutcome,
+  payload: ReportWirePayload,
+  occurrence_count: number,
+  status: ReportFingerprintStatus,
+  remote_ref: string | null
+): ReportIntakePersistSuccess {
+  return {
+    ok: true,
+    outcome,
+    event_id: payload.event_id,
+    fingerprint: payload.fingerprint,
+    occurrence_count,
+    status,
+    remote_ref
+  }
+}
+
 /**
  * Inserts a receipt and folds the fingerprint catalog with the service role.
  * Idempotent on `event_id`: retries do not insert a second receipt or re-fold counts.
  *
  * @param payload - Validated upload-contract payload
- * @returns Persist result without secrets
+ * @returns Persist result with host-cache status fields (no secrets)
  */
 export async function persistReportIntake(
   payload: ReportWirePayload
@@ -82,8 +101,8 @@ export async function persistReportIntake(
 
   if (existingEvent) {
     const { data: aggregate, error: aggregateError } = await supabase
-      .from<AggregateCountRow>(AGGREGATES_TABLE)
-      .select('occurrence_count')
+      .from<AggregateExistingRow>(AGGREGATES_TABLE)
+      .select('occurrence_count, status, remote_ref')
       .eq('fingerprint', payload.fingerprint)
       .maybeSingle()
 
@@ -91,13 +110,14 @@ export async function persistReportIntake(
       return { ok: false, error: 'persist_failed' }
     }
 
-    return {
-      ok: true,
-      outcome: 'idempotent_replay',
-      event_id: payload.event_id,
-      fingerprint: payload.fingerprint,
-      occurrence_count: aggregate?.occurrence_count ?? payload.occurrence
-    }
+    const status = aggregate && isFingerprintStatus(aggregate.status) ? aggregate.status : 'new'
+    return hostCacheSuccess(
+      'idempotent_replay',
+      payload,
+      aggregate?.occurrence_count ?? payload.occurrence,
+      status,
+      aggregate?.remote_ref ?? null
+    )
   }
 
   const eventRow: ReportIntakeEventInsert = buildReportIntakeEventInsert(payload)
@@ -105,23 +125,23 @@ export async function persistReportIntake(
     .from<ReportIntakeEventInsert>(EVENTS_TABLE)
     .insert(eventRow)
   if (insertError) {
-    // Concurrent retry hit the unique event_id constraint — treat as idempotent.
     if (insertError.code === '23505') {
       const { data: aggregate, error: aggregateError } = await supabase
-        .from<AggregateCountRow>(AGGREGATES_TABLE)
-        .select('occurrence_count')
+        .from<AggregateExistingRow>(AGGREGATES_TABLE)
+        .select('occurrence_count, status, remote_ref')
         .eq('fingerprint', payload.fingerprint)
         .maybeSingle()
       if (aggregateError) {
         return { ok: false, error: 'persist_failed' }
       }
-      return {
-        ok: true,
-        outcome: 'idempotent_replay',
-        event_id: payload.event_id,
-        fingerprint: payload.fingerprint,
-        occurrence_count: aggregate?.occurrence_count ?? payload.occurrence
-      }
+      const status = aggregate && isFingerprintStatus(aggregate.status) ? aggregate.status : 'new'
+      return hostCacheSuccess(
+        'idempotent_replay',
+        payload,
+        aggregate?.occurrence_count ?? payload.occurrence,
+        status,
+        aggregate?.remote_ref ?? null
+      )
     }
     return { ok: false, error: 'persist_failed' }
   }
@@ -200,21 +220,21 @@ export async function persistReportIntake(
       if (raceUpdateError) {
         return { ok: false, error: 'persist_failed' }
       }
-      return {
-        ok: true,
-        outcome: 'inserted',
-        event_id: payload.event_id,
-        fingerprint: payload.fingerprint,
-        occurrence_count: racedUpsert.occurrence_count
-      }
+      return hostCacheSuccess(
+        'inserted',
+        payload,
+        racedUpsert.occurrence_count,
+        racedUpsert.status,
+        racedUpsert.remote_ref
+      )
     }
   }
 
-  return {
-    ok: true,
-    outcome: 'inserted',
-    event_id: payload.event_id,
-    fingerprint: payload.fingerprint,
-    occurrence_count: aggregateUpsert.occurrence_count
-  }
+  return hostCacheSuccess(
+    'inserted',
+    payload,
+    aggregateUpsert.occurrence_count,
+    aggregateUpsert.status,
+    aggregateUpsert.remote_ref
+  )
 }

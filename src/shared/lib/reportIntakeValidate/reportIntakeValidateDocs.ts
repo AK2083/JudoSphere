@@ -3,6 +3,7 @@
  */
 
 import { REPORT_INTAKE_PERSIST_ERROR_CODES } from './reportIntakePersistTypes'
+import { REPORT_INTAKE_RATE_LIMITED_ERROR } from './reportIntakeRateGateTypes'
 import { REPORT_WIRE_ERROR_CODES } from './reportWireTypes'
 
 /** Repo-relative path to the Deno types twin. */
@@ -14,6 +15,9 @@ export const REPORT_INTAKE_VALIDATE_DENO_PATH = 'supabase/functions/report-intak
 /** Repo-relative path to the Deno persist twin. */
 export const REPORT_INTAKE_PERSIST_DENO_PATH = 'supabase/functions/report-intake/persist.ts'
 
+/** Repo-relative path to the Deno rate-gate twin. */
+export const REPORT_INTAKE_RATE_GATE_DENO_PATH = 'supabase/functions/report-intake/rateGate.ts'
+
 /** Repo-relative path to the Edge Function entrypoint. */
 export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-intake/index.ts'
 
@@ -22,7 +26,10 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/jsonValue.ts',
   'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
+  'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
   'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
+  'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
+  'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
 ] as const
 
@@ -88,6 +95,23 @@ function collectMissingErrorCodeIssues(typesSource: string): ReportIntakeValidat
       })
     }
   }
+  if (
+    !typesSource.includes(`'${REPORT_INTAKE_RATE_LIMITED_ERROR}'`) &&
+    !typesSource.includes(`"${REPORT_INTAKE_RATE_LIMITED_ERROR}"`)
+  ) {
+    issues.push({
+      code: 'missing_rate_limited_error',
+      detail: `Expected rate-limit error '${REPORT_INTAKE_RATE_LIMITED_ERROR}' in Deno types.ts`
+    })
+  }
+  for (const field of ['status', 'remote_ref', 'occurrence_count'] as const) {
+    if (!typesSource.includes(field)) {
+      issues.push({
+        code: 'missing_host_cache_field',
+        detail: `Expected host-cache field '${field}' in Deno types.ts`
+      })
+    }
+  }
   return issues
 }
 
@@ -111,6 +135,30 @@ function collectMissingPersistImportIssues(entrySource: string): ReportIntakeVal
     {
       code: 'missing_persist_import',
       detail: 'Edge Function entry must import ./persist.ts'
+    }
+  ]
+}
+
+function collectMissingRateGateImportIssues(entrySource: string): ReportIntakeValidateDocsIssue[] {
+  if (entrySource.includes('./rateGate.ts') || entrySource.includes('./rateGate.js')) {
+    return []
+  }
+  return [
+    {
+      code: 'missing_rate_gate_import',
+      detail: 'Edge Function entry must import ./rateGate.ts'
+    }
+  ]
+}
+
+function collectMissingHostCacheImportIssues(entrySource: string): ReportIntakeValidateDocsIssue[] {
+  if (entrySource.includes('./hostCache.ts') || entrySource.includes('./hostCache.js')) {
+    return []
+  }
+  return [
+    {
+      code: 'missing_host_cache_import',
+      detail: 'Edge Function entry must import ./hostCache.ts'
     }
   ]
 }
@@ -185,6 +233,8 @@ export function validateReportIntakeDenoSources(
     ...collectMissingErrorCodeIssues(types),
     ...collectMissingValidateImportIssues(entry),
     ...collectMissingPersistImportIssues(entry),
+    ...collectMissingRateGateImportIssues(entry),
+    ...collectMissingHostCacheImportIssues(entry),
     ...collectMissingServiceRoleWriteIssues(persist, entry),
     ...collectForbiddenUnknownTypeIssues(types, 'Deno types.ts'),
     ...collectForbiddenUnknownTypeIssues(validate, 'Deno validate.ts'),
