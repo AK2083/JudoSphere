@@ -36,6 +36,7 @@ const {
   notes,
   notesMaxLength,
   knownDisplay,
+  knownRemoteRef,
   knownStatusMessageKey,
   loadState,
   attachedExcerpt,
@@ -45,7 +46,8 @@ const {
   draftSaveFeedback,
   setNotes,
   attachSanitizedLogExtract,
-  prepareAndSaveDraft
+  prepareAndSaveDraft,
+  refreshKnownStatus
 } = useFeedbackForm({
   fingerprint: toRef(props, 'fingerprint'),
   initialNotes: props.initialNotes,
@@ -54,7 +56,20 @@ const {
   knownStatusOverride: toRef(props, 'knownStatusOverride')
 })
 
+defineExpose({
+  /** Re-read known status from the local host cache after catalog sync/apply. */
+  refreshKnownStatus
+})
+
 const statusMessage = computed(() => t(knownStatusMessageKey.value))
+
+const remoteRefMessage = computed(() => {
+  const ref = knownRemoteRef.value
+  if (!ref) {
+    return null
+  }
+  return t(translationKeys.knownRemoteRefLabel, { ref })
+})
 
 const notesCountLabel = computed(() =>
   t(translationKeys.notesCount, {
@@ -172,8 +187,16 @@ function onSubmit(): void {
           aria-live="polite"
           aria-labelledby="feedback-form-known-label"
           aria-describedby="feedback-form-known-help"
+          data-testid="feedback-form-known-status"
         >
           {{ statusMessage }}
+        </p>
+        <p
+          v-if="remoteRefMessage"
+          class="feedback-form__remote-ref"
+          data-testid="feedback-form-remote-ref"
+        >
+          {{ remoteRefMessage }}
         </p>
       </div>
 
@@ -366,6 +389,13 @@ function onSubmit(): void {
   font-size: 0.85rem;
   line-height: 1.3;
   overflow: hidden;
+}
+
+.feedback-form__remote-ref {
+  margin: 0.35rem 0 0;
+  color: var(--js-color-fg-muted, #0a0a0a);
+  font-size: 0.75rem;
+  line-height: 1.25;
 }
 
 .feedback-form__attachment-row {

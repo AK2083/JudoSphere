@@ -12,6 +12,7 @@ export default {
   knownStatusKnown: 'Known — this pattern was seen before on this host.',
   knownStatusInProgress: 'In progress — someone is already looking into this on this host.',
   knownStatusLoadError: 'Could not load known status from the local cache.',
+  knownRemoteRefLabel: 'Local reference: {ref}',
   attachmentLabel: 'Sanitized log extract',
   attachmentHelp:
     'A cleaned extract is prepared on this device and stored only in the local draft.',

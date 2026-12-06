@@ -15,6 +15,7 @@ const translationKeys = {
   knownStatusKnown: 'feedbackForm.knownStatusKnown',
   knownStatusInProgress: 'feedbackForm.knownStatusInProgress',
   knownStatusLoadError: 'feedbackForm.knownStatusLoadError',
+  knownRemoteRefLabel: 'feedbackForm.knownRemoteRefLabel',
   attachmentLabel: 'feedbackForm.attachmentLabel',
   attachmentHelp: 'feedbackForm.attachmentHelp',
   attachmentIdle: 'feedbackForm.attachmentIdle',

@@ -115,6 +115,18 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
 
   const knownStatusMessageKey = computed(() => knownStatusLabelKey(knownDisplay.value))
 
+  /**
+   * Optional GitHub/issue ref from the local cache row only (no live cloud read).
+   * Empty when override mode is active or the row has no `remoteRef`.
+   */
+  const knownRemoteRef = computed(() => {
+    if (usingOverride.value) {
+      return null
+    }
+    const value = knownEntry.value?.remoteRef?.trim()
+    return value && value.length > 0 ? value : null
+  })
+
   const hasAttachment = computed(
     () => attachedExcerpt.value != null && attachedExcerpt.value.length > 0
   )
@@ -125,7 +137,9 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
   const canPrepareSave = computed(() => hasNotes.value && hasAttachment.value)
 
   /**
-   * Reloads known-status from the host (no-op when an override is active or fingerprint is missing).
+   * Reloads known-status from the **local** host cache only.
+   * Call after catalog sync/apply so the UI picks up `known` / `in_progress` / `remoteRef`
+   * without a live dashboard dependency. No-op when an override is active or fingerprint is missing.
    */
   async function refreshKnownStatus(): Promise<void> {
     if (usingOverride.value) {
@@ -247,6 +261,7 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     fingerprint,
     knownEntry,
     knownDisplay,
+    knownRemoteRef,
     knownStatusMessageKey,
     loadState,
     loadFailed,

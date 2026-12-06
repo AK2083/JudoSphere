@@ -13,6 +13,7 @@ export default {
   knownStatusKnown: 'Bekannt — dieses Muster wurde auf diesem Host schon gesehen.',
   knownStatusInProgress: 'In Bearbeitung — auf diesem Host wird das bereits untersucht.',
   knownStatusLoadError: 'Bekanntheitsstatus konnte aus dem lokalen Cache nicht geladen werden.',
+  knownRemoteRefLabel: 'Lokale Referenz: {ref}',
   attachmentLabel: 'Bereinigter Log-Auszug',
   attachmentHelp:
     'Ein bereinigter Auszug wird auf diesem Gerät erstellt und nur im lokalen Entwurf gespeichert.',
