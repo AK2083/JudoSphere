@@ -305,6 +305,11 @@ def next_open_task(feature_number: int) -> dict[str, Any] | None:
 
 
 def resolve_active_task_number(commit_message: str | None = None) -> int | None:
+    """Resolve Task for mark-done: active state or explicit Refs # only.
+
+    Do **not** fall back to the next open Feature Task — chore/docs commits without
+    Refs # must not auto-complete work.
+    """
     state = load_state()
     active = state.get("activeTaskIssue")
     if isinstance(active, int):
@@ -316,12 +321,6 @@ def resolve_active_task_number(commit_message: str | None = None) -> int | None:
         refs = extract_issue_numbers(commit_message)
         if refs:
             return refs[0]
-
-    feature = state.get("featureIssue")
-    if isinstance(feature, int) or (isinstance(feature, str) and str(feature).isdigit()):
-        task = next_open_task(int(feature))
-        if task:
-            return int(task["number"])
     return None
 
 

@@ -13,6 +13,7 @@ import {
   prepareReportUploadPayload,
   prepareReportUploadPayloads,
   preprocessErrorReportEvent,
+  refreshKnownFingerprintStatus,
   sendReportUploadPayload,
   serializeReportUploadPayload,
   upsertFeedbackDraft,
@@ -229,6 +230,43 @@ describe('errorReport facade', () => {
     invokeMock.mockResolvedValueOnce({ status: 'skipped', reason: 'offline' })
     await expect(
       sendReportUploadPayload(payload, { explicitSend: true, forceOffline: true })
+    ).resolves.toEqual({ status: 'skipped', reason: 'offline' })
+  })
+
+  it('refreshes known-fingerprint status only via explicit host options', async () => {
+    const bodyJson =
+      '{"ok":true,"outcome":"inserted","event_id":"draft-1","fingerprint":"fp-a","occurrence_count":1,"status":"known","remote_ref":"42"}'
+    invokeMock.mockResolvedValueOnce({
+      status: 'applied',
+      fingerprint: 'fp-a',
+      cacheStatus: 'known',
+      remoteRef: '42'
+    })
+    await expect(
+      refreshKnownFingerprintStatus(bodyJson, {
+        explicitRefresh: true,
+        supabaseUrl: 'http://127.0.0.1:54321',
+        anonKey: 'anon-test'
+      })
+    ).resolves.toEqual({
+      status: 'applied',
+      fingerprint: 'fp-a',
+      cacheStatus: 'known',
+      remoteRef: '42'
+    })
+    expect(invokeMock).toHaveBeenCalledWith('refresh_known_fingerprint_status_cmd', {
+      bodyJson,
+      options: {
+        explicitRefresh: true,
+        forceOffline: null,
+        supabaseUrl: 'http://127.0.0.1:54321',
+        anonKey: 'anon-test'
+      }
+    })
+
+    invokeMock.mockResolvedValueOnce({ status: 'skipped', reason: 'offline' })
+    await expect(
+      refreshKnownFingerprintStatus(bodyJson, { explicitRefresh: true, forceOffline: true })
     ).resolves.toEqual({ status: 'skipped', reason: 'offline' })
   })
 

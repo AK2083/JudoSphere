@@ -12,6 +12,9 @@ use super::types::{
     FingerprintGateWrite, KnownFingerprint, KnownFingerprintWrite, NewErrorEvent,
 };
 use super::host_cache_apply::apply_host_cache_status;
+use super::host_cache_refresh::{
+    KnownFingerprintRefreshGate, KnownFingerprintRefreshResult, refresh_known_fingerprint_status,
+};
 use super::upload_adapter::{
     host_app_version, prepare_upload_payload_for_draft, prepare_upload_payloads_from_queue,
 };
@@ -251,4 +254,62 @@ pub fn send_report_upload_payload_cmd(
             })
         }
     }
+}
+
+/// Options for an explicit known-fingerprint catalog refresh (host only).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RefreshKnownFingerprintOptions {
+    /// Must be `true` — no silent cache writes without an explicit refresh.
+    pub explicit_refresh: bool,
+    /// When `Some(true)`, skip as offline without probing.
+    pub force_offline: Option<bool>,
+    /// Optional local/dev override (with `anon_key`); otherwise host env is used for the probe URL.
+    pub supabase_url: Option<String>,
+    /// Optional local/dev anon key override (never service_role / GitHub tokens).
+    pub anon_key: Option<String>,
+}
+
+/// Applies an intake host-cache status JSON body into local SQLite when online + explicit.
+///
+/// Offline / not-allowed returns a skipped result and does not mutate the cache.
+/// No organizer Supabase Auth — connectivity uses the same anon/env probe as upload.
+#[tauri::command]
+pub fn refresh_known_fingerprint_status_cmd(
+    state: State<'_, DbState>,
+    body_json: String,
+    options: RefreshKnownFingerprintOptions,
+) -> Result<KnownFingerprintRefreshResult, String> {
+    if !options.explicit_refresh {
+        return Ok(KnownFingerprintRefreshResult::Skipped {
+            reason: super::host_cache_refresh::KnownFingerprintRefreshSkipReason::RefreshNotAllowed,
+        });
+    }
+
+    let config = match (options.supabase_url, options.anon_key) {
+        (Some(url), Some(key)) => ReportUploadEndpointConfig::from_supabase_base(&url, &key)?,
+        (None, None) => ReportUploadEndpointConfig::from_env()?,
+        _ => {
+            return Err(
+                "supabase_url and anon_key must both be provided or both omitted (use host env)"
+                    .into(),
+            );
+        }
+    };
+
+    let transport = UreqReportUploadTransport;
+    let online = resolve_online_gate(
+        &transport,
+        &config.functions_url,
+        options.force_offline,
+    );
+    let conn = state.0.lock().map_err(|error| error.to_string())?;
+    refresh_known_fingerprint_status(
+        &conn,
+        &body_json,
+        &KnownFingerprintRefreshGate {
+            explicit_refresh: true,
+            online,
+        },
+    )
 }
