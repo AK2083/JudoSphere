@@ -11,12 +11,13 @@ use super::types::{
     ErrorEvent, FeedbackDraft, FeedbackDraftStatus, FeedbackDraftWrite, FingerprintGate,
     FingerprintGateWrite, KnownFingerprint, KnownFingerprintWrite, NewErrorEvent,
 };
+use super::host_cache_apply::apply_host_cache_status;
 use super::upload_adapter::{
     host_app_version, prepare_upload_payload_for_draft, prepare_upload_payloads_from_queue,
 };
 use super::upload_contract::ReportUploadPayload;
 use super::upload_send::{
-    ReportUploadEndpointConfig, ReportUploadGate, ReportUploadSendResult,
+    ReportUploadEndpointConfig, ReportUploadGate, ReportUploadSendOutcome, ReportUploadSendResult,
     UreqReportUploadTransport, resolve_online_gate, send_report_upload_payload,
 };
 use serde::Deserialize;
@@ -191,9 +192,11 @@ pub struct SendReportUploadOptions {
 
 /// Uploads one prepared payload to the Edge Function when online + explicit send.
 ///
+/// On success, applies the intake host-cache status into local `known_fingerprints`.
 /// Uses the project anon key only. Idempotent retries of the same `event_id` are allowed.
 #[tauri::command]
 pub fn send_report_upload_payload_cmd(
+    state: State<'_, DbState>,
     payload: ReportUploadPayload,
     options: SendReportUploadOptions,
 ) -> Result<ReportUploadSendResult, String> {
@@ -220,7 +223,7 @@ pub fn send_report_upload_payload_cmd(
         &config.functions_url,
         options.force_offline,
     );
-    send_report_upload_payload(
+    let outcome = send_report_upload_payload(
         &payload,
         &config,
         &ReportUploadGate {
@@ -228,5 +231,24 @@ pub fn send_report_upload_payload_cmd(
             online,
         },
         &transport,
-    )
+    )?;
+
+    match outcome {
+        ReportUploadSendOutcome::Skipped { reason } => {
+            Ok(ReportUploadSendResult::Skipped { reason })
+        }
+        ReportUploadSendOutcome::Sent {
+            http_status,
+            host_cache,
+        } => {
+            let conn = state.0.lock().map_err(|error| error.to_string())?;
+            let applied = apply_host_cache_status(&conn, &host_cache)?;
+            Ok(ReportUploadSendResult::Sent {
+                http_status,
+                fingerprint: applied.fingerprint,
+                cache_status: applied.status,
+                remote_ref: applied.remote_ref,
+            })
+        }
+    }
 }

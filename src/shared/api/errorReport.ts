@@ -289,7 +289,17 @@ export type ReportUploadSkipReason = 'send_not_allowed' | 'offline'
 
 /** Outcome of an explicit host upload attempt. */
 export type ReportUploadSendResult =
-  { status: 'sent'; httpStatus: number } | { status: 'skipped'; reason: ReportUploadSkipReason }
+  | {
+      status: 'sent'
+      httpStatus: number
+      /** Fingerprint whose local known-cache row was / should be updated. */
+      fingerprint: string
+      /** Catalog status from the intake success body. */
+      cacheStatus: KnownFingerprintStatus
+      /** Optional GitHub issue ref from the server (`null` when absent). */
+      remoteRef: string | null
+    }
+  | { status: 'skipped'; reason: ReportUploadSkipReason }
 
 /** Options for `sendReportUploadPayload` (host-only; anon key, no service_role). */
 export type SendReportUploadOptions = {
@@ -305,10 +315,11 @@ export type SendReportUploadOptions = {
 
 /**
  * Explicitly sends one prepared payload to the Edge Function when online.
+ * On success the host applies intake host-cache status into local SQLite.
  * Tournament-director host only; uses anon key from host env or optional overrides.
  * @param payload - Prepared upload contract payload.
  * @param options - Must set `explicitSend: true`; optional offline force / local URL+anon.
- * @returns Sent or skipped (not allowed / offline); never embeds service_role.
+ * @returns Sent (with cache fields) or skipped (not allowed / offline); never embeds service_role.
  */
 export async function sendReportUploadPayload(
   payload: ReportUploadPayload,

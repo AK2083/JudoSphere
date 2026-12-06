@@ -2,6 +2,7 @@
 
 pub mod commands;
 pub mod fingerprint;
+pub mod host_cache_apply;
 pub mod log_excerpt;
 pub mod preprocess;
 pub mod store;

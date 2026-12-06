@@ -5,6 +5,10 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::host_cache_apply::{
+    ReportIntakeHostCacheStatus, parse_host_cache_status_json,
+};
+use super::types::KnownFingerprintStatus;
 use super::upload_contract::ReportUploadPayload;
 
 /// Default Edge Function path under a Supabase API URL.
@@ -78,15 +82,48 @@ pub enum ReportUploadSkipReason {
     Offline,
 }
 
-/// Outcome of a gated send attempt.
+/// Internal send outcome including the parsed intake host-cache body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReportUploadSendOutcome {
+    /// HTTP POST completed; host-cache fields are ready to apply into SQLite.
+    Sent {
+        http_status: u16,
+        host_cache: ReportIntakeHostCacheStatus,
+    },
+    Skipped {
+        reason: ReportUploadSkipReason,
+    },
+}
+
+/// IPC / facade outcome of a gated send attempt (camelCase for Tauri).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum ReportUploadSendResult {
-    /// HTTP POST completed (idempotent retries of the same `event_id` are allowed).
+    /// HTTP POST completed; host-cache fields mirror what was / should be applied.
+    ///
+    /// Idempotent retries of the same `event_id` are allowed.
     #[serde(rename_all = "camelCase")]
-    Sent { http_status: u16 },
+    Sent {
+        http_status: u16,
+        fingerprint: String,
+        cache_status: KnownFingerprintStatus,
+        remote_ref: Option<String>,
+    },
     #[serde(rename_all = "camelCase")]
     Skipped { reason: ReportUploadSkipReason },
+}
+
+impl ReportUploadSendOutcome {
+    /// Maps the internal outcome to the IPC send result shape.
+    pub fn into_ipc(self) -> ReportUploadSendResult {
+        match self {
+            Self::Sent {
+                http_status,
+                host_cache,
+            } => send_result_from_host_cache(http_status, host_cache),
+            Self::Skipped { reason } => ReportUploadSendResult::Skipped { reason },
+        }
+    }
 }
 
 /// Minimal HTTP response from the Edge Function transport.
@@ -141,19 +178,20 @@ impl ReportUploadTransport for UreqReportUploadTransport {
 /// Sends one prepared payload when the gate allows it.
 ///
 /// Idempotent retries: the same `event_id` / fingerprint may be POSTed again safely.
+/// On HTTP success, parses the intake host-cache body (apply happens in the command).
 pub fn send_report_upload_payload<T: ReportUploadTransport + ?Sized>(
     payload: &ReportUploadPayload,
     config: &ReportUploadEndpointConfig,
     gate: &ReportUploadGate,
     transport: &T,
-) -> Result<ReportUploadSendResult, String> {
+) -> Result<ReportUploadSendOutcome, String> {
     if !gate.explicit_send {
-        return Ok(ReportUploadSendResult::Skipped {
+        return Ok(ReportUploadSendOutcome::Skipped {
             reason: ReportUploadSkipReason::SendNotAllowed,
         });
     }
     if !gate.online {
-        return Ok(ReportUploadSendResult::Skipped {
+        return Ok(ReportUploadSendOutcome::Skipped {
             reason: ReportUploadSkipReason::Offline,
         });
     }
@@ -161,9 +199,24 @@ pub fn send_report_upload_payload<T: ReportUploadTransport + ?Sized>(
     reject_forbidden_secret(&config.anon_key)?;
     let wire = payload.to_wire_json()?;
     let response = transport.post_json(&config.functions_url, &config.anon_key, &wire)?;
-    Ok(ReportUploadSendResult::Sent {
+    let host_cache = parse_host_cache_status_json(&response.body)?;
+    Ok(ReportUploadSendOutcome::Sent {
         http_status: response.status,
+        host_cache,
     })
+}
+
+/// Builds the `Sent` variant from a parsed intake host-cache body.
+pub fn send_result_from_host_cache(
+    http_status: u16,
+    host_cache: ReportIntakeHostCacheStatus,
+) -> ReportUploadSendResult {
+    ReportUploadSendResult::Sent {
+        http_status,
+        fingerprint: host_cache.fingerprint,
+        cache_status: host_cache.status,
+        remote_ref: host_cache.remote_ref,
+    }
 }
 
 /// Resolves online flag: optional force override, else transport probe.
@@ -230,6 +283,7 @@ mod tests {
         online: bool,
         posts: RefCell<Vec<(String, String, String)>>,
         response_status: u16,
+        response_body: Option<String>,
         fail: bool,
     }
 
@@ -254,8 +308,31 @@ mod tests {
             }
             Ok(ReportUploadHttpResponse {
                 status: self.response_status,
-                body: r#"{"ok":true}"#.into(),
+                body: self
+                    .response_body
+                    .clone()
+                    .unwrap_or_else(sample_host_cache_body),
             })
+        }
+    }
+
+    fn sample_host_cache_body() -> String {
+        r#"{
+          "ok": true,
+          "outcome": "inserted",
+          "event_id": "draft-1",
+          "fingerprint": "fp-a",
+          "occurrence_count": 2,
+          "status": "known",
+          "remote_ref": "42"
+        }"#
+        .into()
+    }
+
+    fn sent_known() -> ReportUploadSendOutcome {
+        ReportUploadSendOutcome::Sent {
+            http_status: 200,
+            host_cache: parse_host_cache_status_json(&sample_host_cache_body()).unwrap(),
         }
     }
 
@@ -289,7 +366,16 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(result, ReportUploadSendResult::Sent { http_status: 200 });
+        assert_eq!(result, sent_known());
+        assert_eq!(
+            result.clone().into_ipc(),
+            ReportUploadSendResult::Sent {
+                http_status: 200,
+                fingerprint: "fp-a".into(),
+                cache_status: KnownFingerprintStatus::Known,
+                remote_ref: Some("42".into()),
+            }
+        );
         let posts = transport.posts.borrow();
         assert_eq!(posts.len(), 1);
         assert!(posts[0].0.contains("report-intake"));
@@ -297,6 +383,69 @@ mod tests {
         assert!(posts[0].2.contains("\"event_id\":\"draft-1\""));
         assert!(posts[0].2.contains("\"fingerprint\":\"fp-a\""));
         assert!(!posts[0].2.to_lowercase().contains("service_role"));
+    }
+
+    #[test]
+    fn send_then_apply_updates_known_fingerprints() {
+        use crate::slices::database::migrations;
+        use crate::slices::error_report::host_cache_apply::apply_host_cache_status;
+        use crate::slices::error_report::store::get_known_fingerprint;
+        use rusqlite::Connection;
+
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        migrations::run(&conn).unwrap();
+
+        let transport = FakeTransport {
+            online: true,
+            response_status: 200,
+            ..FakeTransport::default()
+        };
+        let outcome = send_report_upload_payload(
+            &sample_payload(),
+            &sample_config(),
+            &ReportUploadGate {
+                explicit_send: true,
+                online: true,
+            },
+            &transport,
+        )
+        .unwrap();
+
+        let ReportUploadSendOutcome::Sent { host_cache, .. } = outcome else {
+            panic!("expected Sent");
+        };
+        let applied = apply_host_cache_status(&conn, &host_cache).unwrap();
+        assert_eq!(applied.status, KnownFingerprintStatus::Known);
+        assert_eq!(applied.remote_ref.as_deref(), Some("42"));
+        assert_eq!(
+            get_known_fingerprint(&conn, "fp-a")
+                .unwrap()
+                .unwrap()
+                .status,
+            KnownFingerprintStatus::Known
+        );
+    }
+
+    #[test]
+    fn happy_path_rejects_invalid_host_cache_body() {
+        let transport = FakeTransport {
+            online: true,
+            response_status: 200,
+            response_body: Some(r#"{"ok":true}"#.into()),
+            ..FakeTransport::default()
+        };
+        let err = send_report_upload_payload(
+            &sample_payload(),
+            &sample_config(),
+            &ReportUploadGate {
+                explicit_send: true,
+                online: true,
+            },
+            &transport,
+        )
+        .unwrap_err();
+        assert!(err.contains("invalid host-cache status JSON") || err.contains("host-cache"));
     }
 
     #[test]
@@ -341,7 +490,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             skipped_auth,
-            ReportUploadSendResult::Skipped {
+            ReportUploadSendOutcome::Skipped {
                 reason: ReportUploadSkipReason::SendNotAllowed
             }
         );
@@ -358,11 +507,17 @@ mod tests {
         .unwrap();
         assert_eq!(
             skipped_offline,
-            ReportUploadSendResult::Skipped {
+            ReportUploadSendOutcome::Skipped {
                 reason: ReportUploadSkipReason::Offline
             }
         );
         assert!(transport.posts.borrow().is_empty());
+        assert_eq!(
+            skipped_offline.into_ipc(),
+            ReportUploadSendResult::Skipped {
+                reason: ReportUploadSkipReason::Offline
+            }
+        );
     }
 
     #[test]
@@ -412,6 +567,26 @@ mod tests {
             transport.as_ref(),
         )
         .unwrap();
-        assert_eq!(result, ReportUploadSendResult::Sent { http_status: 201 });
+        match result {
+            ReportUploadSendOutcome::Sent {
+                http_status,
+                host_cache,
+            } => {
+                assert_eq!(http_status, 201);
+                assert_eq!(host_cache.fingerprint, "fp-a");
+                assert_eq!(host_cache.status, KnownFingerprintStatus::Known);
+                assert_eq!(host_cache.remote_ref.as_deref(), Some("42"));
+                assert_eq!(
+                    send_result_from_host_cache(http_status, host_cache.clone()),
+                    ReportUploadSendResult::Sent {
+                        http_status: 201,
+                        fingerprint: "fp-a".into(),
+                        cache_status: KnownFingerprintStatus::Known,
+                        remote_ref: Some("42".into()),
+                    }
+                );
+            }
+            other => panic!("expected Sent, got {other:?}"),
+        }
     }
 }

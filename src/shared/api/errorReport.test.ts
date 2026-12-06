@@ -196,14 +196,26 @@ describe('errorReport facade', () => {
       appVersion: '0.0.0',
       userNotes: null
     }
-    invokeMock.mockResolvedValueOnce({ status: 'sent', httpStatus: 200 })
+    invokeMock.mockResolvedValueOnce({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: 'fp-a',
+      cacheStatus: 'known',
+      remoteRef: '42'
+    })
     await expect(
       sendReportUploadPayload(payload, {
         explicitSend: true,
         supabaseUrl: 'http://127.0.0.1:54321',
         anonKey: 'anon-test'
       })
-    ).resolves.toEqual({ status: 'sent', httpStatus: 200 })
+    ).resolves.toEqual({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: 'fp-a',
+      cacheStatus: 'known',
+      remoteRef: '42'
+    })
     expect(invokeMock).toHaveBeenCalledWith('send_report_upload_payload_cmd', {
       payload,
       options: {
