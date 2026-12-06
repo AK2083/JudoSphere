@@ -56,14 +56,15 @@ Hooks and this skill use that number as the Feature parent id.
 
 Read defaults from `.workflow/feature-task/config.json` (see `config.example.json` for field comments):
 
-| Field        | Requirement                                                                                                                                                                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                                                                                                                                                                                           |
-| **Type**     | `issueTypeTask` from config (default **Task**)                                                                                                                                                                                                                   |
-| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                                                                                                                                                                                      |
-| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only**. Persona field name: `projectPersonaFieldName` (default **Persona**) — Features should already have Persona set on Planning; Tasks inherit unless overridden |
-| **Title**    | `Task: …`                                                                                                                                                                                                                                                        |
-| **Body**     | Short **User Story** + **Acceptance Criteria** checklist                                                                                                                                                                                                         |
+| Field        | Requirement                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                                                                                                                                                                                                           |
+| **Type**     | `issueTypeTask` from config (default **Task**)                                                                                                                                                                                                                                   |
+| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                                                                                                                                                                                                      |
+| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only**. Persona field name: `projectPersonaFieldName` (default **Persona**) — Features should already have Persona set on Planning; Tasks inherit unless overridden                 |
+| **Title**    | `Task: …` — **German** summary after the prefix                                                                                                                                                                                                                                  |
+| **Body**     | Short **User Story** + **Acceptance Criteria** checklist — **German** prose                                                                                                                                                                                                      |
+| **Language** | **German** for title (after `Task:`), User Story, Acceptance Criteria, and Notes. Do not draft English Task bodies or mix DE/EN in the same issue. Cite code paths, status enums (`known` / `in_progress`), and Persona option names in their canonical English form when needed |
 
 Also copy milestone/labels from the Feature when present.
 
@@ -109,6 +110,7 @@ Right: Feature → In progress on Task creation; Task → In progress only when 
    - Prefer an explicit numbered roadmap in the Feature body
    - Else split acceptance criteria into small, implementable Tasks
    - Read Planning **Persona** (or Feature body audience). Surface Persona in each Task’s acceptance criteria when role/surface matters (host vs LAN client). Infra/workflow Features may leave Persona unset (cross-cutting) — do not force a competition-day role.
+   - Draft titles and bodies in **German** (even when the parent Feature text is English). Translate acceptance intent; do not leave English story/AC prose.
 7. Create each Task via GraphQL `createIssue` (or equivalent) with **all** required fields above:
    - `issueTypeId` for Task
    - `parentIssueId` = Feature node id (from the branch)
@@ -125,14 +127,15 @@ python3 .workflow/feature-task/engine.py from-branch
 
 Do **not** run `start-task` or mark any Task In progress here. Prefer not to rely on `next-context` for Status flips — context listing must not start a Task.
 
-11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply: **compact Summary**, then **more thorough** sections (problem → outcome → build steps → starting point → done-when) in plain language — no buzzwords. Use facts from `mark-feature-in-progress` / `orient-task` (including **Persona**) plus a quick repo look. Do **not** defer this briefing until implementation starts.
-12. Tell the user which Tasks were created, that the **Feature** is In progress, that the briefing above is the orientation for this Feature, and that implementation of the **first open** Task (via `start-task`) starts only after they ask.
+11. **Same turn, mandatory:** follow skill `brief-active-task`. Write the top-down Feature briefing in the user-visible reply **in German**: **compact Summary**, then **more thorough** sections (problem → outcome → build steps → starting point → done-when) in plain language — no buzzwords. Use facts from `mark-feature-in-progress` / `orient-task` (including **Persona**) plus a quick repo look. Do **not** defer this briefing until implementation starts.
+12. Tell the user **in German** which Tasks were created, that the **Feature** is In progress, that the briefing above is the orientation for this Feature, and that implementation of the **first open** Task (via `start-task`) starts only after they ask.
 
 ## Guardrails
 
 - Feature work runs on `feature/<issueNumber>-<slug>` so the Feature id is unambiguous
 - Tasks **belong to the Feature** (parent/sub-issue) — never create orphan Tasks for this workflow
 - Generic drafting only — no product-domain hardcoding in titles beyond the Feature text, Persona vocabulary, and config defaults
+- **German** for Task titles/bodies and the creation-turn briefing — no DE/EN mix in those surfaces
 - Consult rule `persona-decisions` when splitting Tasks by host vs LAN client
 - One Feature at a time
 - Do not start coding the Feature until Tasks exist (unless the user explicitly waives that)

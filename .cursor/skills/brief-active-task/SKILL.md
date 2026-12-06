@@ -28,9 +28,14 @@ Goal: someone new to the Feature should understand _the system_ and _the build s
 
 ### User-visible structure
 
+Write the entire briefing **in German**. Do not mix German section chrome with English teaching prose.  
+Code paths, table/column names, status enums (`known` / `in_progress`), and Planning **Persona** option names stay in their canonical English form when cited.
+
 Write **prose**, not bullet dumps. Short sentences. Everyday words. One idea per sentence.  
 Same tone from Summary through section 5 — no telegraphic lists.  
 **Summary stays compact.** Put the real teaching depth in sections 1–5. Prefer plain explanation over buzzwords everywhere.
+
+Use German section headings in the user-visible reply (for example: **Zusammenfassung**, **Problem**, **Ergebnis**, **Build-Schritte**, **Ausgangspunkt**, **Fertig wenn**). Keep the numbered teaching order 0–5 below; the English labels in this skill are authoring guidance only.
 
 0. **Summary** (program + Feature — short orientation only)  
    Two **compact** prose blocks, then name the next step. Orient; do not teach the whole Feature here:
@@ -74,6 +79,7 @@ Same tone from Summary through section 5 — no telegraphic lists.
 - Starting with file paths before the reader knows why the Feature exists
 - Repeating the Feature title as if it were an explanation
 - Deferring this briefing until `start-task` / implementation begins
+- English or mixed DE/EN briefing prose (German only; English identifiers only when citing code / enums / Persona names)
 
 ## Procedure
 
@@ -85,6 +91,7 @@ Same tone from Summary through section 5 — no telegraphic lists.
 ## Guardrails
 
 - Briefing belongs to Task **creation**, not to starting implementation
+- Briefing language is **German** (see Language note under User-visible structure)
 - No product-domain invention that contradicts the Feature text or Persona — if unsure, say what you verified in-repo
 - Follow rule `persona-decisions` (and `project-overview.md`) for host vs LAN-client framing
 - Keep the **Summary short**; invest the teaching effort in **sections 1–5**
