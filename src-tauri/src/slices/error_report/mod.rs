@@ -13,6 +13,8 @@ pub mod upload_contract;
 pub mod upload_send;
 
 #[cfg(test)]
+mod host_cache_sync_tests;
+#[cfg(test)]
 mod pipeline_tests;
 
 pub use log_excerpt::sanitize_attached_log_excerpt;
