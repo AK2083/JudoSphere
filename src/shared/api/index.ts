@@ -1,24 +1,4 @@
 export { deleteAppValue, getAppValue, setAppValue } from './db'
-export type {
-  ErrorEvent,
-  ErrorFingerprintInput,
-  FeedbackDraft,
-  FeedbackDraftStatus,
-  FeedbackDraftWrite,
-  FingerprintGate,
-  FingerprintGateWrite,
-  KnownFingerprint,
-  KnownFingerprintStatus,
-  KnownFingerprintWrite,
-  NewErrorEvent,
-  PreprocessDisposition,
-  PreprocessOptions,
-  PreprocessResult,
-  ReportUploadPayload,
-  ReportUploadSendResult,
-  ReportUploadSkipReason,
-  SendReportUploadOptions
-} from './errorReport'
 export {
   bumpFingerprintOccurrence,
   deriveErrorFingerprint,
@@ -32,12 +12,36 @@ export {
   prepareReportUploadPayload,
   prepareReportUploadPayloads,
   preprocessErrorReportEvent,
+  refreshKnownFingerprintStatus,
   sendReportUploadPayload,
   serializeReportUploadPayload,
   upsertFeedbackDraft,
   upsertFingerprintGate,
   upsertKnownFingerprint
 } from './errorReport'
+export type {
+  ErrorEvent,
+  ErrorFingerprintInput,
+  FeedbackDraft,
+  FeedbackDraftStatus,
+  FeedbackDraftWrite,
+  FingerprintGate,
+  FingerprintGateWrite,
+  KnownFingerprint,
+  KnownFingerprintRefreshResult,
+  KnownFingerprintRefreshSkipReason,
+  KnownFingerprintStatus,
+  KnownFingerprintWrite,
+  NewErrorEvent,
+  PreprocessDisposition,
+  PreprocessOptions,
+  PreprocessResult,
+  RefreshKnownFingerprintOptions,
+  ReportUploadPayload,
+  ReportUploadSendResult,
+  ReportUploadSkipReason,
+  SendReportUploadOptions
+} from './errorReportTypes'
 export type { I18n, TranslationApi } from './i18n'
 export { createI18n, useTranslation } from './i18n'
 export type {

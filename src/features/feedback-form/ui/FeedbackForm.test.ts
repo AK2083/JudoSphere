@@ -119,6 +119,40 @@ describe('FeedbackForm', () => {
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(feedbackFormEn.knownStatusInProgress))
     expect(fetchKnownFingerprint).toHaveBeenCalledWith('fp-host')
+    expect(wrapper.find('[data-testid="feedback-form-remote-ref"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('shows local remoteRef after host cache load and after refreshKnownStatus', async () => {
+    fetchKnownFingerprint.mockReset()
+    fetchKnownFingerprint
+      .mockResolvedValueOnce({
+        fingerprint: 'fp-host',
+        status: 'known',
+        remoteRef: null,
+        notes: null,
+        createdAt: 't0',
+        updatedAt: 't1'
+      })
+      .mockResolvedValueOnce({
+        fingerprint: 'fp-host',
+        status: 'in_progress',
+        remoteRef: '87',
+        notes: null,
+        createdAt: 't0',
+        updatedAt: 't2'
+      })
+
+    const wrapper = mountForm({ fingerprint: 'fp-host' })
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(feedbackFormEn.knownStatusKnown))
+    expect(wrapper.find('[data-testid="feedback-form-remote-ref"]').exists()).toBe(false)
+
+    await (wrapper.vm as { refreshKnownStatus: () => Promise<void> }).refreshKnownStatus()
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(feedbackFormEn.knownStatusInProgress))
+    expect(wrapper.get('[data-testid="feedback-form-remote-ref"]').text()).toContain('87')
 
     wrapper.unmount()
   })

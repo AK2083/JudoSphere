@@ -1,129 +1,24 @@
 import { invoke } from '@tauri-apps/api/core'
 
-/** Allowed statuses for the local known-fingerprint cache. */
-export type KnownFingerprintStatus = 'new' | 'known' | 'in_progress'
-
-/** Input for host-side stable error fingerprint derivation. */
-export type ErrorFingerprintInput = {
-  message: string
-  errorType?: string | null
-  frames?: string[] | null
-}
-
-/** Whether preprocess stored a full event or only bumped the gate. */
-export type PreprocessDisposition = 'recorded' | 'gated'
-
-/** Optional overrides for the local preprocess gate. */
-export type PreprocessOptions = {
-  cooldownSeconds?: number | null
-}
-
-/** Result of applying the local preprocess gate. */
-export type PreprocessResult = {
-  disposition: PreprocessDisposition
-  fingerprint: string
-  gate: FingerprintGate
-  known: KnownFingerprint
-  event: ErrorEvent | null
-}
-
-/** Local-only feedback draft lifecycle (no upload in this milestone). */
-export type FeedbackDraftStatus = 'pending' | 'ready' | 'discarded'
-
-/** Input for inserting an error/report event. */
-export type NewErrorEvent = {
-  id: string
-  fingerprint: string
-  source: string
-  message: string
-  contextJson?: string | null
-  occurredAt?: string | null
-}
-
-/** Stored error/report event row. */
-export type ErrorEvent = {
-  id: string
-  fingerprint: string
-  source: string
-  message: string
-  contextJson: string | null
-  occurredAt: string
-  createdAt: string
-}
-
-/** Upsert payload for occurrence/cooldown gate state. */
-export type FingerprintGateWrite = {
-  fingerprint: string
-  occurrenceCount: number
-  firstSeenAt?: string | null
-  lastSeenAt?: string | null
-  cooldownUntil?: string | null
-}
-
-/** Stored fingerprint gate row. */
-export type FingerprintGate = {
-  fingerprint: string
-  occurrenceCount: number
-  firstSeenAt: string
-  lastSeenAt: string
-  cooldownUntil: string | null
-  updatedAt: string
-}
-
-/** Upsert payload for the known-fingerprint cache. */
-export type KnownFingerprintWrite = {
-  fingerprint: string
-  status: KnownFingerprintStatus
-  remoteRef?: string | null
-  notes?: string | null
-}
-
-/** Stored known-fingerprint cache row. */
-export type KnownFingerprint = {
-  fingerprint: string
-  status: KnownFingerprintStatus
-  remoteRef: string | null
-  notes: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-/** Upsert payload for a local feedback draft. */
-export type FeedbackDraftWrite = {
-  id: string
-  fingerprint?: string | null
-  notes: string
-  logExcerptJson?: string | null
-  status: FeedbackDraftStatus
-}
-
-/** Stored feedback draft row. */
-export type FeedbackDraft = {
-  id: string
-  fingerprint: string | null
-  notes: string
-  logExcerptJson: string | null
-  status: FeedbackDraftStatus
-  createdAt: string
-  updatedAt: string
-}
-
-/**
- * Host-facing report upload contract (camelCase over Tauri).
- * Wire JSON for Edge Functions uses snake_case — see docs/report-upload-contract.md.
- * Never includes Supabase service-role or GitHub tokens.
- */
-export type ReportUploadPayload = {
-  contractVersion: number
-  /** Idempotent send key (stable feedback draft id). */
-  eventId: string
-  fingerprint: string
-  occurrence: number
-  /** Compact log excerpt; must already be sanitized on the host. */
-  logExcerpt: string
-  appVersion: string
-  userNotes: string | null
-}
+import type {
+  ErrorEvent,
+  ErrorFingerprintInput,
+  FeedbackDraft,
+  FeedbackDraftStatus,
+  FeedbackDraftWrite,
+  FingerprintGate,
+  FingerprintGateWrite,
+  KnownFingerprint,
+  KnownFingerprintRefreshResult,
+  KnownFingerprintWrite,
+  NewErrorEvent,
+  PreprocessOptions,
+  PreprocessResult,
+  RefreshKnownFingerprintOptions,
+  ReportUploadPayload,
+  ReportUploadSendResult,
+  SendReportUploadOptions
+} from './errorReportTypes'
 
 /**
  * Derives a stable error fingerprint on the host (sanitized + normalized).
@@ -284,31 +179,13 @@ export async function serializeReportUploadPayload(payload: ReportUploadPayload)
   return invoke<string>('serialize_report_upload_payload', { payload })
 }
 
-/** Why a gated upload was skipped (no HTTP POST). */
-export type ReportUploadSkipReason = 'send_not_allowed' | 'offline'
-
-/** Outcome of an explicit host upload attempt. */
-export type ReportUploadSendResult =
-  { status: 'sent'; httpStatus: number } | { status: 'skipped'; reason: ReportUploadSkipReason }
-
-/** Options for `sendReportUploadPayload` (host-only; anon key, no service_role). */
-export type SendReportUploadOptions = {
-  /** Must be true — no silent live shipping. */
-  explicitSend: boolean
-  /** When true, skip as offline without probing. */
-  forceOffline?: boolean | null
-  /** Optional local/dev Supabase API base URL (pair with anonKey). */
-  supabaseUrl?: string | null
-  /** Optional local/dev anon key (never service_role / GitHub tokens). */
-  anonKey?: string | null
-}
-
 /**
  * Explicitly sends one prepared payload to the Edge Function when online.
+ * On success the host applies intake host-cache status into local SQLite.
  * Tournament-director host only; uses anon key from host env or optional overrides.
  * @param payload - Prepared upload contract payload.
  * @param options - Must set `explicitSend: true`; optional offline force / local URL+anon.
- * @returns Sent or skipped (not allowed / offline); never embeds service_role.
+ * @returns Sent (with cache fields) or skipped (not allowed / offline); never embeds service_role.
  */
 export async function sendReportUploadPayload(
   payload: ReportUploadPayload,
@@ -318,6 +195,29 @@ export async function sendReportUploadPayload(
     payload,
     options: {
       explicitSend: options.explicitSend,
+      forceOffline: options.forceOffline ?? null,
+      supabaseUrl: options.supabaseUrl ?? null,
+      anonKey: options.anonKey ?? null
+    }
+  })
+}
+
+/**
+ * Explicitly applies an intake host-cache status JSON body into local SQLite when online.
+ * Offline / not-allowed returns skipped and leaves the cache unchanged.
+ * Tournament-director host only; no organizer Supabase Auth.
+ * @param bodyJson - Intake success body (`status`, optional `remote_ref`, …).
+ * @param options - Must set `explicitRefresh: true`; optional offline force / local URL+anon.
+ * @returns Applied cache fields or skipped (not allowed / offline).
+ */
+export async function refreshKnownFingerprintStatus(
+  bodyJson: string,
+  options: RefreshKnownFingerprintOptions
+): Promise<KnownFingerprintRefreshResult> {
+  return invoke<KnownFingerprintRefreshResult>('refresh_known_fingerprint_status_cmd', {
+    bodyJson,
+    options: {
+      explicitRefresh: options.explicitRefresh,
       forceOffline: options.forceOffline ?? null,
       supabaseUrl: options.supabaseUrl ?? null,
       anonKey: options.anonKey ?? null

@@ -5,8 +5,8 @@ Reusable agent/git workflow for GitHub **Feature** issues with ordered **Task** 
 ## Policy (generic)
 
 0. Feature work uses branch **`feature/<issueNumber>-<short-description>`**; Feature id for Task creation comes from the branch.
-1. If the Feature has no Task sub-issues yet, **create them first** (skill `create-feature-tasks`). Creating Tasks sets the **Feature** project **Status → In progress**; new Tasks stay Todo.
-2. **In the same turn as Task creation**, write a **top-down knowledge briefing** (skill `brief-active-task`; facts from `mark-feature-in-progress` / `orient-task`) — **compact Summary**, then **more thorough** sections for problem, outcome, build steps, repo starting point, and done-when. Do **not** defer this to implementation start.
+1. If the Feature has no Task sub-issues yet, **create them first** (skill `create-feature-tasks`). Creating Tasks sets the **Feature** project **Status → In progress**; new Tasks stay Todo. Task titles/bodies are drafted in **German**.
+2. **In the same turn as Task creation**, write a **top-down knowledge briefing in German** (skill `brief-active-task`; facts from `mark-feature-in-progress` / `orient-task`) — **compact Summary**, then **more thorough** sections for problem, outcome, build steps, repo starting point, and done-when. Do **not** defer this to implementation start. Do not mix German framing with English teaching prose.
 3. Work Tasks in ascending issue-number order (one at a time). **Only when implementation of a Task begins**, set that Task **Status → In progress** (`engine.py start-task`). Context / `from-branch` must not flip Task status. No second mandatory briefing at `start-task`.
 4. Before review, touched modules must have **100%** unit coverage (statements/branches/functions/lines).
 5. Do not commit alone — stop for human review.

@@ -161,6 +161,49 @@ describe('useFeedbackForm', () => {
     expect(form.loadFailed.value).toBe(false)
   })
 
+  it('surfaces remoteRef from the local cache and refreshes it after sync', async () => {
+    const load = vi
+      .fn()
+      .mockResolvedValueOnce(knownRow('new'))
+      .mockResolvedValueOnce({
+        ...knownRow('in_progress'),
+        remoteRef: '42'
+      })
+
+    const form = useFeedbackForm({
+      fingerprint: 'fp-a',
+      loadKnownFingerprint: load
+    })
+
+    await vi.waitFor(() => expect(form.knownDisplay.value).toBe('new'))
+    expect(form.knownRemoteRef.value).toBeNull()
+
+    await form.refreshKnownStatus()
+
+    expect(form.knownDisplay.value).toBe('in_progress')
+    expect(form.knownRemoteRef.value).toBe('42')
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('hides remoteRef when using a known-status override', async () => {
+    const load = vi.fn().mockResolvedValue({
+      ...knownRow('known'),
+      remoteRef: '99'
+    })
+    const form = useFeedbackForm({
+      fingerprint: 'fp-a',
+      useKnownStatusOverride: true,
+      knownStatusOverride: 'known',
+      loadKnownFingerprint: load
+    })
+
+    await nextTick()
+    await Promise.resolve()
+
+    expect(load).not.toHaveBeenCalled()
+    expect(form.knownRemoteRef.value).toBeNull()
+  })
+
   it('auto-attaches a sanitized extract when logExcerptRaw is provided', async () => {
     const sanitize = vi.fn().mockResolvedValue('{"pin":"[REDACTED]"}')
     const form = useFeedbackForm({
