@@ -113,8 +113,9 @@ pub enum ReportUploadSendResult {
     Skipped { reason: ReportUploadSkipReason },
 }
 
+#[cfg(test)]
 impl ReportUploadSendOutcome {
-    /// Maps the internal outcome to the IPC send result shape.
+    /// Maps the internal outcome to the IPC send result shape (tests only).
     pub fn into_ipc(self) -> ReportUploadSendResult {
         match self {
             Self::Sent {
@@ -206,7 +207,8 @@ pub fn send_report_upload_payload<T: ReportUploadTransport + ?Sized>(
     })
 }
 
-/// Builds the `Sent` variant from a parsed intake host-cache body.
+/// Builds the `Sent` variant from a parsed intake host-cache body (tests only).
+#[cfg(test)]
 pub fn send_result_from_host_cache(
     http_status: u16,
     host_cache: ReportIntakeHostCacheStatus,
