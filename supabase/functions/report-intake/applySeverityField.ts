@@ -22,8 +22,7 @@ export const GITHUB_SEVERITY_PROJECT_FIELD_ID_ENV = 'GITHUB_SEVERITY_PROJECT_FIE
 export const GITHUB_PLANNING_PROJECT_ID_DEFAULT = 'PVT_kwHOADSgA84BrwGg' as const
 
 /** Default Severity field on JudoSphere Planning. */
-export const GITHUB_SEVERITY_PROJECT_FIELD_ID_DEFAULT =
-  'PVTSSF_lAHOADSgA84BrwGgzhtI9j0' as const
+export const GITHUB_SEVERITY_PROJECT_FIELD_ID_DEFAULT = 'PVTSSF_lAHOADSgA84BrwGgzhtI9j0' as const
 
 /** Default single-select option ids for Planning Severity. */
 export const GITHUB_SEVERITY_PROJECT_OPTION_IDS: Record<GitHubIssueSeverity, string> = {

@@ -195,13 +195,7 @@ async function hostCacheWithOptionalGitHub(
     status,
     remote_ref
   )
-  return hostCacheSuccess(
-    outcome,
-    payload,
-    occurrence_count,
-    mapped.status,
-    mapped.remote_ref
-  )
+  return hostCacheSuccess(outcome, payload, occurrence_count, mapped.status, mapped.remote_ref)
 }
 
 /**

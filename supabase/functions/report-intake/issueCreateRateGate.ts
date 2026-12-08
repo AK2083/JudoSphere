@@ -4,10 +4,7 @@
  */
 
 import type { GitHubIssueCreateRateGateDecision } from './types.ts'
-import {
-  GITHUB_ISSUE_CREATE_RATE_MAX,
-  GITHUB_ISSUE_CREATE_RATE_WINDOW_MS
-} from './types.ts'
+import { GITHUB_ISSUE_CREATE_RATE_MAX, GITHUB_ISSUE_CREATE_RATE_WINDOW_MS } from './types.ts'
 
 let createHits: number[] = []
 

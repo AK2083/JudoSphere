@@ -8,11 +8,7 @@ import {
   buildIssueFieldValuesForSeverity,
   resolveGitHubSeverityFieldConfigFromEnv
 } from './applySeverityField.ts'
-import type {
-  GitHubGateConfig,
-  GitHubIssueCreateErrorCode,
-  GitHubIssueDraft
-} from './types.ts'
+import type { GitHubGateConfig, GitHubIssueCreateErrorCode, GitHubIssueDraft } from './types.ts'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './githubClient.ts'
 
 /** Default GitHub login assigned on intake-created Bug issues. */

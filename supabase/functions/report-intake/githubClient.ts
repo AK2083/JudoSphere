@@ -6,11 +6,7 @@
  * Mirrors `src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts`.
  */
 
-import type {
-  GitHubGateConfig,
-  GitHubGateConfigResult,
-  GitHubGateEnv
-} from './types.ts'
+import type { GitHubGateConfig, GitHubGateConfigResult, GitHubGateEnv } from './types.ts'
 import {
   GITHUB_GATE_API_BASE_URL_ENV,
   GITHUB_GATE_API_VERSION,
