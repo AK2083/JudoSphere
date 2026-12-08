@@ -58,19 +58,11 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: severity
+  - type: markdown
     attributes:
-      label: Severity
-      description: How severe is the impact?
-      options:
-        - Low
-        - Medium
-        - High
-        - Critical
-      default: 1
-    validations:
-      required: true
+      value: |
+        **Severity** is a GitHub / Planning field (`Low` / `Medium` / `High` / `Critical`), not a body section.
+        Set it on the issue after create (intake sets it automatically from `report_kind`).
 
   - type: textarea
     id: screenshots

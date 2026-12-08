@@ -18,6 +18,41 @@ export const REPORT_INTAKE_PERSIST_DENO_PATH = 'supabase/functions/report-intake
 /** Repo-relative path to the Deno rate-gate twin. */
 export const REPORT_INTAKE_RATE_GATE_DENO_PATH = 'supabase/functions/report-intake/rateGate.ts'
 
+/** Repo-relative path to the Deno GitHub client twin (Task #161). */
+export const REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH =
+  'supabase/functions/report-intake/githubClient.ts'
+
+/** Repo-relative path to the Deno remote_ref twin. */
+export const REPORT_INTAKE_REMOTE_REF_DENO_PATH = 'supabase/functions/report-intake/remoteRef.ts'
+
+/** Repo-relative path to the Deno GitHub Issues create twin (Task #162). */
+export const REPORT_INTAKE_GITHUB_CREATE_DENO_PATH =
+  'supabase/functions/report-intake/createIssue.ts'
+
+/** Repo-relative path to the Deno issue-draft twin. */
+export const REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH =
+  'supabase/functions/report-intake/issueDraft.ts'
+
+/** Repo-relative path to the Deno attach-mapping twin. */
+export const REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH =
+  'supabase/functions/report-intake/attachGitHubIssue.ts'
+
+/** Repo-relative path to the Deno GitHub Issues update twin (Task #163). */
+export const REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH =
+  'supabase/functions/report-intake/updateIssue.ts'
+
+/** Repo-relative path to the Deno update-comment twin. */
+export const REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH =
+  'supabase/functions/report-intake/issueUpdateComment.ts'
+
+/** Repo-relative path to the Deno issue-create burst gate (Task #164). */
+export const REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH =
+  'supabase/functions/report-intake/issueCreateRateGate.ts'
+
+/** Repo-relative path to the Deno severity heuristic twin. */
+export const REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH =
+  'supabase/functions/report-intake/issueSeverity.ts'
+
 /** Repo-relative path to the Edge Function entrypoint. */
 export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-intake/index.ts'
 
@@ -27,9 +62,22 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
+  'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
   'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
   'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
   'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
+  'src/shared/lib/reportIntakeValidate/fingerprintRemoteRef.ts',
+  'src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts',
+  'src/shared/lib/reportIntakeValidate/buildGitHubIssueDraft.ts',
+  'src/shared/lib/reportIntakeValidate/createFingerprintGitHubIssue.ts',
+  'src/shared/lib/reportIntakeValidate/attachGitHubIssueMapping.ts',
+  'src/shared/lib/reportIntakeValidate/buildGitHubIssueUpdateComment.ts',
+  'src/shared/lib/reportIntakeValidate/updateFingerprintGitHubIssue.ts',
+  'src/shared/lib/reportIntakeValidate/gitHubIssueCreateRateGateTypes.ts',
+  'src/shared/lib/reportIntakeValidate/evaluateGitHubIssueCreateRateGate.ts',
+  'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
+  'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
+  'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
 ] as const

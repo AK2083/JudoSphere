@@ -22,6 +22,7 @@ coverage
 # Local secrets (copy from .env.example)
 .env.development
 .env.development.local
+.env 
 
 # Editor directories and files
 .idea

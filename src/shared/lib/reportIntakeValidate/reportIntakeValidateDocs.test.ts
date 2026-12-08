@@ -7,8 +7,17 @@ import { REPORT_INTAKE_PERSIST_ERROR_CODES } from './reportIntakePersistTypes'
 import { REPORT_INTAKE_RATE_LIMITED_ERROR } from './reportIntakeRateGateTypes'
 import {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
+  REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH,
+  REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH,
+  REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_RATE_GATE_DENO_PATH,
+  REPORT_INTAKE_REMOTE_REF_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH,
   REPORT_INTAKE_VALIDATE_SHARED_PATHS,
@@ -57,15 +66,53 @@ describe('reportIntakeValidateDocs', () => {
     expect(REPORT_INTAKE_VALIDATE_DENO_PATH).toBe('supabase/functions/report-intake/validate.ts')
     expect(REPORT_INTAKE_PERSIST_DENO_PATH).toBe('supabase/functions/report-intake/persist.ts')
     expect(REPORT_INTAKE_RATE_GATE_DENO_PATH).toBe('supabase/functions/report-intake/rateGate.ts')
+    expect(REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH).toBe(
+      'supabase/functions/report-intake/githubClient.ts'
+    )
+    expect(REPORT_INTAKE_REMOTE_REF_DENO_PATH).toBe('supabase/functions/report-intake/remoteRef.ts')
+    expect(REPORT_INTAKE_GITHUB_CREATE_DENO_PATH).toBe(
+      'supabase/functions/report-intake/createIssue.ts'
+    )
+    expect(REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH).toBe(
+      'supabase/functions/report-intake/issueDraft.ts'
+    )
+    expect(REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH).toBe(
+      'supabase/functions/report-intake/attachGitHubIssue.ts'
+    )
+    expect(REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH).toBe(
+      'supabase/functions/report-intake/updateIssue.ts'
+    )
+    expect(REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH).toBe(
+      'supabase/functions/report-intake/issueUpdateComment.ts'
+    )
+    expect(REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH).toBe(
+      'supabase/functions/report-intake/issueCreateRateGate.ts'
+    )
+    expect(REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH).toBe(
+      'supabase/functions/report-intake/issueSeverity.ts'
+    )
     expect(REPORT_INTAKE_FUNCTION_ENTRY_PATH).toBe('supabase/functions/report-intake/index.ts')
     expect(REPORT_INTAKE_VALIDATE_SHARED_PATHS).toEqual([
       'src/shared/lib/reportIntakeValidate/jsonValue.ts',
       'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
+      'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
       'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
       'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
       'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
+      'src/shared/lib/reportIntakeValidate/fingerprintRemoteRef.ts',
+      'src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts',
+      'src/shared/lib/reportIntakeValidate/buildGitHubIssueDraft.ts',
+      'src/shared/lib/reportIntakeValidate/createFingerprintGitHubIssue.ts',
+      'src/shared/lib/reportIntakeValidate/attachGitHubIssueMapping.ts',
+      'src/shared/lib/reportIntakeValidate/buildGitHubIssueUpdateComment.ts',
+      'src/shared/lib/reportIntakeValidate/updateFingerprintGitHubIssue.ts',
+      'src/shared/lib/reportIntakeValidate/gitHubIssueCreateRateGateTypes.ts',
+      'src/shared/lib/reportIntakeValidate/evaluateGitHubIssueCreateRateGate.ts',
+      'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
+      'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
+      'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
       'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
     ])
@@ -88,6 +135,7 @@ describe('reportIntakeValidateDocs', () => {
       expect(typesSource).toContain(`'${code}'`)
     }
     expect(typesSource).toContain(`'${REPORT_INTAKE_RATE_LIMITED_ERROR}'`)
+    expect(typesSource).toContain("'github_create_rate_limited'")
   })
 
   it('accepts tracked shared wire modules without forbidden types', () => {

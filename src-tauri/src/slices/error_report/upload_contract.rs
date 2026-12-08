@@ -7,6 +7,26 @@ use serde::{Deserialize, Serialize};
 /// Contract schema version embedded in every upload payload.
 pub const REPORT_UPLOAD_CONTRACT_VERSION: u32 = 1;
 
+/// Optional intake classification for GitHub Bug severity (mirrors Edge `report_kind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReportKind {
+    Crash,
+    Error,
+    Feedback,
+}
+
+impl ReportKind {
+    /// Wire/snake_case token expected by the Edge Function.
+    pub fn as_wire(self) -> &'static str {
+        match self {
+            Self::Crash => "crash",
+            Self::Error => "error",
+            Self::Feedback => "feedback",
+        }
+    }
+}
+
 /// Host-facing upload payload (camelCase over the Tauri bridge).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +40,9 @@ pub struct ReportUploadPayload {
     pub log_excerpt: String,
     pub app_version: String,
     pub user_notes: Option<String>,
+    /// Optional; when omitted the Edge gate infers from `log_excerpt`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub report_kind: Option<ReportKind>,
 }
 
 /// Wire shape posted to the Edge Function (snake_case JSON).
@@ -33,6 +56,8 @@ pub struct ReportUploadWirePayload {
     pub app_version: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_notes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report_kind: Option<String>,
 }
 
 impl ReportUploadPayload {
@@ -44,6 +69,27 @@ impl ReportUploadPayload {
         log_excerpt: impl Into<String>,
         app_version: impl Into<String>,
         user_notes: Option<String>,
+    ) -> Result<Self, String> {
+        Self::new_with_kind(
+            event_id,
+            fingerprint,
+            occurrence,
+            log_excerpt,
+            app_version,
+            user_notes,
+            None,
+        )
+    }
+
+    /// Builds a validated payload with an optional explicit report kind.
+    pub fn new_with_kind(
+        event_id: impl Into<String>,
+        fingerprint: impl Into<String>,
+        occurrence: i64,
+        log_excerpt: impl Into<String>,
+        app_version: impl Into<String>,
+        user_notes: Option<String>,
+        report_kind: Option<ReportKind>,
     ) -> Result<Self, String> {
         let event_id = event_id.into();
         let fingerprint = fingerprint.into();
@@ -66,6 +112,8 @@ impl ReportUploadPayload {
             }
         });
 
+        let report_kind = report_kind.or_else(|| Some(infer_report_kind_from_log_excerpt(&log_excerpt)));
+
         Ok(Self {
             contract_version: REPORT_UPLOAD_CONTRACT_VERSION,
             event_id,
@@ -74,6 +122,7 @@ impl ReportUploadPayload {
             log_excerpt,
             app_version,
             user_notes,
+            report_kind,
         })
     }
 
@@ -87,6 +136,7 @@ impl ReportUploadPayload {
             log_excerpt: self.log_excerpt.clone(),
             app_version: self.app_version.clone(),
             user_notes: self.user_notes.clone(),
+            report_kind: self.report_kind.map(ReportKind::as_wire).map(str::to_string),
         }
     }
 
@@ -101,13 +151,21 @@ impl ReportUploadPayload {
         let wire: ReportUploadWirePayload =
             serde_json::from_str(raw).map_err(|error| error.to_string())?;
         let contract_version = wire.contract_version;
-        Self::new(
+        let kind = match wire.report_kind.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+            None => None,
+            Some("crash") => Some(ReportKind::Crash),
+            Some("error") => Some(ReportKind::Error),
+            Some("feedback") => Some(ReportKind::Feedback),
+            Some(other) => return Err(format!("invalid report_kind: {other}")),
+        };
+        Self::new_with_kind(
             wire.event_id,
             wire.fingerprint,
             wire.occurrence,
             wire.log_excerpt,
             wire.app_version,
             wire.user_notes,
+            kind,
         )
         .map(|mut payload| {
             // Preserve contract_version from the wire when callers round-trip older docs.
@@ -115,6 +173,43 @@ impl ReportUploadPayload {
             payload
         })
     }
+}
+
+/// Infers report kind from a sanitized log excerpt (mirrors Edge heuristic).
+pub fn infer_report_kind_from_log_excerpt(log_excerpt: &str) -> ReportKind {
+    let trimmed = log_excerpt.trim();
+    if trimmed.is_empty() || trimmed == "{}" {
+        return ReportKind::Feedback;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    const CRASH_SIGNALS: &[&str] = &[
+        "unhandledrejection",
+        "uncaught",
+        "fatal",
+        "panic",
+        "abort",
+        "segfault",
+        "access violation",
+        "process crashed",
+        "fatalerror",
+    ];
+    if CRASH_SIGNALS.iter().any(|signal| lower.contains(signal)) {
+        return ReportKind::Crash;
+    }
+    const ERROR_SIGNALS: &[&str] = &[
+        "exception",
+        "typeerror",
+        "referenceerror",
+        "rangeerror",
+        "syntaxerror",
+        "error:",
+        "\"level\":\"error\"",
+        "\"level\": \"error\"",
+    ];
+    if ERROR_SIGNALS.iter().any(|signal| lower.contains(signal)) {
+        return ReportKind::Error;
+    }
+    ReportKind::Error
 }
 
 fn require_non_empty(field: &str, value: &str) -> Result<(), String> {
@@ -146,6 +241,27 @@ mod tests {
         assert_eq!(payload.fingerprint, "fp-a");
         assert_eq!(payload.occurrence, 3);
         assert_eq!(payload.user_notes.as_deref(), Some("mat 2"));
+        assert_eq!(payload.report_kind, Some(ReportKind::Error));
+    }
+
+    #[test]
+    fn infers_crash_and_feedback_kinds_from_excerpt() {
+        assert_eq!(
+            infer_report_kind_from_log_excerpt("UnhandledRejection boom"),
+            ReportKind::Crash
+        );
+        assert_eq!(infer_report_kind_from_log_excerpt("{}"), ReportKind::Feedback);
+        let payload = ReportUploadPayload::new_with_kind(
+            "draft-crash",
+            "fp-c",
+            1,
+            "fatal panic",
+            "0.0.0",
+            None,
+            Some(ReportKind::Feedback),
+        )
+        .unwrap();
+        assert_eq!(payload.report_kind, Some(ReportKind::Feedback));
     }
 
     #[test]

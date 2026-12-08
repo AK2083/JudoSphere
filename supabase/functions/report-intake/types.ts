@@ -19,10 +19,13 @@ export const REPORT_WIRE_ERROR_CODES = [
   'invalid_occurrence',
   'invalid_log_excerpt',
   'invalid_app_version',
-  'invalid_user_notes'
+  'invalid_user_notes',
+  'invalid_report_kind'
 ] as const
 
 export type ReportWireErrorCode = (typeof REPORT_WIRE_ERROR_CODES)[number]
+
+export type ReportWireReportKind = 'crash' | 'error' | 'feedback'
 
 export type ReportWirePayload = {
   contract_version: number
@@ -32,9 +35,10 @@ export type ReportWirePayload = {
   log_excerpt: string
   app_version: string
   user_notes?: string
+  report_kind?: ReportWireReportKind
 }
 
-export type ReportWireRequiredField = keyof Omit<ReportWirePayload, 'user_notes'>
+export type ReportWireRequiredField = keyof Omit<ReportWirePayload, 'user_notes' | 'report_kind'>
 
 export type ReportWireValidationFailure = {
   ok: false
@@ -133,3 +137,98 @@ export type ReportIntakeHostCacheStatus = {
   status: ReportFingerprintStatus
   remote_ref: string | null
 }
+
+/** Edge/server env key for the GitHub bot/token (Feature #138 / Task #161). */
+export const GITHUB_GATE_TOKEN_ENV = 'GITHUB_TOKEN' as const
+
+/** Edge/server env key for `owner/repo` of the issues target. */
+export const GITHUB_GATE_REPOSITORY_ENV = 'GITHUB_REPOSITORY' as const
+
+/** Optional Edge/server env key to override the GitHub API base URL. */
+export const GITHUB_GATE_API_BASE_URL_ENV = 'GITHUB_API_BASE_URL' as const
+
+/** Default public GitHub REST API base. */
+export const GITHUB_GATE_DEFAULT_API_BASE_URL = 'https://api.github.com' as const
+
+/** GitHub REST API version header value. */
+export const GITHUB_GATE_API_VERSION = '2022-11-28' as const
+
+/** Stable error codes when resolving GitHub gate config from env. */
+export const GITHUB_GATE_CONFIG_ERROR_CODES = [
+  'github_token_missing',
+  'github_repository_missing',
+  'github_repository_invalid'
+] as const
+
+/** One of {@link GITHUB_GATE_CONFIG_ERROR_CODES}. */
+export type GitHubGateConfigErrorCode = (typeof GITHUB_GATE_CONFIG_ERROR_CODES)[number]
+
+/** Resolved server-only GitHub gate credentials and target repo. */
+export type GitHubGateConfig = {
+  token: string
+  owner: string
+  repo: string
+  apiBaseUrl: string
+}
+
+/** Successful GitHub gate config resolution. */
+export type GitHubGateConfigSuccess = {
+  ok: true
+  config: GitHubGateConfig
+}
+
+/** Failed GitHub gate config resolution (token never included). */
+export type GitHubGateConfigFailure = {
+  ok: false
+  error: GitHubGateConfigErrorCode
+}
+
+/** Discriminated result of resolving GitHub gate config. */
+export type GitHubGateConfigResult = GitHubGateConfigSuccess | GitHubGateConfigFailure
+
+/** Minimal env bag for resolving gate config (Deno.env or test doubles). */
+export type GitHubGateEnv = Readonly<{ [key: string]: string | undefined }>
+
+/** Privacy-minimized GitHub issue draft produced for unmapped fingerprints. */
+export type GitHubIssueDraft = {
+  title: string
+  body: string
+  /** Resolved Bug severity for the GitHub Severity field (not body markdown). */
+  severity: 'Low' | 'Medium' | 'High' | 'Critical'
+}
+
+/** Stable error codes for GitHub Issues create failures. */
+export const GITHUB_ISSUE_CREATE_ERROR_CODES = [
+  'github_create_failed',
+  'github_create_invalid_response'
+] as const
+
+/** One of {@link GITHUB_ISSUE_CREATE_ERROR_CODES}. */
+export type GitHubIssueCreateErrorCode = (typeof GITHUB_ISSUE_CREATE_ERROR_CODES)[number]
+
+/** Default window for issue-create burst limiting (Task #164). */
+export const GITHUB_ISSUE_CREATE_RATE_WINDOW_MS = 60_000
+
+/** Max new GitHub issues allowed inside the window. */
+export const GITHUB_ISSUE_CREATE_RATE_MAX = 5
+
+/** Error code when the issue-create burst budget is exhausted. */
+export const GITHUB_ISSUE_CREATE_RATE_LIMITED_ERROR = 'github_create_rate_limited' as const
+
+/** Allow decision from the issue-create burst gate. */
+export type GitHubIssueCreateRateGateAllow = {
+  allow: true
+  timestamps: number[]
+}
+
+/** Deny decision when the issue-create burst budget is exhausted. */
+export type GitHubIssueCreateRateGateDeny = {
+  allow: false
+  error: typeof GITHUB_ISSUE_CREATE_RATE_LIMITED_ERROR
+  retry_after_seconds: number
+  timestamps: number[]
+}
+
+/** Discriminated allow/deny result for GitHub issue-create burst limiting. */
+export type GitHubIssueCreateRateGateDecision =
+  GitHubIssueCreateRateGateAllow | GitHubIssueCreateRateGateDeny

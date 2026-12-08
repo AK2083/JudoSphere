@@ -176,6 +176,24 @@ describe('validateReportWireBody', () => {
     })
   })
 
+  it('accepts optional report_kind and rejects invalid values', () => {
+    const crash = validateReportWireBody(validBody({ report_kind: 'crash' }))
+    expect(crash.ok).toBe(true)
+    if (crash.ok) {
+      expect(crash.payload.report_kind).toBe('crash')
+    }
+    expect(validateReportWireBody(validBody({ report_kind: 'nope' }))).toMatchObject({
+      ok: false,
+      error: 'invalid_report_kind',
+      field: 'report_kind'
+    })
+    expect(validateReportWireBody(validBody({ report_kind: 1 }))).toMatchObject({
+      ok: false,
+      error: 'invalid_report_kind',
+      field: 'report_kind'
+    })
+  })
+
   it('exposes stable constants and error codes', () => {
     expect(REPORT_WIRE_CONTRACT_VERSION_MIN).toBe(1)
     expect(REPORT_WIRE_FINGERPRINT_HEX_LENGTH).toBe(64)

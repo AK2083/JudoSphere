@@ -1,0 +1,41 @@
+---
+description: Severity heuristic for report-intake GitHub Bug issues (crash/error/feedback)
+globs: "{src/shared/lib/reportIntakeValidate/**,supabase/functions/report-intake/**,src-tauri/src/slices/error_report/**,docs/report-upload-contract.md}"
+alwaysApply: false
+---
+
+# Report-intake severity
+
+When creating or changing intake → GitHub Bug drafts, severity is **impact**, not log volume.
+
+## Mapping (required)
+
+| `report_kind` | Severity | Meaning |
+| --- | --- | --- |
+| `crash` | **High** | Unhandled / fatal / abort / process crash |
+| `error` | **Medium** | Recovered exception / error-level log (default for non-empty excerpts) |
+| `feedback` | **Low** | Operator feedback without crash signal (empty / `{}` excerpt) |
+
+- Do **not** auto-set **Critical** (maintainer override only).
+- Do **not** raise severity from `occurrence` / `occurrence_count` alone (volume ≠ impact).
+- Do **not** map every exception to High.
+
+## Wire
+
+- Optional field `report_kind`: `crash` | `error` | `feedback`.
+- Host should set it when the capture path is known (e.g. unhandled handler → `crash`).
+- When omitted, Edge/host infer from sanitized `log_excerpt` via the shared heuristic (`gitHubIssueSeverity.ts` / `issueSeverity.ts` / Rust `infer_report_kind_from_log_excerpt`).
+
+## Where severity lives
+
+- **Do not** put a `## Severity` section in the Bug issue body (manual template or intake draft).
+- Set the Planning project field **Severity** (and optional native `issue_field_values` via `GITHUB_ISSUE_SEVERITY_FIELD_ID`) from the heuristic.
+- Soft-skip field failures so intake still succeeds.
+
+## Implementation anchors
+
+- Shared: `src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts`, `applyGitHubIssueSeverityField.ts`
+- Deno twins: `issueSeverity.ts`, `applySeverityField.ts`
+- Draft body: `buildGitHubIssueDraft` / `issueDraft.ts` (severity on draft object, not body)
+- Host: `src-tauri/src/slices/error_report/upload_contract.rs`
+- Task: #168

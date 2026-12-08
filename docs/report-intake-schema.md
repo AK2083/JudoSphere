@@ -54,18 +54,32 @@ They are linked by `fingerprint`, not by a foreign key: many receipts can share 
 
 **Not for:** storing the full upload body or “when was this last reported?” — excerpts/notes live on `report_intake_events`; latest activity is `max(received_at)` on those receipts (no denormalized `last_seen` on the catalog).
 
-| Column             | Type        | Description                                                                                                | Example                                                            |
-| ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `fingerprint`      | text        | Primary key; one catalog entry per distinct SHA-256 fingerprint.                                           | `a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988` |
-| `occurrence_count` | integer     | Folded how-often for this fingerprint (quantity, not recency); must be `>= 0`.                             | `2`                                                                |
-| `first_seen`       | timestamptz | Absolute UTC instant when this fingerprint first entered the cloud catalog.                                | `2026-12-01T09:00:00Z`                                             |
-| `status`           | text        | Maintainer state aligned with host SQLite: `new`, `known`, or `in_progress`.                               | `known`                                                            |
-| `remote_ref`       | text        | Optional non-PII pointer such as a GitHub issue number once the GitHub gate exists.                        | `135`                                                              |
-| `updated_at`       | timestamptz | Absolute UTC instant of the last catalog update (status, count fold, etc.; defaults to `now()` on insert). | `2026-12-05T14:22:00Z`                                             |
+| Column             | Type        | Description                                                                                                                    | Example                                                            |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `fingerprint`      | text        | Primary key; one catalog entry per distinct SHA-256 fingerprint.                                                               | `a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988` |
+| `occurrence_count` | integer     | Folded how-often for this fingerprint (quantity, not recency); must be `>= 0`.                                                 | `2`                                                                |
+| `first_seen`       | timestamptz | Absolute UTC instant when this fingerprint first entered the cloud catalog.                                                    | `2026-12-01T09:00:00Z`                                             |
+| `status`           | text        | Maintainer state aligned with host SQLite: `new`, `known`, or `in_progress`.                                                   | `known`                                                            |
+| `remote_ref`       | text        | Optional non-PII fingerprint→GitHub mapping: **issue number as a decimal string** (no `#`, no URL). Empty/null means unmapped. | `135`                                                              |
+| `updated_at`       | timestamptz | Absolute UTC instant of the last catalog update (status, count fold, etc.; defaults to `now()` on insert).                     | `2026-12-05T14:22:00Z`                                             |
 
 **Constraints:** primary key on `fingerprint`; `occurrence_count >= 0`; `status` in `new` / `known` / `in_progress`.
 
 **Indexes:** primary key on `fingerprint` is enough for current catalog lookups.
+
+## GitHub issue gate (server secrets)
+
+Fingerprint → GitHub Issue mapping (Feature **#138**) uses the existing `remote_ref` column — no extra mapping table. Unmapped fingerprints open exactly one GitHub issue (`createIssue.ts`); mapped fingerprints get a comment update only (`updateIssue.ts`) — never a second ticket. A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only; comment updates are not counted toward that budget.
+
+**Server-only Edge Function env (never ship in the desktop app or anon key path):**
+
+| Env                   | Purpose                                                            |
+| --------------------- | ------------------------------------------------------------------ |
+| `GITHUB_TOKEN`        | Bot / PAT / App installation token for the GitHub REST API         |
+| `GITHUB_REPOSITORY`   | Target `owner/repo` (example: `AK2083/JudoSphere`)                 |
+| `GITHUB_API_BASE_URL` | Optional override (tests / GHES); default `https://api.github.com` |
+
+Module path: `supabase/functions/report-intake/githubClient.ts` (+ shared Vitest twins under `src/shared/lib/reportIntakeValidate/`). The hall host already rejects values that look like `ghp_` / `github_pat_` in local upload overrides; the GitHub token must never appear in Tauri or Vue bundles.
 
 ## Privacy minimization
 

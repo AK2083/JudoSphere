@@ -151,3 +151,35 @@ export const REPORT_INTAKE_PERSIST_BOUNDARY_MARKERS = [
   'report_intake_events',
   'report_fingerprint_aggregates'
 ] as const
+
+/**
+ * Markers the Deno GitHub client twin must keep (server-only env + headers).
+ */
+export const REPORT_INTAKE_GITHUB_CLIENT_BOUNDARY_MARKERS = [
+  'GITHUB_TOKEN',
+  'GITHUB_REPOSITORY',
+  'readGitHubGateConfigFromEnv',
+  'buildGitHubApiHeaders'
+] as const
+
+/**
+ * Markers the Deno remote_ref twin must keep for fingerprint → issue mapping.
+ */
+export const REPORT_INTAKE_REMOTE_REF_BOUNDARY_MARKERS = [
+  'normalizeFingerprintRemoteRef',
+  'fingerprintRemoteRefFromIssueNumber',
+  'parseFingerprintRemoteRefIssueNumber',
+  'hasFingerprintRemoteRef'
+] as const
+
+/**
+ * Markers for GitHub create/update/gate wiring in persist (Tasks #162–#164).
+ */
+export const REPORT_INTAKE_GITHUB_CREATE_BOUNDARY_MARKERS = [
+  'createFingerprintGitHubIssue',
+  'updateFingerprintGitHubIssue',
+  'decideGitHubIssueMapping',
+  'syncGitHubIssueMapping',
+  'applyGitHubIssueCreateRateGate',
+  'readGitHubGateConfigFromEnv'
+] as const

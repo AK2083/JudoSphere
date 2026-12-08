@@ -3,6 +3,7 @@
  * Domain types live in ./types.ts. Validation performs no database writes.
  */
 
+import { parseOptionalReportKind } from './issueSeverity.ts'
 import type {
   JsonObject,
   JsonValue,
@@ -107,6 +108,8 @@ export function jsonError(status: number, error: string, field?: string): Respon
 }
 
 /**
+ * Rejects non-POST HTTP methods for the intake gateway.
+ *
  * @param method - HTTP method from the incoming request
  * @returns Failure when the method is not POST; otherwise null
  */
@@ -139,6 +142,18 @@ export function validateReportWireBody(body: JsonValue): ReportWireValidationRes
   if (!notes.ok) return notes
   if (notes.value !== undefined) {
     payload.user_notes = notes.value
+  }
+
+  const rawKind = body.report_kind
+  if (rawKind !== undefined && rawKind !== null && typeof rawKind !== 'string') {
+    return fail('invalid_report_kind', 'report_kind')
+  }
+  const kind = parseOptionalReportKind(typeof rawKind === 'string' ? rawKind : undefined)
+  if (kind === null) {
+    return fail('invalid_report_kind', 'report_kind')
+  }
+  if (kind !== undefined) {
+    payload.report_kind = kind
   }
 
   return { ok: true, payload }

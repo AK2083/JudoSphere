@@ -15,9 +15,7 @@ export const LOG_LEVELS = defaults.levels as unknown as readonly [
   'trace'
 ]
 
-/**
- *
- */
+/** One of {@link LOG_LEVELS} (`error` … `trace`). */
 export type LogLevel = (typeof LOG_LEVELS)[number]
 
 /** Environment variable that carries the active min level. */
