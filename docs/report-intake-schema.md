@@ -69,7 +69,7 @@ They are linked by `fingerprint`, not by a foreign key: many receipts can share 
 
 ## GitHub issue gate (server secrets)
 
-Fingerprint → GitHub Issue mapping (Feature **#138**) uses the existing `remote_ref` column — no extra mapping table. Unmapped fingerprints open exactly one GitHub issue (`createIssue.ts`); mapped fingerprints get a comment update only (`updateIssue.ts`) — never a second ticket. Creation burst gate is a later Task.
+Fingerprint → GitHub Issue mapping (Feature **#138**) uses the existing `remote_ref` column — no extra mapping table. Unmapped fingerprints open exactly one GitHub issue (`createIssue.ts`); mapped fingerprints get a comment update only (`updateIssue.ts`) — never a second ticket. A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only; comment updates are not counted toward that budget.
 
 **Server-only Edge Function env (never ship in the desktop app or anon key path):**
 

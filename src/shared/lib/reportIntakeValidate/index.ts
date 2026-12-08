@@ -25,12 +25,29 @@ export {
   type GitHubIssueCreateSuccess
 } from './createFingerprintGitHubIssue'
 export { evaluateFingerprintRateGate } from './evaluateFingerprintRateGate'
+export { evaluateGitHubIssueCreateRateGate } from './evaluateGitHubIssueCreateRateGate'
 export {
   fingerprintRemoteRefFromIssueNumber,
   hasFingerprintRemoteRef,
   normalizeFingerprintRemoteRef,
   parseFingerprintRemoteRefIssueNumber
 } from './fingerprintRemoteRef'
+export {
+  GITHUB_ISSUE_CREATE_RATE_LIMITED_ERROR,
+  GITHUB_ISSUE_CREATE_RATE_MAX,
+  GITHUB_ISSUE_CREATE_RATE_WINDOW_MS,
+  type GitHubIssueCreateRateGateAllow,
+  type GitHubIssueCreateRateGateDecision,
+  type GitHubIssueCreateRateGateDeny
+} from './gitHubIssueCreateRateGateTypes'
+export {
+  GITHUB_ISSUE_GATE_DECISION_FIXTURES,
+  GITHUB_ISSUE_GATE_FIXTURE_PAYLOAD,
+  gitHubIssueCreateRateGateEngages,
+  type GitHubIssueGateFixture,
+  type GitHubIssueGateFixtureId,
+  runGitHubIssueGateDecisionFixtures
+} from './gitHubIssueGateFixtures'
 export type { JsonObject, JsonPrimitive, JsonValue } from './jsonValue'
 export {
   buildFingerprintAggregateUpsert,
@@ -91,6 +108,7 @@ export {
   REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH,
   REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH,

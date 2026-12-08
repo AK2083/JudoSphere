@@ -61,6 +61,7 @@ Tauri commands / `@shared/api` use camelCase: `contractVersion`, `eventId`, `log
 - POSTs wire JSON to `{JUDOSPHERE_SUPABASE_URL}/functions/v1/report-intake` with **anon** key headers only (`Authorization: Bearer` + `apikey`).
 - Optional local overrides: `supabaseUrl` + `anonKey` (still rejected if they look like `service_role` / `ghp_` / `github_pat_`).
 - The host never holds a GitHub token. Issue create/update (Feature #138) runs only inside the Edge Function with server env `GITHUB_TOKEN` + `GITHUB_REPOSITORY`.
+- Issue **creation** is burst-gated server-side (separate from the upload fingerprint rate gate); comment updates on mapped issues are not counted toward that create budget.
 
 Local stub: `supabase/functions/report-intake`.
 

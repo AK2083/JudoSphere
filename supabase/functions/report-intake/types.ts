@@ -189,3 +189,26 @@ export const GITHUB_ISSUE_CREATE_ERROR_CODES = [
 ] as const
 
 export type GitHubIssueCreateErrorCode = (typeof GITHUB_ISSUE_CREATE_ERROR_CODES)[number]
+
+/** Default window for issue-create burst limiting (Task #164). */
+export const GITHUB_ISSUE_CREATE_RATE_WINDOW_MS = 60_000
+
+/** Max new GitHub issues allowed inside the window. */
+export const GITHUB_ISSUE_CREATE_RATE_MAX = 5
+
+export const GITHUB_ISSUE_CREATE_RATE_LIMITED_ERROR = 'github_create_rate_limited' as const
+
+export type GitHubIssueCreateRateGateAllow = {
+  allow: true
+  timestamps: number[]
+}
+
+export type GitHubIssueCreateRateGateDeny = {
+  allow: false
+  error: typeof GITHUB_ISSUE_CREATE_RATE_LIMITED_ERROR
+  retry_after_seconds: number
+  timestamps: number[]
+}
+
+export type GitHubIssueCreateRateGateDecision =
+  GitHubIssueCreateRateGateAllow | GitHubIssueCreateRateGateDeny

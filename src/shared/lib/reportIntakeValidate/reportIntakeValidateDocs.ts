@@ -45,6 +45,10 @@ export const REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH =
 export const REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH =
   'supabase/functions/report-intake/issueUpdateComment.ts'
 
+/** Repo-relative path to the Deno issue-create burst gate (Task #164). */
+export const REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH =
+  'supabase/functions/report-intake/issueCreateRateGate.ts'
+
 /** Repo-relative path to the Edge Function entrypoint. */
 export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-intake/index.ts'
 
@@ -65,6 +69,9 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/attachGitHubIssueMapping.ts',
   'src/shared/lib/reportIntakeValidate/buildGitHubIssueUpdateComment.ts',
   'src/shared/lib/reportIntakeValidate/updateFingerprintGitHubIssue.ts',
+  'src/shared/lib/reportIntakeValidate/gitHubIssueCreateRateGateTypes.ts',
+  'src/shared/lib/reportIntakeValidate/evaluateGitHubIssueCreateRateGate.ts',
+  'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
 ] as const

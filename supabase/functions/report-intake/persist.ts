@@ -14,6 +14,7 @@ import {
 import { createFingerprintGitHubIssue } from './createIssue.ts'
 import { buildFingerprintAggregateUpsert, buildReportIntakeEventInsert } from './fold.ts'
 import { readGitHubGateConfigFromEnv } from './githubClient.ts'
+import { applyGitHubIssueCreateRateGate } from './issueCreateRateGate.ts'
 import { updateFingerprintGitHubIssue } from './updateIssue.ts'
 import type {
   ReportFingerprintAggregateExisting,
@@ -102,6 +103,7 @@ async function syncGitHubIssueMapping(
   }
 
   if (decision.action === 'update') {
+    // Mapped updates are outside the issue-create burst gate (Task #164).
     const updated = await updateFingerprintGitHubIssue(
       config.config,
       decision.issueNumber,
@@ -119,6 +121,20 @@ async function syncGitHubIssueMapping(
       )
     }
     return { status, remote_ref: decision.remote_ref }
+  }
+
+  const createGate = applyGitHubIssueCreateRateGate()
+  if (!createGate.allow) {
+    console.error(
+      JSON.stringify({
+        scope: 'report-intake',
+        level: 'error',
+        error: createGate.error,
+        retry_after_seconds: createGate.retry_after_seconds,
+        at: new Date().toISOString()
+      })
+    )
+    return { status, remote_ref }
   }
 
   const created = await createFingerprintGitHubIssue(config.config, decision.draft)

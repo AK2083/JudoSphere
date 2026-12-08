@@ -147,6 +147,7 @@ describe('reportIntakeApiFixtures — Deno function boundary', () => {
       expect(persist, marker).toContain(marker)
     }
     expect(persist).toContain('updateFingerprintGitHubIssue')
+    expect(persist).toContain('applyGitHubIssueCreateRateGate')
     expect(persist).not.toContain("action: 'skip_mapped'")
   })
 })

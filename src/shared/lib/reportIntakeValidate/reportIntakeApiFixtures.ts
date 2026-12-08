@@ -173,12 +173,13 @@ export const REPORT_INTAKE_REMOTE_REF_BOUNDARY_MARKERS = [
 ] as const
 
 /**
- * Markers for GitHub create/update wiring in persist (Tasks #162–#163).
+ * Markers for GitHub create/update/gate wiring in persist (Tasks #162–#164).
  */
 export const REPORT_INTAKE_GITHUB_CREATE_BOUNDARY_MARKERS = [
   'createFingerprintGitHubIssue',
   'updateFingerprintGitHubIssue',
   'decideGitHubIssueMapping',
   'syncGitHubIssueMapping',
+  'applyGitHubIssueCreateRateGate',
   'readGitHubGateConfigFromEnv'
 ] as const
