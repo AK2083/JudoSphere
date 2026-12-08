@@ -28,7 +28,7 @@ Cursor `beforeSubmitPrompt` can only continue/deny (no context injection) — it
 | Path                  | Role                                                             |
 | --------------------- | ---------------------------------------------------------------- |
 | `engine.py`           | Shared logic (Cursor hooks + Husky `mark-done`)                  |
-| `personas.json`       | **SSOT** for competition-day Persona options (names + copy)      |
+| `personas.json`       | **SSOT** for Persona options (competition-day + Maintainer)      |
 | `sync_personas.py`    | Render derived docs + sync Persona options to Planning/Roadmap   |
 | `config.json`         | Repo policy (assignee/project defaults; no Feature/Task numbers) |
 | `config.example.json` | Template + English `_comments` per field                         |
@@ -94,39 +94,53 @@ python3 .workflow/feature-task/sync_personas.py check    # verify docs (+ GitHub
 | Field                    | Type             | Purpose                                                          |
 | ------------------------ | ---------------- | ---------------------------------------------------------------- |
 | Status                   | single-select    | Todo / In progress / Done                                        |
-| Priority                 | single-select    | P0–P2                                                            |
-| Size                     | single-select    | XS–XL                                                            |
+| Priority                 | single-select    | P0–P2 — **leave empty** when priming after Task creation         |
+| Size                     | single-select    | XS–XL — agent sets on Feature prime                              |
+| Estimate                 | number           | Hours — lean Cursor pacing (~½ prior AI guess)                   |
+| Severity                 | single-select    | Low / Medium / High / Critical — agent sets on Feature           |
 | **Persona**              | **multi-select** | Competition-day role(s) for Cursor UX / host-vs-client decisions |
-| Iteration                | iteration        | Sprint / cycle                                                   |
-| Estimate                 | number           | Optional estimate                                                |
-| Start date / Target date | date             | Optional dates                                                   |
+| Iteration                | iteration        | Sprint / cycle — engine sets **current** iteration on prime      |
+| Start date / Target date | date             | Engine: Start = today; Target from estimate (work ends 22:00)    |
 
 ### Fields table — JudoSphere Roadmap 2027
 
-| Field                    | Type             | Purpose                                   |
-| ------------------------ | ---------------- | ----------------------------------------- |
-| Status                   | single-select    | Todo / In progress / Done                 |
-| Team                     | single-select    | Optional team                             |
-| Quarter                  | iteration        | Quarterly planning                        |
-| **Persona**              | **multi-select** | Same fixed options as Planning (mirrored) |
-| Start date / Target date | date             | Optional dates                            |
+| Field                    | Type             | Purpose                                            |
+| ------------------------ | ---------------- | -------------------------------------------------- |
+| Status                   | single-select    | Todo / In progress / Done                          |
+| Team                     | single-select    | Default **Strawhead Pirates** on Feature/Bug prime |
+| Quarter                  | iteration        | Engine sets **current** quarter on prime           |
+| **Persona**              | **multi-select** | Same fixed options as Planning (mirrored)          |
+| Start date / Target date | date             | Same Start / Target as Planning when primed        |
+
+### Priming after Task creation
+
+When Tasks for a Feature are created, run:
+
+```bash
+python3 .workflow/feature-task/engine.py prime-feature-fields <featureNumber> \
+  --size S --estimate 3 --severity Medium \
+  [--persona "Maintainer"]   # or competition-day role(s); multi-select OK
+```
+
+Config block: `primeFeatureFields` (`teamName`, `workdayStartHour` / `workdayEndHour`, `includeWeekends`, `timezone`). **Roadmap** still only keeps **Feature** and **Bug**.
 
 ### Persona options (fixed names)
 
 <!-- personas:generated:start -->
 
-| Option              | Role (summary)                        |
-| ------------------- | ------------------------------------- |
-| Tournament director | Runs competition day on the host      |
-| Registration desk   | Athlete check-in and entries          |
-| Weigh-in staff      | Official weigh-in                     |
-| Scoring judge       | Scores matches (LAN / browser client) |
-| List keeper         | Bout lists and score sheets           |
-| Coach               | Coaches athletes at the event         |
-| Setup crew          | Mats, tables, venue setup/teardown    |
-| Catering            | Food and drinks for the event         |
-| Competitor          | Athlete competing                     |
-| Spectator           | Audience (not an operational role)    |
+| Option              | Role (summary)                            |
+| ------------------- | ----------------------------------------- |
+| Maintainer          | Product/ops owner outside competition day |
+| Tournament director | Runs competition day on the host          |
+| Registration desk   | Athlete check-in and entries              |
+| Weigh-in staff      | Official weigh-in                         |
+| Scoring judge       | Scores matches (LAN / browser client)     |
+| List keeper         | Bout lists and score sheets               |
+| Coach               | Coaches athletes at the event             |
+| Setup crew          | Mats, tables, venue setup/teardown        |
+| Catering            | Food and drinks for the event             |
+| Competitor          | Athlete competing                         |
+| Spectator           | Audience (not an operational role)        |
 
 _Generated from `personas.json`. Run `python3 .workflow/feature-task/sync_personas.py render` after edits._
 <!-- personas:generated:end -->

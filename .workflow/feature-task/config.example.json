@@ -6,7 +6,7 @@
     "taskTitlePrefix": "Fallback Task detection when issue type is missing: titles starting with this prefix count as Tasks.",
     "defaultAssignee": "GitHub login assigned on every new Task. null = use `gh api user` (authenticated login).",
     "projectTitle": "GitHub Projects V2 title to add each new Task to / update Status on (this repo: JudoSphere Planning). null = skip project membership and project Status updates.",
-    "projectPersonaFieldName": "Projects V2 multi-select field name for competition-day Persona(s) on Planning (and Roadmap). Default: Persona. Option labels are fixed English names for Cursor; do not rename. Hooks/skills read this config key so the field stays repo-configurable.",
+    "projectPersonaFieldName": "Projects V2 multi-select field name for Persona(s) on Planning (and Roadmap), including Maintainer and competition-day roles. Default: Persona. Option labels are fixed English names for Cursor; do not rename. Hooks/skills read this config key so the field stays repo-configurable.",
     "roadmapProjectTitles": "Project titles that only Feature and Bug may remain on (this repo: JudoSphere Roadmap 2027). Task, Spike, Workflow, Refactor, and other non-allowed types are stripped via `engine.py ensure-task-projects <n>` (also on Status updates). Legacy alias: taskProjectDenyTitles.",
     "roadmapAllowedIssueTypes": "Issue types allowed on Roadmap boards. Default: Feature + Bug (matches those issue templates). All other template/types stay off Roadmap.",
     "projectStatusFieldName": "Projects V2 single-select field name used for Todo / In progress / Done (usually Status).",
@@ -18,7 +18,8 @@
     "closeTaskOnDone": "If true, close the Task issue after a successful commit (always used when doneStatusId is unset).",
     "requireCommitApproval": "If true, agents cannot commit alone: Cursor beforeShell asks for approval before git commit.",
     "stateFile": "Runtime path for the active Feature/Task (local, feature-specific, should be gitignored).",
-    "logFile": "Optional workflow log path (local; should be gitignored)."
+    "logFile": "Optional workflow log path (local; should be gitignored).",
+    "primeFeatureFields": "After Task creation, prime the parent Feature on Planning (+ Roadmap for Feature/Bug). Agent passes Size / Estimate (hours, lean Cursor pacing ≈ half a cautious AI guess) / Severity / Persona(s); engine sets Iteration/Quarter (current), Start date (today), Target date (from estimate, work ends at workdayEndHour; weekends optional), Team on Roadmap. Priority stays empty."
   },
   "ownerRepo": null,
   "issueTypeFeature": "Feature",
@@ -38,5 +39,14 @@
   "closeTaskOnDone": true,
   "requireCommitApproval": true,
   "stateFile": ".workflow/feature-task/state.json",
-  "logFile": ".workflow/feature-task/workflow.log"
+  "logFile": ".workflow/feature-task/workflow.log",
+  "primeFeatureFields": {
+    "enabled": true,
+    "teamName": "Strawhead Pirates",
+    "workdayStartHour": 9,
+    "workdayEndHour": 22,
+    "includeWeekends": false,
+    "timezone": "Europe/Berlin",
+    "leavePriorityEmpty": true
+  }
 }

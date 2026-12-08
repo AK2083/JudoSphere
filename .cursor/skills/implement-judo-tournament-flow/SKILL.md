@@ -16,7 +16,7 @@ Use this skill when building competition-day workflows.
 
 1. Read **Persona** from the workflow inject (Planning multi-select; fixed English names).
 2. Consult rule `persona-decisions` before UX, copy, permissions, or host-vs-client splits.
-3. If Persona is `(unset)` on an infra/workflow Feature, stay cross-cutting — do not invent a fake competition role.
+3. If Persona is **Maintainer**, keep work operator-side (no fake hall UI). If Persona is `(unset)` with no audience, stay cross-cutting — do not invent a fake competition role.
 4. Surface the active Persona in acceptance criteria and implementation notes when drafting or completing work.
 
 ## Role boundaries

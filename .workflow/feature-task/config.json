@@ -17,5 +17,14 @@
   "closeTaskOnDone": true,
   "requireCommitApproval": true,
   "stateFile": ".workflow/feature-task/state.json",
-  "logFile": ".workflow/feature-task/workflow.log"
+  "logFile": ".workflow/feature-task/workflow.log",
+  "primeFeatureFields": {
+    "enabled": true,
+    "teamName": "Strawhead Pirates",
+    "workdayStartHour": 9,
+    "workdayEndHour": 22,
+    "includeWeekends": false,
+    "timezone": "Europe/Berlin",
+    "leavePriorityEmpty": true
+  }
 }
