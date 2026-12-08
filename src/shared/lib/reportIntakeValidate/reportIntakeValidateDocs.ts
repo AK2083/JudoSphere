@@ -18,6 +18,13 @@ export const REPORT_INTAKE_PERSIST_DENO_PATH = 'supabase/functions/report-intake
 /** Repo-relative path to the Deno rate-gate twin. */
 export const REPORT_INTAKE_RATE_GATE_DENO_PATH = 'supabase/functions/report-intake/rateGate.ts'
 
+/** Repo-relative path to the Deno GitHub client twin (Task #161 — no create/update yet). */
+export const REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH =
+  'supabase/functions/report-intake/githubClient.ts'
+
+/** Repo-relative path to the Deno remote_ref twin. */
+export const REPORT_INTAKE_REMOTE_REF_DENO_PATH = 'supabase/functions/report-intake/remoteRef.ts'
+
 /** Repo-relative path to the Edge Function entrypoint. */
 export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-intake/index.ts'
 
@@ -27,9 +34,12 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
+  'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
   'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
   'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
   'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
+  'src/shared/lib/reportIntakeValidate/fingerprintRemoteRef.ts',
+  'src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
 ] as const

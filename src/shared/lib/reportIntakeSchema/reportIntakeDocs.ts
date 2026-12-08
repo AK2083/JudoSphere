@@ -21,7 +21,10 @@ export const REPORT_INTAKE_SCHEMA_DOC_REQUIRED_PHRASES = [
   'service role',
   'Edge Function',
   'deferred',
-  'Privacy minimization'
+  'Privacy minimization',
+  'GITHUB_TOKEN',
+  'GITHUB_REPOSITORY',
+  'remote_ref'
 ] as const
 
 /**

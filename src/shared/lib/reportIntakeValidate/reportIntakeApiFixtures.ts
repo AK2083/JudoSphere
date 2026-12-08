@@ -151,3 +151,24 @@ export const REPORT_INTAKE_PERSIST_BOUNDARY_MARKERS = [
   'report_intake_events',
   'report_fingerprint_aggregates'
 ] as const
+
+/**
+ * Markers the Deno GitHub client twin must keep (Task #161 prep — no issue create/update yet).
+ */
+export const REPORT_INTAKE_GITHUB_CLIENT_BOUNDARY_MARKERS = [
+  'GITHUB_TOKEN',
+  'GITHUB_REPOSITORY',
+  'readGitHubGateConfigFromEnv',
+  'buildGitHubApiHeaders',
+  'Does **not** create or update issues yet'
+] as const
+
+/**
+ * Markers the Deno remote_ref twin must keep for fingerprint → issue mapping.
+ */
+export const REPORT_INTAKE_REMOTE_REF_BOUNDARY_MARKERS = [
+  'normalizeFingerprintRemoteRef',
+  'fingerprintRemoteRefFromIssueNumber',
+  'parseFingerprintRemoteRefIssueNumber',
+  'hasFingerprintRemoteRef'
+] as const

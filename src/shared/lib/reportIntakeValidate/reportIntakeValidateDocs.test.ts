@@ -7,8 +7,10 @@ import { REPORT_INTAKE_PERSIST_ERROR_CODES } from './reportIntakePersistTypes'
 import { REPORT_INTAKE_RATE_LIMITED_ERROR } from './reportIntakeRateGateTypes'
 import {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
+  REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_RATE_GATE_DENO_PATH,
+  REPORT_INTAKE_REMOTE_REF_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH,
   REPORT_INTAKE_VALIDATE_SHARED_PATHS,
@@ -57,15 +59,22 @@ describe('reportIntakeValidateDocs', () => {
     expect(REPORT_INTAKE_VALIDATE_DENO_PATH).toBe('supabase/functions/report-intake/validate.ts')
     expect(REPORT_INTAKE_PERSIST_DENO_PATH).toBe('supabase/functions/report-intake/persist.ts')
     expect(REPORT_INTAKE_RATE_GATE_DENO_PATH).toBe('supabase/functions/report-intake/rateGate.ts')
+    expect(REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH).toBe(
+      'supabase/functions/report-intake/githubClient.ts'
+    )
+    expect(REPORT_INTAKE_REMOTE_REF_DENO_PATH).toBe('supabase/functions/report-intake/remoteRef.ts')
     expect(REPORT_INTAKE_FUNCTION_ENTRY_PATH).toBe('supabase/functions/report-intake/index.ts')
     expect(REPORT_INTAKE_VALIDATE_SHARED_PATHS).toEqual([
       'src/shared/lib/reportIntakeValidate/jsonValue.ts',
       'src/shared/lib/reportIntakeValidate/reportWireTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
+      'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
       'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
       'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
       'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
+      'src/shared/lib/reportIntakeValidate/fingerprintRemoteRef.ts',
+      'src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
       'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
     ])

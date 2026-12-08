@@ -1,6 +1,12 @@
 export type { ReportIntakeHostCacheStatus } from './buildHostCacheStatus'
 export { buildHostCacheStatus } from './buildHostCacheStatus'
 export { evaluateFingerprintRateGate } from './evaluateFingerprintRateGate'
+export {
+  fingerprintRemoteRefFromIssueNumber,
+  hasFingerprintRemoteRef,
+  normalizeFingerprintRemoteRef,
+  parseFingerprintRemoteRefIssueNumber
+} from './fingerprintRemoteRef'
 export type { JsonObject, JsonPrimitive, JsonValue } from './jsonValue'
 export {
   buildFingerprintAggregateUpsert,
@@ -12,12 +18,28 @@ export {
   REPORT_INTAKE_EXISTING_AGGREGATE,
   REPORT_INTAKE_FIXTURE_EVENT_ID,
   REPORT_INTAKE_FIXTURE_FINGERPRINT,
+  REPORT_INTAKE_GITHUB_CLIENT_BOUNDARY_MARKERS,
   REPORT_INTAKE_PERSIST_BOUNDARY_MARKERS,
   REPORT_INTAKE_RATE_GATE_BOUNDARY_MARKERS,
   REPORT_INTAKE_REJECT_FIXTURES,
+  REPORT_INTAKE_REMOTE_REF_BOUNDARY_MARKERS,
   REPORT_INTAKE_VALID_WIRE_BODY,
   type ReportIntakeRejectFixture
 } from './reportIntakeApiFixtures'
+export {
+  GITHUB_GATE_API_BASE_URL_ENV,
+  GITHUB_GATE_API_VERSION,
+  GITHUB_GATE_CONFIG_ERROR_CODES,
+  GITHUB_GATE_DEFAULT_API_BASE_URL,
+  GITHUB_GATE_REPOSITORY_ENV,
+  GITHUB_GATE_TOKEN_ENV,
+  type GitHubGateConfig,
+  type GitHubGateConfigErrorCode,
+  type GitHubGateConfigFailure,
+  type GitHubGateConfigResult,
+  type GitHubGateConfigSuccess,
+  type GitHubGateEnv
+} from './reportIntakeGitHubTypes'
 export {
   REPORT_FINGERPRINT_STATUSES,
   REPORT_INTAKE_PERSIST_ERROR_CODES,
@@ -41,8 +63,10 @@ export {
 } from './reportIntakeRateGateTypes'
 export {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
+  REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_RATE_GATE_DENO_PATH,
+  REPORT_INTAKE_REMOTE_REF_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_PATH,
   REPORT_INTAKE_VALIDATE_DENO_TYPES_PATH,
   REPORT_INTAKE_VALIDATE_SHARED_PATHS,
@@ -65,4 +89,11 @@ export {
   type ReportWireValidationResult,
   type ReportWireValidationSuccess
 } from './reportWireTypes'
+export {
+  buildGitHubApiHeaders,
+  githubIssuesCollectionUrl,
+  githubIssueUrl,
+  parseGitHubRepository,
+  resolveGitHubGateConfig
+} from './resolveGitHubGateConfig'
 export { validateReportWireBody, validateReportWireMethod } from './validateReportWire'
