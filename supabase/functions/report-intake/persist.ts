@@ -14,6 +14,7 @@ import {
 import { createFingerprintGitHubIssue } from './createIssue.ts'
 import { buildFingerprintAggregateUpsert, buildReportIntakeEventInsert } from './fold.ts'
 import { readGitHubGateConfigFromEnv } from './githubClient.ts'
+import { updateFingerprintGitHubIssue } from './updateIssue.ts'
 import type {
   ReportFingerprintAggregateExisting,
   ReportFingerprintStatus,
@@ -82,23 +83,42 @@ function hostCacheSuccess(
 }
 
 /**
- * Opens a GitHub issue when `remote_ref` is empty; persists mapping on success.
- * Soft-skips when config/create fails so hall intake still succeeds.
+ * Create issue when unmapped; comment-update when mapped. Soft-skips GitHub failures.
  */
-async function attachGitHubIssueIfUnknown(
+async function syncGitHubIssueMapping(
   supabase: ServiceRoleClient,
   payload: ReportWirePayload,
+  occurrence_count: number,
   status: ReportFingerprintStatus,
   remote_ref: string | null
 ): Promise<{ status: ReportFingerprintStatus; remote_ref: string | null }> {
-  const decision = decideGitHubIssueMapping(remote_ref, payload)
-  if (decision.action === 'skip_mapped') {
-    return { status, remote_ref: decision.remote_ref }
-  }
-
+  const decision = decideGitHubIssueMapping(remote_ref, payload, occurrence_count)
   const config = readGitHubGateConfigFromEnv()
   if (!config.ok) {
+    if (decision.action === 'update') {
+      return { status, remote_ref: decision.remote_ref }
+    }
     return { status, remote_ref }
+  }
+
+  if (decision.action === 'update') {
+    const updated = await updateFingerprintGitHubIssue(
+      config.config,
+      decision.issueNumber,
+      decision.commentBody
+    )
+    if (!updated.ok) {
+      console.error(
+        JSON.stringify({
+          scope: 'report-intake',
+          level: 'error',
+          error: updated.error,
+          status: updated.status ?? null,
+          at: new Date().toISOString()
+        })
+      )
+    }
+    return { status, remote_ref: decision.remote_ref }
   }
 
   const created = await createFingerprintGitHubIssue(config.config, decision.draft)
@@ -152,7 +172,13 @@ async function hostCacheWithOptionalGitHub(
   status: ReportFingerprintStatus,
   remote_ref: string | null
 ): Promise<ReportIntakePersistSuccess> {
-  const mapped = await attachGitHubIssueIfUnknown(supabase, payload, status, remote_ref)
+  const mapped = await syncGitHubIssueMapping(
+    supabase,
+    payload,
+    occurrence_count,
+    status,
+    remote_ref
+  )
   return hostCacheSuccess(
     outcome,
     payload,
@@ -165,7 +191,7 @@ async function hostCacheWithOptionalGitHub(
 /**
  * Inserts a receipt and folds the fingerprint catalog with the service role.
  * Idempotent on `event_id`: retries do not insert a second receipt or re-fold counts.
- * Unknown fingerprints may gain a GitHub `remote_ref` (server token only).
+ * Unmapped fingerprints may gain a GitHub `remote_ref`; mapped ones get a comment update.
  *
  * @param payload - Validated upload-contract payload
  * @returns Persist result with host-cache status fields (no secrets)

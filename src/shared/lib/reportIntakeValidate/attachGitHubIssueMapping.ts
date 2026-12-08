@@ -1,13 +1,15 @@
 /**
- * Decides whether an unmapped fingerprint should open a GitHub issue (Task #162).
- * Pure decision + draft helpers; network create stays in `createFingerprintGitHubIssue`.
+ * Decides create vs update for the fingerprint → GitHub issue gate (Feature #138 / Task #162–#163).
+ * Network I/O stays in create/update helpers.
  */
 
 import { buildGitHubIssueDraft, type GitHubIssueDraft } from './buildGitHubIssueDraft'
+import { buildGitHubIssueUpdateComment } from './buildGitHubIssueUpdateComment'
 import {
   fingerprintRemoteRefFromIssueNumber,
   hasFingerprintRemoteRef,
-  normalizeFingerprintRemoteRef
+  normalizeFingerprintRemoteRef,
+  parseFingerprintRemoteRefIssueNumber
 } from './fingerprintRemoteRef'
 import type { ReportFingerprintStatus } from './reportIntakePersistTypes'
 import type { ReportWirePayload } from './reportWireTypes'
@@ -16,23 +18,30 @@ import type { ReportWirePayload } from './reportWireTypes'
  *
  */
 export type GitHubIssueMappingDecision =
-  { action: 'skip_mapped'; remote_ref: string } | { action: 'create'; draft: GitHubIssueDraft }
+  | { action: 'create'; draft: GitHubIssueDraft }
+  | { action: 'update'; issueNumber: number; commentBody: string; remote_ref: string }
 
 /**
- * Returns create vs skip for the GitHub issue gate.
+ * Returns create vs update for the GitHub issue gate.
  *
  * @param remoteRef - Current catalog `remote_ref`
- * @param payload - Validated wire payload used only when creating
- * @returns Skip when already mapped; otherwise a privacy-minimized draft
+ * @param payload - Validated wire payload
+ * @param occurrenceCount - Folded catalog occurrence count after this intake
+ * @returns Create draft when unmapped; update comment when mapped
  */
 export function decideGitHubIssueMapping(
   remoteRef: string | null | undefined,
-  payload: ReportWirePayload
+  payload: ReportWirePayload,
+  occurrenceCount: number
 ): GitHubIssueMappingDecision {
   if (hasFingerprintRemoteRef(remoteRef)) {
+    const normalized = normalizeFingerprintRemoteRef(remoteRef) as string
+    const issueNumber = parseFingerprintRemoteRefIssueNumber(normalized) as number
     return {
-      action: 'skip_mapped',
-      remote_ref: normalizeFingerprintRemoteRef(remoteRef) as string
+      action: 'update',
+      issueNumber,
+      remote_ref: normalized,
+      commentBody: buildGitHubIssueUpdateComment(payload, occurrenceCount)
     }
   }
   return { action: 'create', draft: buildGitHubIssueDraft(payload) }

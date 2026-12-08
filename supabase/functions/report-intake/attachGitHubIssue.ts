@@ -1,29 +1,36 @@
 /**
- * Unknown-fingerprint GitHub mapping decisions (mirrors attachGitHubIssueMapping.ts).
+ * Create vs update decisions for fingerprint → GitHub mapping (Tasks #162–#163).
+ * Mirrors `attachGitHubIssueMapping.ts`.
  */
 
 import { buildGitHubIssueDraft } from './issueDraft.ts'
-import type { GitHubIssueDraft } from './types.ts'
+import { buildGitHubIssueUpdateComment } from './issueUpdateComment.ts'
 import {
   fingerprintRemoteRefFromIssueNumber,
   hasFingerprintRemoteRef,
-  normalizeFingerprintRemoteRef
+  normalizeFingerprintRemoteRef,
+  parseFingerprintRemoteRefIssueNumber
 } from './remoteRef.ts'
-import type { ReportFingerprintStatus, ReportWirePayload } from './types.ts'
+import type { GitHubIssueDraft, ReportFingerprintStatus, ReportWirePayload } from './types.ts'
 
 export type GitHubIssueMappingDecision =
-  | { action: 'skip_mapped'; remote_ref: string }
   | { action: 'create'; draft: GitHubIssueDraft }
+  | { action: 'update'; issueNumber: number; commentBody: string; remote_ref: string }
 
-/** Returns create vs skip for the GitHub issue gate. */
+/** Returns create vs update for the GitHub issue gate. */
 export function decideGitHubIssueMapping(
   remoteRef: string | null | undefined,
-  payload: ReportWirePayload
+  payload: ReportWirePayload,
+  occurrenceCount: number
 ): GitHubIssueMappingDecision {
   if (hasFingerprintRemoteRef(remoteRef)) {
+    const normalized = normalizeFingerprintRemoteRef(remoteRef) as string
+    const issueNumber = parseFingerprintRemoteRefIssueNumber(normalized) as number
     return {
-      action: 'skip_mapped',
-      remote_ref: normalizeFingerprintRemoteRef(remoteRef) as string
+      action: 'update',
+      issueNumber,
+      remote_ref: normalized,
+      commentBody: buildGitHubIssueUpdateComment(payload, occurrenceCount)
     }
   }
   return { action: 'create', draft: buildGitHubIssueDraft(payload) }

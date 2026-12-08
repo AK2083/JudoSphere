@@ -37,6 +37,14 @@ export const REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH =
 export const REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH =
   'supabase/functions/report-intake/attachGitHubIssue.ts'
 
+/** Repo-relative path to the Deno GitHub Issues update twin (Task #163). */
+export const REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH =
+  'supabase/functions/report-intake/updateIssue.ts'
+
+/** Repo-relative path to the Deno update-comment twin. */
+export const REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH =
+  'supabase/functions/report-intake/issueUpdateComment.ts'
+
 /** Repo-relative path to the Edge Function entrypoint. */
 export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-intake/index.ts'
 
@@ -55,6 +63,8 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/buildGitHubIssueDraft.ts',
   'src/shared/lib/reportIntakeValidate/createFingerprintGitHubIssue.ts',
   'src/shared/lib/reportIntakeValidate/attachGitHubIssueMapping.ts',
+  'src/shared/lib/reportIntakeValidate/buildGitHubIssueUpdateComment.ts',
+  'src/shared/lib/reportIntakeValidate/updateFingerprintGitHubIssue.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
 ] as const

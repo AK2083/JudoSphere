@@ -146,5 +146,7 @@ describe('reportIntakeApiFixtures — Deno function boundary', () => {
     for (const marker of REPORT_INTAKE_GITHUB_CREATE_BOUNDARY_MARKERS) {
       expect(persist, marker).toContain(marker)
     }
+    expect(persist).toContain('updateFingerprintGitHubIssue')
+    expect(persist).not.toContain("action: 'skip_mapped'")
   })
 })

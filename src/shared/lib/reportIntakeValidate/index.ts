@@ -9,6 +9,10 @@ export {
   GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN,
   type GitHubIssueDraft
 } from './buildGitHubIssueDraft'
+export {
+  buildGitHubIssueUpdateComment,
+  GITHUB_ISSUE_UPDATE_NOTES_MAX_CHARS
+} from './buildGitHubIssueUpdateComment'
 export type { ReportIntakeHostCacheStatus } from './buildHostCacheStatus'
 export { buildHostCacheStatus } from './buildHostCacheStatus'
 export {
@@ -88,6 +92,8 @@ export {
   REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_REMOTE_REF_DENO_PATH,
@@ -120,4 +126,12 @@ export {
   parseGitHubRepository,
   resolveGitHubGateConfig
 } from './resolveGitHubGateConfig'
+export {
+  GITHUB_ISSUE_UPDATE_ERROR_CODES,
+  type GitHubIssueUpdateErrorCode,
+  type GitHubIssueUpdateFailure,
+  type GitHubIssueUpdateResult,
+  type GitHubIssueUpdateSuccess,
+  updateFingerprintGitHubIssue
+} from './updateFingerprintGitHubIssue'
 export { validateReportWireBody, validateReportWireMethod } from './validateReportWire'

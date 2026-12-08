@@ -2,7 +2,7 @@
 /**
  * Server-side GitHub client for the issue gate (Feature #138 / Task #161–#162).
  * Reads `GITHUB_TOKEN` + `GITHUB_REPOSITORY` from the Edge runtime only.
- * Issue create lives in `./createIssue.ts`; known-fingerprint updates are a later Task.
+ * Issue create: `./createIssue.ts`. Mapped updates (comment): `./updateIssue.ts`.
  * Mirrors `src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts`.
  */
 

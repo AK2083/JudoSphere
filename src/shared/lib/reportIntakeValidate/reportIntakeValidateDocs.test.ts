@@ -11,6 +11,8 @@ import {
   REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_REMOTE_REF_DENO_PATH,
@@ -75,6 +77,12 @@ describe('reportIntakeValidateDocs', () => {
     expect(REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH).toBe(
       'supabase/functions/report-intake/attachGitHubIssue.ts'
     )
+    expect(REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH).toBe(
+      'supabase/functions/report-intake/updateIssue.ts'
+    )
+    expect(REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH).toBe(
+      'supabase/functions/report-intake/issueUpdateComment.ts'
+    )
     expect(REPORT_INTAKE_FUNCTION_ENTRY_PATH).toBe('supabase/functions/report-intake/index.ts')
     expect(REPORT_INTAKE_VALIDATE_SHARED_PATHS).toEqual([
       'src/shared/lib/reportIntakeValidate/jsonValue.ts',
@@ -90,6 +98,8 @@ describe('reportIntakeValidateDocs', () => {
       'src/shared/lib/reportIntakeValidate/buildGitHubIssueDraft.ts',
       'src/shared/lib/reportIntakeValidate/createFingerprintGitHubIssue.ts',
       'src/shared/lib/reportIntakeValidate/attachGitHubIssueMapping.ts',
+      'src/shared/lib/reportIntakeValidate/buildGitHubIssueUpdateComment.ts',
+      'src/shared/lib/reportIntakeValidate/updateFingerprintGitHubIssue.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
       'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
     ])
