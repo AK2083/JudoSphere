@@ -1,8 +1,6 @@
 import { type FeedbackDraftStatus, type FeedbackDraftWrite, upsertFeedbackDraft } from '@shared/api'
 
-/**
- *
- */
+/** Input for persisting a local feedback draft (SQLite only). */
 export type SaveFeedbackDraftInput = {
   id: string
   notes: string

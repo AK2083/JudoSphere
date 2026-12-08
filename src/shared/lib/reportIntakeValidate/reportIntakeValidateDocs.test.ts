@@ -12,6 +12,7 @@ import {
   REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
@@ -87,6 +88,9 @@ describe('reportIntakeValidateDocs', () => {
     expect(REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH).toBe(
       'supabase/functions/report-intake/issueCreateRateGate.ts'
     )
+    expect(REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH).toBe(
+      'supabase/functions/report-intake/issueSeverity.ts'
+    )
     expect(REPORT_INTAKE_FUNCTION_ENTRY_PATH).toBe('supabase/functions/report-intake/index.ts')
     expect(REPORT_INTAKE_VALIDATE_SHARED_PATHS).toEqual([
       'src/shared/lib/reportIntakeValidate/jsonValue.ts',
@@ -107,6 +111,8 @@ describe('reportIntakeValidateDocs', () => {
       'src/shared/lib/reportIntakeValidate/gitHubIssueCreateRateGateTypes.ts',
       'src/shared/lib/reportIntakeValidate/evaluateGitHubIssueCreateRateGate.ts',
       'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
+      'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
+      'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
       'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
     ])

@@ -18,18 +18,14 @@ export const GITHUB_GATE_DEFAULT_API_BASE_URL = 'https://api.github.com' as cons
 /** GitHub REST API version header value. */
 export const GITHUB_GATE_API_VERSION = '2022-11-28' as const
 
-export /**
- *
- */
-const GITHUB_GATE_CONFIG_ERROR_CODES = [
+/** Stable error codes when resolving GitHub gate config from env. */
+export const GITHUB_GATE_CONFIG_ERROR_CODES = [
   'github_token_missing',
   'github_repository_missing',
   'github_repository_invalid'
 ] as const
 
-/**
- *
- */
+/** One of {@link GITHUB_GATE_CONFIG_ERROR_CODES}. */
 export type GitHubGateConfigErrorCode = (typeof GITHUB_GATE_CONFIG_ERROR_CODES)[number]
 
 /** Resolved server-only GitHub gate credentials and target repo. */
@@ -40,25 +36,19 @@ export type GitHubGateConfig = {
   apiBaseUrl: string
 }
 
-/**
- *
- */
+/** Successful GitHub gate config resolution. */
 export type GitHubGateConfigSuccess = {
   ok: true
   config: GitHubGateConfig
 }
 
-/**
- *
- */
+/** Failed GitHub gate config resolution (token never included). */
 export type GitHubGateConfigFailure = {
   ok: false
   error: GitHubGateConfigErrorCode
 }
 
-/**
- *
- */
+/** Discriminated result of resolving GitHub gate config. */
 export type GitHubGateConfigResult = GitHubGateConfigSuccess | GitHubGateConfigFailure
 
 /**

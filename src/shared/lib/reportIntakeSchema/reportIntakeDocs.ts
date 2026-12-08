@@ -27,9 +27,7 @@ export const REPORT_INTAKE_SCHEMA_DOC_REQUIRED_PHRASES = [
   'remote_ref'
 ] as const
 
-/**
- *
- */
+/** One schema-doc contract violation found by {@link validateReportIntakeSchemaDoc}. */
 export type ReportIntakeDocsIssue = {
   code: string
   detail: string

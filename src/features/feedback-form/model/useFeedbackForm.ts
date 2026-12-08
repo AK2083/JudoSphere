@@ -33,9 +33,7 @@ export type AttachmentState = 'idle' | 'attaching' | 'attached' | 'error'
 /** Why the last attach attempt failed (when `attachmentState` is `error`). */
 export type AttachmentErrorReason = 'missing' | 'sanitize'
 
-/**
- *
- */
+/** Options for the local feedback form composable. */
 export type UseFeedbackFormOptions = {
   /** Linked error fingerprint; when empty, known-status shows the “none” copy. */
   fingerprint?: MaybeRefOrGetter<string | null | undefined>

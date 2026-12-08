@@ -1,4 +1,16 @@
 export {
+  applyPlanningSeverityField,
+  buildIssueFieldValuesForSeverity,
+  GITHUB_ISSUE_SEVERITY_FIELD_ID_ENV,
+  GITHUB_PLANNING_PROJECT_ID_DEFAULT,
+  GITHUB_PLANNING_PROJECT_ID_ENV,
+  GITHUB_SEVERITY_PROJECT_FIELD_ID_DEFAULT,
+  GITHUB_SEVERITY_PROJECT_FIELD_ID_ENV,
+  GITHUB_SEVERITY_PROJECT_OPTION_IDS,
+  type GitHubSeverityFieldConfig,
+  resolveGitHubSeverityFieldConfig
+} from './applyGitHubIssueSeverityField'
+export {
   catalogFieldsAfterGitHubIssueCreate,
   decideGitHubIssueMapping
 } from './attachGitHubIssueMapping'
@@ -50,6 +62,16 @@ export {
   type GitHubIssueGateFixtureId,
   runGitHubIssueGateDecisionFixtures
 } from './gitHubIssueGateFixtures'
+export {
+  GITHUB_ISSUE_SEVERITIES,
+  type GitHubIssueSeverity,
+  inferReportKindFromLogExcerpt,
+  parseOptionalReportKind,
+  REPORT_KINDS,
+  type ReportKind,
+  resolveGitHubIssueSeverity,
+  severityForReportKind
+} from './gitHubIssueSeverity'
 export type { JsonObject, JsonPrimitive, JsonValue } from './jsonValue'
 export {
   buildFingerprintAggregateUpsert,
@@ -112,6 +134,7 @@ export {
   REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
@@ -134,6 +157,7 @@ export {
   type ReportWireOptionalNotesResult,
   type ReportWireOptionalNotesSuccess,
   type ReportWirePayload,
+  type ReportWireReportKind,
   type ReportWireRequiredField,
   type ReportWireValidationFailure,
   type ReportWireValidationResult,

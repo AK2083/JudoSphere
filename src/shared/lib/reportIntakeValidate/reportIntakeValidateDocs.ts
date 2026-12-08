@@ -49,6 +49,10 @@ export const REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH =
 export const REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH =
   'supabase/functions/report-intake/issueCreateRateGate.ts'
 
+/** Repo-relative path to the Deno severity heuristic twin. */
+export const REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH =
+  'supabase/functions/report-intake/issueSeverity.ts'
+
 /** Repo-relative path to the Edge Function entrypoint. */
 export const REPORT_INTAKE_FUNCTION_ENTRY_PATH = 'supabase/functions/report-intake/index.ts'
 
@@ -72,6 +76,8 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/gitHubIssueCreateRateGateTypes.ts',
   'src/shared/lib/reportIntakeValidate/evaluateGitHubIssueCreateRateGate.ts',
   'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
+  'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
+  'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
 ] as const

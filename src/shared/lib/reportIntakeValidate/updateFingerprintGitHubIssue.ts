@@ -8,39 +8,29 @@ import type { JsonValue } from './jsonValue'
 import type { GitHubGateConfig } from './reportIntakeGitHubTypes'
 import { buildGitHubApiHeaders, githubIssueUrl } from './resolveGitHubGateConfig'
 
-export /**
- *
- */
-const GITHUB_ISSUE_UPDATE_ERROR_CODES = [
+/** Stable error codes for GitHub Issues comment-update failures. */
+export const GITHUB_ISSUE_UPDATE_ERROR_CODES = [
   'github_update_failed',
   'github_update_invalid_issue'
 ] as const
 
-/**
- *
- */
+/** One of {@link GITHUB_ISSUE_UPDATE_ERROR_CODES}. */
 export type GitHubIssueUpdateErrorCode = (typeof GITHUB_ISSUE_UPDATE_ERROR_CODES)[number]
 
-/**
- *
- */
+/** Successful mapped-issue comment update. */
 export type GitHubIssueUpdateSuccess = {
   ok: true
   issueNumber: number
 }
 
-/**
- *
- */
+/** Failed mapped-issue comment update (token never included). */
 export type GitHubIssueUpdateFailure = {
   ok: false
   error: GitHubIssueUpdateErrorCode
   status?: number
 }
 
-/**
- *
- */
+/** Discriminated result of updating a mapped fingerprint GitHub issue. */
 export type GitHubIssueUpdateResult = GitHubIssueUpdateSuccess | GitHubIssueUpdateFailure
 
 /**

@@ -16,6 +16,8 @@ export type ReportIntakeHostCacheStatus = {
 }
 
 /**
+ * Maps a persist success into the host known-fingerprint cache response shape.
+ *
  * @param success - Persist success including catalog status fields
  * @returns Host-cache-ready response body (no secrets)
  */

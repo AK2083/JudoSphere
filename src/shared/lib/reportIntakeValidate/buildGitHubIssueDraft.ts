@@ -5,6 +5,7 @@
  * `event_id` stays in the intake DB for idempotency and is not mirrored into the issue.
  */
 
+import { type GitHubIssueSeverity, resolveGitHubIssueSeverity } from './gitHubIssueSeverity'
 import type { ReportWirePayload } from './reportWireTypes'
 
 /** Max characters of optional notes included in Actual Behavior. */
@@ -16,12 +17,12 @@ export const GITHUB_ISSUE_EXCERPT_MAX_CHARS = 800 as const
 /** Short fingerprint prefix in the title (git-short-hash style). */
 export const GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN = 7 as const
 
-/**
- *
- */
+/** Privacy-minimized GitHub issue draft produced for unmapped fingerprints. */
 export type GitHubIssueDraft = {
   title: string
   body: string
+  /** Resolved Bug severity for the GitHub Severity field (not body markdown). */
+  severity: GitHubIssueSeverity
 }
 
 function truncate(value: string, maxChars: number): { text: string; truncated: boolean } {
@@ -35,7 +36,7 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
  * Builds a GitHub issue draft from a validated intake payload.
  *
  * @param payload - Validated upload-contract payload
- * @returns Title and markdown body shaped like the Bug issue template
+ * @returns Title, markdown body, and Planning Severity for the Bug issue
  */
 export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDraft {
   const prefix = payload.fingerprint.slice(0, GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN)
@@ -54,6 +55,8 @@ export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDr
   const excerptBlock = excerptCut.truncated
     ? `${excerptCut.text}…\n\n_(sanitized host excerpt truncated)_`
     : excerptCut.text
+
+  const { kind, severity } = resolveGitHubIssueSeverity(payload.report_kind, payload.log_excerpt)
 
   const body = [
     '## User Story',
@@ -78,10 +81,6 @@ export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDr
     `- Contract version: ${payload.contract_version}`,
     `- Fingerprint: \`${payload.fingerprint}\``,
     '',
-    '## Severity',
-    '',
-    'Medium',
-    '',
     '## Screenshots / Logs',
     '',
     '```',
@@ -90,9 +89,11 @@ export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDr
     '',
     '## Additional Information',
     '',
+    `- Report kind: \`${kind}\``,
     `- Occurrence (wire): ${payload.occurrence}`,
+    '- Severity is set on the GitHub Severity field (not duplicated in this body).',
     '- Source: JudoSphere report-intake GitHub gate (server-side; no GitHub token on the hall host)'
   ].join('\n')
 
-  return { title, body }
+  return { title, body, severity }
 }

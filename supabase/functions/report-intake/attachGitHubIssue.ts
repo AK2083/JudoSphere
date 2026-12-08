@@ -13,6 +13,7 @@ import {
 } from './remoteRef.ts'
 import type { GitHubIssueDraft, ReportFingerprintStatus, ReportWirePayload } from './types.ts'
 
+/** Create vs update decision for the fingerprint → GitHub issue gate. */
 export type GitHubIssueMappingDecision =
   | { action: 'create'; draft: GitHubIssueDraft }
   | { action: 'update'; issueNumber: number; commentBody: string; remote_ref: string }

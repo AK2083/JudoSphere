@@ -1,14 +1,21 @@
 /**
  * Privacy-minimized GitHub issue draft (mirrors buildGitHubIssueDraft.ts).
- * Markdown mirrors `.github/ISSUE_TEMPLATE/bug.yml`. `event_id` is not included.
+ * Markdown mirrors `.github/ISSUE_TEMPLATE/bug.yml` minus Severity (GitHub field).
  */
 
+import { resolveGitHubIssueSeverity } from './issueSeverity.ts'
 import type { GitHubIssueDraft, ReportWirePayload } from './types.ts'
 
+/** Max characters of optional notes included in Actual Behavior. */
 export const GITHUB_ISSUE_NOTES_MAX_CHARS = 500 as const
+
+/** Max characters of the already-sanitized log excerpt included under Screenshots / Logs. */
 export const GITHUB_ISSUE_EXCERPT_MAX_CHARS = 800 as const
+
+/** Short fingerprint prefix in the title (git-short-hash style). */
 export const GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN = 7 as const
 
+/** Privacy-minimized GitHub issue draft produced for unmapped fingerprints. */
 export type { GitHubIssueDraft }
 
 function truncate(value: string, maxChars: number): { text: string; truncated: boolean } {
@@ -37,6 +44,8 @@ export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDr
     ? `${excerptCut.text}…\n\n_(sanitized host excerpt truncated)_`
     : excerptCut.text
 
+  const { kind, severity } = resolveGitHubIssueSeverity(payload.report_kind, payload.log_excerpt)
+
   const body = [
     '## User Story',
     '',
@@ -60,10 +69,6 @@ export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDr
     `- Contract version: ${payload.contract_version}`,
     `- Fingerprint: \`${payload.fingerprint}\``,
     '',
-    '## Severity',
-    '',
-    'Medium',
-    '',
     '## Screenshots / Logs',
     '',
     '```',
@@ -72,9 +77,11 @@ export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDr
     '',
     '## Additional Information',
     '',
+    `- Report kind: \`${kind}\``,
     `- Occurrence (wire): ${payload.occurrence}`,
+    '- Severity is set on the GitHub Severity field (not duplicated in this body).',
     '- Source: JudoSphere report-intake GitHub gate (server-side; no GitHub token on the hall host)'
   ].join('\n')
 
-  return { title, body }
+  return { title, body, severity }
 }

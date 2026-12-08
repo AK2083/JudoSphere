@@ -116,6 +116,12 @@ export type FeedbackDraft = {
  * Wire JSON for Edge Functions uses snake_case — see docs/report-upload-contract.md.
  * Never includes Supabase service-role or GitHub tokens.
  */
+/** Optional intake classification for GitHub Bug severity. */
+export type ReportUploadReportKind = 'crash' | 'error' | 'feedback'
+
+/**
+ *
+ */
 export type ReportUploadPayload = {
   contractVersion: number
   /** Idempotent send key (stable feedback draft id). */
@@ -126,6 +132,8 @@ export type ReportUploadPayload = {
   logExcerpt: string
   appVersion: string
   userNotes: string | null
+  /** Optional; host infers from excerpt when preparing; Edge uses it for severity. */
+  reportKind?: ReportUploadReportKind | null
 }
 
 /** Why a gated upload was skipped (no HTTP POST). */

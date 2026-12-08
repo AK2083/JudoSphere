@@ -21,15 +21,16 @@ Stable client↔server payload for crash/feedback intake (Milestone **Report int
 
 Posted to the Edge Function body:
 
-| Field              | Type   | Required | Notes                                                                 |
-| ------------------ | ------ | -------- | --------------------------------------------------------------------- |
-| `contract_version` | number | yes      | Currently `1`                                                         |
-| `event_id`         | string | yes      | UUID string = local feedback draft id (`crypto.randomUUID()` on host) |
-| `fingerprint`      | string | yes      | Stable host SHA-256 hex digest (no PII)                               |
-| `occurrence`       | number | yes      | `>= 1`; from local fingerprint gate when present                      |
-| `log_excerpt`      | string | yes      | Compact JSON log extract; host must sanitize before send (or `{}`)    |
-| `app_version`      | string | yes      | Host SemVer (`CARGO_PKG_VERSION` / package alignment)                 |
-| `user_notes`       | string | no       | Omitted when blank                                                    |
+| Field              | Type   | Required | Notes                                                                                                                                                                                                        |
+| ------------------ | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contract_version` | number | yes      | Currently `1`                                                                                                                                                                                                |
+| `event_id`         | string | yes      | UUID string = local feedback draft id (`crypto.randomUUID()` on host)                                                                                                                                        |
+| `fingerprint`      | string | yes      | Stable host SHA-256 hex digest (no PII)                                                                                                                                                                      |
+| `occurrence`       | number | yes      | `>= 1`; from local fingerprint gate when present                                                                                                                                                             |
+| `log_excerpt`      | string | yes      | Compact JSON log extract; host must sanitize before send (or `{}`)                                                                                                                                           |
+| `app_version`      | string | yes      | Host SemVer (`CARGO_PKG_VERSION` / package alignment)                                                                                                                                                        |
+| `user_notes`       | string | no       | Omitted when blank                                                                                                                                                                                           |
+| `report_kind`      | string | no       | `crash` \| `error` \| `feedback`. When omitted, the GitHub gate infers from `log_excerpt` (crash signals → High, recovered errors → Medium, empty/`{}` → Low). Occurrence count does **not** raise severity. |
 
 Example:
 

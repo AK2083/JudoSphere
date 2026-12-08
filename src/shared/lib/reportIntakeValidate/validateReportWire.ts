@@ -4,6 +4,7 @@
  * No database writes — reject paths must stay side-effect free.
  */
 
+import { parseOptionalReportKind } from './gitHubIssueSeverity'
 import type { JsonObject, JsonValue } from './jsonValue'
 import {
   REPORT_WIRE_CONTRACT_VERSION_MIN,
@@ -126,6 +127,18 @@ export function validateReportWireBody(body: JsonValue): ReportWireValidationRes
   if (!notes.ok) return notes
   if (notes.value !== undefined) {
     payload.user_notes = notes.value
+  }
+
+  const rawKind = body.report_kind
+  if (rawKind !== undefined && rawKind !== null && typeof rawKind !== 'string') {
+    return fail('invalid_report_kind', 'report_kind')
+  }
+  const kind = parseOptionalReportKind(typeof rawKind === 'string' ? rawKind : undefined)
+  if (kind === null) {
+    return fail('invalid_report_kind', 'report_kind')
+  }
+  if (kind !== undefined) {
+    payload.report_kind = kind
   }
 
   return { ok: true, payload }

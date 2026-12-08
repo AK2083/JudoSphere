@@ -19,11 +19,15 @@ export const REPORT_WIRE_ERROR_CODES = [
   'invalid_occurrence',
   'invalid_log_excerpt',
   'invalid_app_version',
-  'invalid_user_notes'
+  'invalid_user_notes',
+  'invalid_report_kind'
 ] as const
 
 /** One of {@link REPORT_WIRE_ERROR_CODES}. */
 export type ReportWireErrorCode = (typeof REPORT_WIRE_ERROR_CODES)[number]
+
+/** Optional intake classification for severity (crash | error | feedback). */
+export type ReportWireReportKind = 'crash' | 'error' | 'feedback'
 
 /** Normalized wire payload after successful validation. */
 export type ReportWirePayload = {
@@ -34,10 +38,12 @@ export type ReportWirePayload = {
   log_excerpt: string
   app_version: string
   user_notes?: string
+  /** Optional; when omitted the GitHub gate infers from `log_excerpt`. */
+  report_kind?: ReportWireReportKind
 }
 
-/** Required wire fields (everything except optional `user_notes`). */
-export type ReportWireRequiredField = keyof Omit<ReportWirePayload, 'user_notes'>
+/** Required wire fields (everything except optional notes / report_kind). */
+export type ReportWireRequiredField = keyof Omit<ReportWirePayload, 'user_notes' | 'report_kind'>
 
 /** Failed validation result (HTTP 4xx, no side effects). */
 export type ReportWireValidationFailure = {

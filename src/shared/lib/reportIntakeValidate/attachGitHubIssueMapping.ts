@@ -14,9 +14,7 @@ import {
 import type { ReportFingerprintStatus } from './reportIntakePersistTypes'
 import type { ReportWirePayload } from './reportWireTypes'
 
-/**
- *
- */
+/** Create vs update decision for the fingerprint → GitHub issue gate. */
 export type GitHubIssueMappingDecision =
   | { action: 'create'; draft: GitHubIssueDraft }
   | { action: 'update'; issueNumber: number; commentBody: string; remote_ref: string }

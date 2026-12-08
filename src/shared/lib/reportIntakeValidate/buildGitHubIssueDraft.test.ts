@@ -18,14 +18,15 @@ const PAYLOAD: ReportWirePayload = {
 }
 
 describe('buildGitHubIssueDraft', () => {
-  it('builds a Bug-template title/body without embedding event_id', () => {
+  it('builds a Bug-template title/body without embedding event_id or Severity section', () => {
     const draft = buildGitHubIssueDraft(PAYLOAD)
     expect(draft.title).toBe('Bug: user report a3f1c8e')
+    expect(draft.severity).toBe('Medium')
     expect(draft.body).toContain('## User Story')
     expect(draft.body).toContain('## Actual Behavior')
     expect(draft.body).toContain('## Reproduction Steps')
     expect(draft.body).toContain('## Environment')
-    expect(draft.body).toContain('## Severity')
+    expect(draft.body).not.toContain('## Severity')
     expect(draft.body).toContain('## Screenshots / Logs')
     expect(draft.body).toContain('## Additional Information')
     expect(draft.body).toContain(PAYLOAD.fingerprint)
@@ -33,9 +34,17 @@ describe('buildGitHubIssueDraft', () => {
     expect(draft.body).toContain('`0.0.0`')
     expect(draft.body).toContain('mat 2')
     expect(draft.body).toContain('{"lines":["boom"]}')
+    expect(draft.body).toContain('Report kind: `error`')
+    expect(draft.body).toContain('Severity is set on the GitHub Severity field')
     expect(draft.body).toContain('report-intake')
     expect(draft.body).not.toContain(PAYLOAD.event_id)
     expect(draft.body).not.toMatch(/ghp_|github_pat_|service_role/i)
+  })
+
+  it('sets High severity for explicit crash report_kind', () => {
+    const draft = buildGitHubIssueDraft({ ...PAYLOAD, report_kind: 'crash' })
+    expect(draft.severity).toBe('High')
+    expect(draft.body).toContain('Report kind: `crash`')
   })
 
   it('omits blank notes and truncates long notes/excerpts', () => {

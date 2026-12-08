@@ -17,14 +17,10 @@ export const GITHUB_ISSUE_GATE_FIXTURE_PAYLOAD: ReportWirePayload = {
   app_version: '0.0.0'
 }
 
-/**
- *
- */
+/** Identifier for one documented GitHub issue-gate fixture path. */
 export type GitHubIssueGateFixtureId = 'unmapped_create' | 'mapped_update' | 'create_rate_limited'
 
-/**
- *
- */
+/** One create/update gate fixture used by Vitest regression checks. */
 export type GitHubIssueGateFixture = {
   id: GitHubIssueGateFixtureId
   /** Expected mapping decision action (create gate deny is checked separately). */
