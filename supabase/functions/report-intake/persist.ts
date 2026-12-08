@@ -1,12 +1,19 @@
 /// <reference path="./supabase-js.d.ts" />
 /**
- * Service-role persist/fold for report-intake (Feature #136 / Task #151–#152).
+ * Service-role persist/fold for report-intake (Feature #136 / Task #151–#152 / #162).
  * Uses SUPABASE_SERVICE_ROLE_KEY from the Edge runtime only — never returned to the host.
+ * Unknown fingerprints may open a GitHub issue via server `GITHUB_TOKEN` (Task #162).
  */
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
+import {
+  catalogFieldsAfterGitHubIssueCreate,
+  decideGitHubIssueMapping
+} from './attachGitHubIssue.ts'
+import { createFingerprintGitHubIssue } from './createIssue.ts'
 import { buildFingerprintAggregateUpsert, buildReportIntakeEventInsert } from './fold.ts'
+import { readGitHubGateConfigFromEnv } from './githubClient.ts'
 import type {
   ReportFingerprintAggregateExisting,
   ReportFingerprintStatus,
@@ -35,9 +42,13 @@ type AggregateInsertRow = {
   updated_at: string
 }
 type AggregateUpdateRow = {
-  occurrence_count: number
+  occurrence_count?: number
+  status?: ReportFingerprintStatus
+  remote_ref?: string | null
   updated_at: string
 }
+
+type ServiceRoleClient = ReturnType<typeof createClient>
 
 function readServiceRoleEnv(): { url: string; serviceRoleKey: string } | null {
   const url = Deno.env.get('SUPABASE_URL')
@@ -71,8 +82,90 @@ function hostCacheSuccess(
 }
 
 /**
+ * Opens a GitHub issue when `remote_ref` is empty; persists mapping on success.
+ * Soft-skips when config/create fails so hall intake still succeeds.
+ */
+async function attachGitHubIssueIfUnknown(
+  supabase: ServiceRoleClient,
+  payload: ReportWirePayload,
+  status: ReportFingerprintStatus,
+  remote_ref: string | null
+): Promise<{ status: ReportFingerprintStatus; remote_ref: string | null }> {
+  const decision = decideGitHubIssueMapping(remote_ref, payload)
+  if (decision.action === 'skip_mapped') {
+    return { status, remote_ref: decision.remote_ref }
+  }
+
+  const config = readGitHubGateConfigFromEnv()
+  if (!config.ok) {
+    return { status, remote_ref }
+  }
+
+  const created = await createFingerprintGitHubIssue(config.config, decision.draft)
+  if (!created.ok) {
+    console.error(
+      JSON.stringify({
+        scope: 'report-intake',
+        level: 'error',
+        error: created.error,
+        status: created.status ?? null,
+        at: new Date().toISOString()
+      })
+    )
+    return { status, remote_ref }
+  }
+
+  const mapped = catalogFieldsAfterGitHubIssueCreate(created.issueNumber)
+  if (!mapped) {
+    return { status, remote_ref }
+  }
+
+  const { error: updateError } = await supabase
+    .from<AggregateUpdateRow>(AGGREGATES_TABLE)
+    .update({
+      remote_ref: mapped.remote_ref,
+      status: mapped.status,
+      updated_at: new Date().toISOString()
+    })
+    .eq('fingerprint', payload.fingerprint)
+
+  if (updateError) {
+    console.error(
+      JSON.stringify({
+        scope: 'report-intake',
+        level: 'error',
+        error: 'remote_ref_persist_failed',
+        at: new Date().toISOString()
+      })
+    )
+    return { status, remote_ref }
+  }
+
+  return { status: mapped.status, remote_ref: mapped.remote_ref }
+}
+
+async function hostCacheWithOptionalGitHub(
+  supabase: ServiceRoleClient,
+  outcome: ReportIntakePersistOutcome,
+  payload: ReportWirePayload,
+  occurrence_count: number,
+  status: ReportFingerprintStatus,
+  remote_ref: string | null
+): Promise<ReportIntakePersistSuccess> {
+  const mapped = await attachGitHubIssueIfUnknown(supabase, payload, status, remote_ref)
+  return hostCacheSuccess(
+    outcome,
+    payload,
+    occurrence_count,
+    mapped.status,
+    mapped.remote_ref
+  )
+}
+
+/**
  * Inserts a receipt and folds the fingerprint catalog with the service role.
  * Idempotent on `event_id`: retries do not insert a second receipt or re-fold counts.
+ * Unknown fingerprints may gain a GitHub `remote_ref` (server token only).
  *
  * @param payload - Validated upload-contract payload
  * @returns Persist result with host-cache status fields (no secrets)
@@ -111,7 +204,8 @@ export async function persistReportIntake(
     }
 
     const status = aggregate && isFingerprintStatus(aggregate.status) ? aggregate.status : 'new'
-    return hostCacheSuccess(
+    return hostCacheWithOptionalGitHub(
+      supabase,
       'idempotent_replay',
       payload,
       aggregate?.occurrence_count ?? payload.occurrence,
@@ -135,7 +229,8 @@ export async function persistReportIntake(
         return { ok: false, error: 'persist_failed' }
       }
       const status = aggregate && isFingerprintStatus(aggregate.status) ? aggregate.status : 'new'
-      return hostCacheSuccess(
+      return hostCacheWithOptionalGitHub(
+        supabase,
         'idempotent_replay',
         payload,
         aggregate?.occurrence_count ?? payload.occurrence,
@@ -220,7 +315,8 @@ export async function persistReportIntake(
       if (raceUpdateError) {
         return { ok: false, error: 'persist_failed' }
       }
-      return hostCacheSuccess(
+      return hostCacheWithOptionalGitHub(
+        supabase,
         'inserted',
         payload,
         racedUpsert.occurrence_count,
@@ -230,7 +326,8 @@ export async function persistReportIntake(
     }
   }
 
-  return hostCacheSuccess(
+  return hostCacheWithOptionalGitHub(
+    supabase,
     'inserted',
     payload,
     aggregateUpsert.occurrence_count,

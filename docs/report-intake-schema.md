@@ -69,7 +69,7 @@ They are linked by `fingerprint`, not by a foreign key: many receipts can share 
 
 ## GitHub issue gate (server secrets)
 
-Fingerprint → GitHub Issue mapping (Feature **#138**) uses the existing `remote_ref` column — no extra mapping table in this Task. Create/update of issues and the creation burst gate land in later Tasks; this milestone step only prepares the server client.
+Fingerprint → GitHub Issue mapping (Feature **#138**) uses the existing `remote_ref` column — no extra mapping table. Unknown fingerprints open exactly one GitHub issue via the Edge Function (`createIssue.ts` / `persist.ts`); known mappings skip create (update path / burst gate are later Tasks).
 
 **Server-only Edge Function env (never ship in the desktop app or anon key path):**
 

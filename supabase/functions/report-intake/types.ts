@@ -177,3 +177,15 @@ export type GitHubGateConfigFailure = {
 export type GitHubGateConfigResult = GitHubGateConfigSuccess | GitHubGateConfigFailure
 
 export type GitHubGateEnv = Readonly<{ [key: string]: string | undefined }>
+
+export type GitHubIssueDraft = {
+  title: string
+  body: string
+}
+
+export const GITHUB_ISSUE_CREATE_ERROR_CODES = [
+  'github_create_failed',
+  'github_create_invalid_response'
+] as const
+
+export type GitHubIssueCreateErrorCode = (typeof GITHUB_ISSUE_CREATE_ERROR_CODES)[number]

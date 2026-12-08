@@ -1,5 +1,25 @@
+export {
+  catalogFieldsAfterGitHubIssueCreate,
+  decideGitHubIssueMapping
+} from './attachGitHubIssueMapping'
+export {
+  buildGitHubIssueDraft,
+  GITHUB_ISSUE_EXCERPT_MAX_CHARS,
+  GITHUB_ISSUE_NOTES_MAX_CHARS,
+  GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN,
+  type GitHubIssueDraft
+} from './buildGitHubIssueDraft'
 export type { ReportIntakeHostCacheStatus } from './buildHostCacheStatus'
 export { buildHostCacheStatus } from './buildHostCacheStatus'
+export {
+  createFingerprintGitHubIssue,
+  GITHUB_ISSUE_CREATE_ERROR_CODES,
+  type GitHubFetch,
+  type GitHubIssueCreateErrorCode,
+  type GitHubIssueCreateFailure,
+  type GitHubIssueCreateResult,
+  type GitHubIssueCreateSuccess
+} from './createFingerprintGitHubIssue'
 export { evaluateFingerprintRateGate } from './evaluateFingerprintRateGate'
 export {
   fingerprintRemoteRefFromIssueNumber,
@@ -19,6 +39,7 @@ export {
   REPORT_INTAKE_FIXTURE_EVENT_ID,
   REPORT_INTAKE_FIXTURE_FINGERPRINT,
   REPORT_INTAKE_GITHUB_CLIENT_BOUNDARY_MARKERS,
+  REPORT_INTAKE_GITHUB_CREATE_BOUNDARY_MARKERS,
   REPORT_INTAKE_PERSIST_BOUNDARY_MARKERS,
   REPORT_INTAKE_RATE_GATE_BOUNDARY_MARKERS,
   REPORT_INTAKE_REJECT_FIXTURES,
@@ -63,7 +84,10 @@ export {
 } from './reportIntakeRateGateTypes'
 export {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
+  REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH,
   REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_REMOTE_REF_DENO_PATH,

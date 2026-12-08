@@ -1,8 +1,8 @@
 /// <reference path="./deno.d.ts" />
 /**
- * Server-side GitHub client prep for the issue gate (Feature #138 / Task #161).
+ * Server-side GitHub client for the issue gate (Feature #138 / Task #161–#162).
  * Reads `GITHUB_TOKEN` + `GITHUB_REPOSITORY` from the Edge runtime only.
- * Does **not** create or update issues yet — later Tasks own those paths.
+ * Issue create lives in `./createIssue.ts`; known-fingerprint updates are a later Task.
  * Mirrors `src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts`.
  */
 

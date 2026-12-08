@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { buildGitHubIssueDraft } from './buildGitHubIssueDraft'
+import { createFingerprintGitHubIssue, type GitHubFetch } from './createFingerprintGitHubIssue'
+import { GITHUB_GATE_DEFAULT_API_BASE_URL } from './reportIntakeGitHubTypes'
+import type { ReportWirePayload } from './reportWireTypes'
+
+const PAYLOAD: ReportWirePayload = {
+  contract_version: 1,
+  event_id: '550e8400-e29b-41d4-a716-446655440000',
+  fingerprint: 'a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988',
+  occurrence: 1,
+  log_excerpt: '{}',
+  app_version: '1.2.3'
+}
+
+const CONFIG = {
+  token: 'secret-token',
+  owner: 'AK2083',
+  repo: 'JudoSphere',
+  apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL
+}
+
+describe('createFingerprintGitHubIssue', () => {
+  it('POSTs title/body and returns the created issue number', async () => {
+    const fetchImpl = vi.fn<GitHubFetch>(async (url, init) => {
+      expect(url).toBe('https://api.github.com/repos/AK2083/JudoSphere/issues')
+      expect(init?.method).toBe('POST')
+      expect(init?.headers?.Authorization).toBe('Bearer secret-token')
+      const body = JSON.parse(String(init?.body)) as { title: string; body: string }
+      expect(body.title).toContain('[JudoSphere report]')
+      expect(body.body).toContain(PAYLOAD.fingerprint)
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({
+          number: 42,
+          html_url: 'https://github.com/AK2083/JudoSphere/issues/42'
+        })
+      }
+    })
+
+    const result = await createFingerprintGitHubIssue(
+      CONFIG,
+      buildGitHubIssueDraft(PAYLOAD),
+      fetchImpl
+    )
+    expect(result).toEqual({
+      ok: true,
+      issueNumber: 42,
+      htmlUrl: 'https://github.com/AK2083/JudoSphere/issues/42'
+    })
+    expect(fetchImpl).toHaveBeenCalledOnce()
+  })
+
+  it('maps HTTP and parse failures to typed errors without leaking the token', async () => {
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => {
+        throw new Error('network')
+      })
+    ).resolves.toEqual({ ok: false, error: 'github_create_failed' })
+
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => ({
+        ok: false,
+        status: 403,
+        json: async () => ({ message: 'nope' })
+      }))
+    ).resolves.toEqual({ ok: false, error: 'github_create_failed', status: 403 })
+
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => ({
+        ok: true,
+        status: 201,
+        json: async () => {
+          throw new Error('bad json')
+        }
+      }))
+    ).resolves.toEqual({
+      ok: false,
+      error: 'github_create_invalid_response',
+      status: 201
+    })
+
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => ({
+        ok: true,
+        status: 201,
+        json: async () => null
+      }))
+    ).resolves.toEqual({
+      ok: false,
+      error: 'github_create_invalid_response',
+      status: 201
+    })
+
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => ({
+        ok: true,
+        status: 201,
+        json: async () => []
+      }))
+    ).resolves.toEqual({
+      ok: false,
+      error: 'github_create_invalid_response',
+      status: 201
+    })
+
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => ({
+        ok: true,
+        status: 201,
+        json: async () => ({})
+      }))
+    ).resolves.toEqual({
+      ok: false,
+      error: 'github_create_invalid_response',
+      status: 201
+    })
+
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => ({
+        ok: true,
+        status: 201,
+        json: async () => ({ number: 0 })
+      }))
+    ).resolves.toEqual({
+      ok: false,
+      error: 'github_create_invalid_response',
+      status: 201
+    })
+
+    await expect(
+      createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD), async () => ({
+        ok: true,
+        status: 201,
+        json: async () => ({ number: 7 })
+      }))
+    ).resolves.toEqual({ ok: true, issueNumber: 7, htmlUrl: null })
+  })
+
+  it('fails closed when no fetch implementation is available', async () => {
+    const previous = globalThis.fetch
+    // @ts-expect-error intentional delete for coverage
+    delete globalThis.fetch
+    try {
+      await expect(
+        createFingerprintGitHubIssue(CONFIG, buildGitHubIssueDraft(PAYLOAD))
+      ).resolves.toEqual({ ok: false, error: 'github_create_failed' })
+    } finally {
+      globalThis.fetch = previous
+    }
+  })
+})

@@ -14,6 +14,7 @@ import {
   REPORT_INTAKE_EXISTING_AGGREGATE,
   REPORT_INTAKE_FIXTURE_EVENT_ID,
   REPORT_INTAKE_GITHUB_CLIENT_BOUNDARY_MARKERS,
+  REPORT_INTAKE_GITHUB_CREATE_BOUNDARY_MARKERS,
   REPORT_INTAKE_PERSIST_BOUNDARY_MARKERS,
   REPORT_INTAKE_RATE_GATE_BOUNDARY_MARKERS,
   REPORT_INTAKE_REJECT_FIXTURES,
@@ -23,6 +24,7 @@ import {
 import {
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
   REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
+  REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
   REPORT_INTAKE_PERSIST_DENO_PATH,
   REPORT_INTAKE_RATE_GATE_DENO_PATH,
   REPORT_INTAKE_REMOTE_REF_DENO_PATH
@@ -128,15 +130,21 @@ describe('reportIntakeApiFixtures — Deno function boundary', () => {
     expect(persist).toMatch(/service[_\s-]?role/i)
   })
 
-  it('keeps GitHub client prep markers without issue create/update calls', () => {
+  it('keeps GitHub client, remote_ref, and create-path markers server-side only', () => {
     const githubClient = readRepo(REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH)
     for (const marker of REPORT_INTAKE_GITHUB_CLIENT_BOUNDARY_MARKERS) {
       expect(githubClient, marker).toContain(marker)
     }
-    expect(githubClient).not.toMatch(/createIssue|issues\.create|POST.*\/issues/i)
     const remoteRef = readRepo(REPORT_INTAKE_REMOTE_REF_DENO_PATH)
     for (const marker of REPORT_INTAKE_REMOTE_REF_BOUNDARY_MARKERS) {
       expect(remoteRef, marker).toContain(marker)
+    }
+    const createIssue = readRepo(REPORT_INTAKE_GITHUB_CREATE_DENO_PATH)
+    expect(createIssue).toContain('createFingerprintGitHubIssue')
+    expect(createIssue).toContain("method: 'POST'")
+    const persist = readRepo(REPORT_INTAKE_PERSIST_DENO_PATH)
+    for (const marker of REPORT_INTAKE_GITHUB_CREATE_BOUNDARY_MARKERS) {
+      expect(persist, marker).toContain(marker)
     }
   })
 })
