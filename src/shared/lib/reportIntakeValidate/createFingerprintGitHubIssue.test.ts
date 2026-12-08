@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { buildGitHubIssueDraft } from './buildGitHubIssueDraft'
-import { createFingerprintGitHubIssue, type GitHubFetch } from './createFingerprintGitHubIssue'
+import {
+  createFingerprintGitHubIssue,
+  GITHUB_ISSUE_DEFAULT_ASSIGNEE,
+  GITHUB_ISSUE_TYPE_BUG,
+  type GitHubFetch
+} from './createFingerprintGitHubIssue'
 import { GITHUB_GATE_DEFAULT_API_BASE_URL } from './reportIntakeGitHubTypes'
 import type { ReportWirePayload } from './reportWireTypes'
 
@@ -27,8 +32,15 @@ describe('createFingerprintGitHubIssue', () => {
       expect(url).toBe('https://api.github.com/repos/AK2083/JudoSphere/issues')
       expect(init?.method).toBe('POST')
       expect(init?.headers?.Authorization).toBe('Bearer secret-token')
-      const body = JSON.parse(String(init?.body)) as { title: string; body: string }
-      expect(body.title).toContain('[JudoSphere report]')
+      const body = JSON.parse(String(init?.body)) as {
+        title: string
+        body: string
+        assignees: string[]
+        type: string
+      }
+      expect(body.title).toBe('Bug: user report a3f1c8e')
+      expect(body.assignees).toEqual([GITHUB_ISSUE_DEFAULT_ASSIGNEE])
+      expect(body.type).toBe(GITHUB_ISSUE_TYPE_BUG)
       expect(body.body).toContain(PAYLOAD.fingerprint)
       return {
         ok: true,

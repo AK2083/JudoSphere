@@ -33,7 +33,6 @@ export function buildGitHubIssueUpdateComment(
     `- Wire occurrence: ${payload.occurrence}`,
     `- Catalog occurrence_count: ${occurrenceCount}`,
     `- App version: \`${payload.app_version}\``,
-    `- Event id: \`${payload.event_id}\``,
     notesLine,
     '',
     '_Update from JudoSphere report-intake (server-side). No duplicate issue opened._'

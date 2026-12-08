@@ -8,6 +8,12 @@ import type { JsonObject, JsonValue } from './jsonValue'
 import type { GitHubGateConfig } from './reportIntakeGitHubTypes'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './resolveGitHubGateConfig'
 
+/** Default GitHub login assigned on intake-created Bug issues. */
+export const GITHUB_ISSUE_DEFAULT_ASSIGNEE = 'AK2083' as const
+
+/** Issue type name matching `.github/ISSUE_TEMPLATE/bug.yml` (`type: bug` → Bug). */
+export const GITHUB_ISSUE_TYPE_BUG = 'Bug' as const
+
 export /**
  *
  */
@@ -96,7 +102,9 @@ export async function createFingerprintGitHubIssue(
       headers: buildGitHubApiHeaders(config),
       body: JSON.stringify({
         title: draft.title,
-        body: draft.body
+        body: draft.body,
+        assignees: [GITHUB_ISSUE_DEFAULT_ASSIGNEE],
+        type: GITHUB_ISSUE_TYPE_BUG
       })
     })
   } catch {

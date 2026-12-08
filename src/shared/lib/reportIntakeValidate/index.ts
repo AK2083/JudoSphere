@@ -18,6 +18,8 @@ export { buildHostCacheStatus } from './buildHostCacheStatus'
 export {
   createFingerprintGitHubIssue,
   GITHUB_ISSUE_CREATE_ERROR_CODES,
+  GITHUB_ISSUE_DEFAULT_ASSIGNEE,
+  GITHUB_ISSUE_TYPE_BUG,
   type GitHubFetch,
   type GitHubIssueCreateErrorCode,
   type GitHubIssueCreateFailure,

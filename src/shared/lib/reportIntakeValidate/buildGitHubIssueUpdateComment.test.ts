@@ -23,7 +23,7 @@ describe('buildGitHubIssueUpdateComment', () => {
     expect(body).toContain('Wire occurrence: 2')
     expect(body).toContain('Catalog occurrence_count: 8')
     expect(body).toContain('`1.0.0`')
-    expect(body).toContain(PAYLOAD.event_id)
+    expect(body).not.toContain(PAYLOAD.event_id)
     expect(body).toContain('mat 2')
     expect(body).toContain('No duplicate issue opened')
     expect(body).not.toContain('{"lines":["boom"]}')

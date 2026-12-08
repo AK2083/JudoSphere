@@ -1,18 +1,20 @@
 /**
- * Privacy-minimized GitHub issue title/body for unmapped fingerprints (Feature #138 / Task #162).
+ * Privacy-minimized GitHub issue title/body for unmapped fingerprints (Feature #138).
+ * Markdown mirrors `.github/ISSUE_TEMPLATE/bug.yml` section labels.
  * Uses upload-contract fields only — no organizer identity, no unsanitized raw logs.
+ * `event_id` stays in the intake DB for idempotency and is not mirrored into the issue.
  */
 
 import type { ReportWirePayload } from './reportWireTypes'
 
-/** Max characters of optional notes included in the issue body. */
+/** Max characters of optional notes included in Actual Behavior. */
 export const GITHUB_ISSUE_NOTES_MAX_CHARS = 500 as const
 
-/** Max characters of the already-sanitized log excerpt included in the issue body. */
+/** Max characters of the already-sanitized log excerpt included under Screenshots / Logs. */
 export const GITHUB_ISSUE_EXCERPT_MAX_CHARS = 800 as const
 
-/** Short fingerprint prefix used in the issue title. */
-export const GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN = 12 as const
+/** Short fingerprint prefix in the title (git-short-hash style). */
+export const GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN = 7 as const
 
 /**
  *
@@ -33,16 +35,16 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
  * Builds a GitHub issue draft from a validated intake payload.
  *
  * @param payload - Validated upload-contract payload
- * @returns Title and markdown body suitable for GitHub Issues create
+ * @returns Title and markdown body shaped like the Bug issue template
  */
 export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDraft {
   const prefix = payload.fingerprint.slice(0, GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN)
-  const title = `[JudoSphere report] ${prefix}…`
+  const title = `Bug: user report ${prefix}`
 
   const notesRaw = payload.user_notes?.trim() ?? ''
-  const notes =
+  const actualBehavior =
     notesRaw.length === 0
-      ? '_none_'
+      ? '_No organizer notes provided. See Screenshots / Logs for the sanitized host excerpt._'
       : (() => {
           const cut = truncate(notesRaw, GITHUB_ISSUE_NOTES_MAX_CHARS)
           return cut.truncated ? `${cut.text}… _(truncated)_` : cut.text
@@ -54,25 +56,42 @@ export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDr
     : excerptCut.text
 
   const body = [
-    '## Intake fingerprint',
+    '## User Story',
     '',
-    `- Fingerprint: \`${payload.fingerprint}\``,
-    `- Occurrence (wire): ${payload.occurrence}`,
+    'As a tournament organizer / hall host,',
+    'I want this crash or feedback fingerprint tracked as a single bug,',
+    'so that maintainers can triage without duplicate GitHub issues.',
+    '',
+    '## Actual Behavior',
+    '',
+    actualBehavior,
+    '',
+    '## Reproduction Steps',
+    '',
+    '_Not provided — opened automatically by JudoSphere report-intake from a hall-host upload._',
+    '',
+    '## Environment',
+    '',
+    '- OS: _unknown (hall host)_',
+    '- Browser: _n/a (Tauri desktop)_',
     `- App version: \`${payload.app_version}\``,
     `- Contract version: ${payload.contract_version}`,
-    `- Event id: \`${payload.event_id}\``,
+    `- Fingerprint: \`${payload.fingerprint}\``,
     '',
-    '## Organizer notes',
+    '## Severity',
     '',
-    notes,
+    'Medium',
     '',
-    '## Sanitized log excerpt',
+    '## Screenshots / Logs',
     '',
     '```',
     excerptBlock,
     '```',
     '',
-    '_Opened by the JudoSphere report-intake GitHub gate (server-side). No GitHub token on the hall host._'
+    '## Additional Information',
+    '',
+    `- Occurrence (wire): ${payload.occurrence}`,
+    '- Source: JudoSphere report-intake GitHub gate (server-side; no GitHub token on the hall host)'
   ].join('\n')
 
   return { title, body }

@@ -41,7 +41,7 @@ describe('attachGitHubIssueMapping', () => {
     const decision = decideGitHubIssueMapping(null, PAYLOAD, 1)
     expect(decision.action).toBe('create')
     if (decision.action === 'create') {
-      expect(decision.draft.title).toContain('[JudoSphere report]')
+      expect(decision.draft.title).toContain('Bug: user report')
       expect(decision.draft.body).toContain(PAYLOAD.fingerprint)
     }
     expect(decideGitHubIssueMapping('', PAYLOAD, 1).action).toBe('create')
