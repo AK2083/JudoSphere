@@ -16,6 +16,7 @@ Stable client↔server payload for crash/feedback intake (Milestone **Report int
 - Organizer Supabase Auth is **not** required for report intake — there is no `auth.uid()` gate on these tables.
 - Migration (single file while pre-production): `supabase/migrations/*_report_intake_schema.sql` (tables + RLS/grants together).
 - Operator schema reference (tables, privacy, Storage deferral): [report-intake-schema.md](./report-intake-schema.md).
+- Operator access boundaries (what is stored, who can see it, no hall Supabase/GitHub requirement): [report-intake-schema.md § Operator access boundaries](./report-intake-schema.md#operator-access-boundaries--stored-data).
 
 ## Wire JSON (snake_case)
 

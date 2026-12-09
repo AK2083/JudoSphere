@@ -181,12 +181,41 @@ where event_id = '<draft-uuid>';
 
 Hall staff do **not** need this query to send; it is maintainer triage only.
 
+## Operator access boundaries & stored data
+
+Persona: **Maintainer**. This section closes Feature **#139** privacy/access criteria: what cloud intake stores, who may see it, and what stays off the hall desktop.
+
+Organizers do not need a Supabase dashboard or GitHub account to complete a send. The hall host only POSTs the [upload contract](./report-upload-contract.md) with the public **anon** key. Maintainer triage (SQL views, Function logs, GitHub issues) is **operator-side only**.
+
+### What is stored
+
+| Surface                                                                      | Stored fields (privacy-minimized)                                                                                                                                                                    | Not stored                                                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Receipt (`report_intake_events` / `report_intake_receipts_readable`)         | `event_id`, `fingerprint`, `occurrence`, `contract_version`, **sanitized** `log_excerpt`, `app_version`, optional `user_notes`, `received_at` (+ joined catalog `status` / `remote_ref` on the view) | Raw unsanitized logs; organizer identity; email; phone; passwords; auth tokens |
+| Catalog (`report_fingerprint_aggregates` / `report_intake_catalog_readable`) | `fingerprint`, `occurrence_count`, `first_seen`, `status`, optional `remote_ref` (GitHub issue number string), `updated_at` (+ `last_received_at` on the view)                                       | Full upload body; PII; GitHub tokens; URLs as secrets                          |
+
+`log_excerpt` is already sanitized on the host before upload; the cloud does **not** keep a parallel raw blob. `user_notes` is optional free text from the hall and may be sensitive — treat it carefully in reviews and retention decisions.
+
+### Who can see it
+
+| Actor                        | Can see / do                                                                                                      | Cannot                                                                                       |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Maintainer / operator**    | Service-role SQL on readable views; Edge Function logs; GitHub issues/comments created by the gate (`remote_ref`) | —                                                                                            |
+| **Hall staff / organizer**   | Local drafts on the hall PC; HTTP success/error from the gated send (anon key only)                               | Supabase tables/views, service role, Function log drains, GitHub bot token, shipped admin UI |
+| **`anon` / `authenticated`** | Call the Edge Function with the public anon key                                                                   | Direct Data API `SELECT`/`INSERT` on intake tables or readable views (grants revoked)        |
+
+Do **not** expose maintainer Supabase or GitHub access in the desktop app UI, preferences, or any shipped secret. Never embed `SUPABASE_SERVICE_ROLE_KEY`, `GITHUB_TOKEN`, or GitHub PATs in Tauri/Vue bundles.
+
+### Operator responsibility (no automatic compliance claim)
+
+Technical minimization (column set, host sanitization, revoked anon grants, operator-only secrets) is **not** the same as legal compliance. This documentation does **not** claim the product is “GDPR compliant”, “DSGVO-sicher”, certified, or automatically lawful for every deployment. **Operators remain responsible** for lawful processing, retention, and access control under the laws that apply to their installation.
+
 ## Privacy minimization
 
-- Columns match the upload contract only: fingerprint, occurrence, log excerpt, app version, optional free-text notes.
+- Columns match the upload contract only: fingerprint, occurrence, sanitized log excerpt, app version, optional free-text notes (see **Operator access boundaries & stored data** above).
 - The host must sanitize `log_excerpt` before upload; the cloud does not store a parallel unsanitized blob.
 - No organizer identity, email, phone, passwords, or unsanitized log blobs.
-- `user_notes` may contain operator-written text; treat as potentially sensitive in reviews and retention decisions. This doc does **not** claim automatic GDPR compliance — operators remain responsible for lawful processing.
+- `user_notes` may contain organizer-written text; treat as potentially sensitive in reviews and retention decisions.
 
 ## Storage for larger attachments — deferred
 
