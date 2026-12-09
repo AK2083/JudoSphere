@@ -23,7 +23,7 @@ import type {
   ReportIntakePersistOutcome,
   ReportIntakePersistResult,
   ReportIntakePersistSuccess,
-  ReportWirePayload
+  ReportWireBugPayload
 } from './types.ts'
 
 const EVENTS_TABLE = 'report_intake_events'
@@ -67,7 +67,7 @@ function isFingerprintStatus(value: string): value is ReportFingerprintStatus {
 
 function hostCacheSuccess(
   outcome: ReportIntakePersistOutcome,
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   occurrence_count: number,
   status: ReportFingerprintStatus,
   remote_ref: string | null
@@ -88,7 +88,7 @@ function hostCacheSuccess(
  */
 async function syncGitHubIssueMapping(
   supabase: ServiceRoleClient,
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   occurrence_count: number,
   status: ReportFingerprintStatus,
   remote_ref: string | null
@@ -183,7 +183,7 @@ async function syncGitHubIssueMapping(
 async function hostCacheWithOptionalGitHub(
   supabase: ServiceRoleClient,
   outcome: ReportIntakePersistOutcome,
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   occurrence_count: number,
   status: ReportFingerprintStatus,
   remote_ref: string | null
@@ -207,7 +207,7 @@ async function hostCacheWithOptionalGitHub(
  * @returns Persist result with host-cache status fields (no secrets)
  */
 export async function persistReportIntake(
-  payload: ReportWirePayload
+  payload: ReportWireBugPayload
 ): Promise<ReportIntakePersistResult> {
   const env = readServiceRoleEnv()
   if (!env) {

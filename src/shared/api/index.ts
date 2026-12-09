@@ -37,7 +37,10 @@ export type {
   PreprocessOptions,
   PreprocessResult,
   RefreshKnownFingerprintOptions,
+  ReportUploadFeatureImportance,
+  ReportUploadIntakeKind,
   ReportUploadPayload,
+  ReportUploadReportKind,
   ReportUploadSendResult,
   ReportUploadSkipReason,
   SendReportUploadOptions

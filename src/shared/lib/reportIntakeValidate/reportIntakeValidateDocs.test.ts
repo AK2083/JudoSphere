@@ -114,7 +114,8 @@ describe('reportIntakeValidateDocs', () => {
       'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
       'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
-      'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
+      'src/shared/lib/reportIntakeValidate/validateReportWire.ts',
+      'src/shared/lib/reportIntakeValidate/serializeReportWire.ts'
     ])
   })
 

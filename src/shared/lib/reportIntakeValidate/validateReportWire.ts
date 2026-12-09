@@ -1,5 +1,5 @@
 /**
- * Pure wire-payload validation for report intake (Feature #136 / Task #150).
+ * Pure wire-payload validation for report intake (Feature #136 / Task #150 / #174).
  * Edge Function mirrors these rules in `supabase/functions/report-intake/validate.ts`.
  * No database writes — reject paths must stay side-effect free.
  */
@@ -8,8 +8,14 @@ import { parseOptionalReportKind } from './gitHubIssueSeverity'
 import type { JsonObject, JsonValue } from './jsonValue'
 import {
   REPORT_WIRE_CONTRACT_VERSION_MIN,
+  REPORT_WIRE_FEATURE_IMPORTANCE,
   REPORT_WIRE_FINGERPRINT_HEX_LENGTH,
+  REPORT_WIRE_KINDS,
+  type ReportWireBugPayload,
   type ReportWireErrorCode,
+  type ReportWireFeatureImportance,
+  type ReportWireFeatureRequestPayload,
+  type ReportWireKind,
   type ReportWireOptionalNotesResult,
   type ReportWirePayload,
   type ReportWireRequiredField,
@@ -17,7 +23,7 @@ import {
   type ReportWireValidationResult
 } from './reportWireTypes'
 
-/** Field rule for one required wire key (table-driven validate). */
+/** Field rule for one required identity wire key (table-driven validate). */
 type ReportWireFieldRule<K extends ReportWireRequiredField> = {
   field: K
   error: ReportWireErrorCode
@@ -74,21 +80,6 @@ const REQUIRED_FIELD_RULES: {
     parse: (raw) => parseMatchingString(raw, UUID_RE)
   },
   {
-    field: 'fingerprint',
-    error: 'invalid_fingerprint',
-    parse: (raw) => parseMatchingString(raw, FINGERPRINT_RE, (value) => value.toLowerCase())
-  },
-  {
-    field: 'occurrence',
-    error: 'invalid_occurrence',
-    parse: (raw) => parseMinInt(raw, 1)
-  },
-  {
-    field: 'log_excerpt',
-    error: 'invalid_log_excerpt',
-    parse: (raw) => (typeof raw === 'string' ? raw : undefined)
-  },
-  {
     field: 'app_version',
     error: 'invalid_app_version',
     parse: parseNonEmptyString
@@ -102,9 +93,178 @@ function parseOptionalUserNotes(raw: JsonValue | undefined): ReportWireOptionalN
   return trimmed === '' ? { ok: true } : { ok: true, value: trimmed }
 }
 
+function parseKind(raw: JsonValue | undefined): ReportWireKind | null | undefined {
+  if (raw === undefined || raw === null) return undefined
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  return (REPORT_WIRE_KINDS as readonly string[]).includes(trimmed)
+    ? (trimmed as ReportWireKind)
+    : null
+}
+
+function parseOptionalFingerprint(
+  raw: JsonValue | undefined
+): { ok: true; value?: string } | ReportWireValidationFailure {
+  if (raw === undefined || raw === null) return { ok: true }
+  if (typeof raw !== 'string') return fail('invalid_fingerprint', 'fingerprint')
+  const trimmed = raw.trim()
+  if (trimmed === '') return { ok: true }
+  if (!FINGERPRINT_RE.test(trimmed)) return fail('invalid_fingerprint', 'fingerprint')
+  return { ok: true, value: trimmed.toLowerCase() }
+}
+
+function parseOptionalOccurrence(
+  raw: JsonValue | undefined
+): { ok: true; value?: number } | ReportWireValidationFailure {
+  if (raw === undefined || raw === null) return { ok: true }
+  const value = parseMinInt(raw, 1)
+  if (value === undefined) return fail('invalid_occurrence', 'occurrence')
+  return { ok: true, value }
+}
+
+function parseOptionalLogExcerpt(
+  raw: JsonValue | undefined
+): { ok: true; value?: string } | ReportWireValidationFailure {
+  if (raw === undefined || raw === null) return { ok: true }
+  if (typeof raw !== 'string') return fail('invalid_log_excerpt', 'log_excerpt')
+  return { ok: true, value: raw }
+}
+
+function parseRequiredFeatureText(
+  raw: JsonValue | undefined,
+  field: 'title' | 'problem' | 'desired_outcome' | 'use_case',
+  error: ReportWireErrorCode
+): { ok: true; value: string } | ReportWireValidationFailure {
+  const value = parseNonEmptyString(raw)
+  if (value === undefined) return fail(error, field)
+  return { ok: true, value }
+}
+
+function parseOptionalFeatureText(
+  raw: JsonValue | undefined,
+  field: 'workaround',
+  error: ReportWireErrorCode
+): { ok: true; value?: string } | ReportWireValidationFailure {
+  if (raw === undefined || raw === null) return { ok: true }
+  if (typeof raw !== 'string') return fail(error, field)
+  const trimmed = raw.trim()
+  return trimmed === '' ? { ok: true } : { ok: true, value: trimmed }
+}
+
+function parseOptionalImportance(
+  raw: JsonValue | undefined
+): { ok: true; value?: ReportWireFeatureImportance } | ReportWireValidationFailure {
+  if (raw === undefined || raw === null) return { ok: true }
+  if (typeof raw !== 'string') return fail('invalid_importance', 'importance')
+  const trimmed = raw.trim()
+  if (trimmed === '') return { ok: true }
+  if (!(REPORT_WIRE_FEATURE_IMPORTANCE as readonly string[]).includes(trimmed)) {
+    return fail('invalid_importance', 'importance')
+  }
+  return { ok: true, value: trimmed as ReportWireFeatureImportance }
+}
+
+function parseReportKindField(
+  raw: JsonValue | undefined
+): { ok: true; value?: ReportWireBugPayload['report_kind'] } | ReportWireValidationFailure {
+  if (raw !== undefined && raw !== null && typeof raw !== 'string') {
+    return fail('invalid_report_kind', 'report_kind')
+  }
+  const kind = parseOptionalReportKind(typeof raw === 'string' ? raw : undefined)
+  if (kind === null) return fail('invalid_report_kind', 'report_kind')
+  return kind === undefined ? { ok: true } : { ok: true, value: kind }
+}
+
+function validateBugPayload(
+  body: JsonObject,
+  base: Pick<ReportWireBugPayload, 'contract_version' | 'event_id' | 'app_version' | 'user_notes'>
+): ReportWireValidationResult {
+  const fingerprint = parseMatchingString(body.fingerprint, FINGERPRINT_RE, (value) =>
+    value.toLowerCase()
+  )
+  if (fingerprint === undefined) return fail('invalid_fingerprint', 'fingerprint')
+
+  const occurrence = parseMinInt(body.occurrence, 1)
+  if (occurrence === undefined) return fail('invalid_occurrence', 'occurrence')
+
+  if (typeof body.log_excerpt !== 'string') return fail('invalid_log_excerpt', 'log_excerpt')
+
+  const reportKind = parseReportKindField(body.report_kind)
+  if (!reportKind.ok) return reportKind
+
+  const payload: ReportWireBugPayload = {
+    kind: 'bug',
+    contract_version: base.contract_version,
+    event_id: base.event_id,
+    fingerprint,
+    occurrence,
+    log_excerpt: body.log_excerpt,
+    app_version: base.app_version
+  }
+  if (base.user_notes !== undefined) payload.user_notes = base.user_notes
+  if (reportKind.value !== undefined) payload.report_kind = reportKind.value
+  return { ok: true, payload }
+}
+
+function validateFeatureRequestPayload(
+  body: JsonObject,
+  base: Pick<
+    ReportWireFeatureRequestPayload,
+    'contract_version' | 'event_id' | 'app_version' | 'user_notes'
+  >
+): ReportWireValidationResult {
+  if (body.report_kind !== undefined && body.report_kind !== null) {
+    return fail('invalid_report_kind', 'report_kind')
+  }
+
+  const title = parseRequiredFeatureText(body.title, 'title', 'invalid_title')
+  if (!title.ok) return title
+  const problem = parseRequiredFeatureText(body.problem, 'problem', 'invalid_problem')
+  if (!problem.ok) return problem
+  const desiredOutcome = parseRequiredFeatureText(
+    body.desired_outcome,
+    'desired_outcome',
+    'invalid_desired_outcome'
+  )
+  if (!desiredOutcome.ok) return desiredOutcome
+  const useCase = parseRequiredFeatureText(body.use_case, 'use_case', 'invalid_use_case')
+  if (!useCase.ok) return useCase
+
+  const workaround = parseOptionalFeatureText(body.workaround, 'workaround', 'invalid_workaround')
+  if (!workaround.ok) return workaround
+  const importance = parseOptionalImportance(body.importance)
+  if (!importance.ok) return importance
+
+  const fingerprint = parseOptionalFingerprint(body.fingerprint)
+  if (!fingerprint.ok) return fingerprint
+  const occurrence = parseOptionalOccurrence(body.occurrence)
+  if (!occurrence.ok) return occurrence
+  const logExcerpt = parseOptionalLogExcerpt(body.log_excerpt)
+  if (!logExcerpt.ok) return logExcerpt
+
+  const payload: ReportWireFeatureRequestPayload = {
+    kind: 'feature_request',
+    contract_version: base.contract_version,
+    event_id: base.event_id,
+    app_version: base.app_version,
+    title: title.value,
+    problem: problem.value,
+    desired_outcome: desiredOutcome.value,
+    use_case: useCase.value
+  }
+  if (base.user_notes !== undefined) payload.user_notes = base.user_notes
+  if (workaround.value !== undefined) payload.workaround = workaround.value
+  if (importance.value !== undefined) payload.importance = importance.value
+  if (fingerprint.value !== undefined) payload.fingerprint = fingerprint.value
+  if (occurrence.value !== undefined) payload.occurrence = occurrence.value
+  if (logExcerpt.value !== undefined) payload.log_excerpt = logExcerpt.value
+  return { ok: true, payload }
+}
+
 /**
  * Validates a parsed JSON body against the published upload contract.
  * Does not perform I/O or database writes.
+ * Omitted `kind` defaults to `bug` (v1 payloads remain valid).
  *
  * @param body - Parsed JSON value (`request.json()` / `JSON.parse` cast to {@link JsonValue})
  * @returns Success with normalized payload, or a 4xx error code without side effects
@@ -114,34 +274,31 @@ export function validateReportWireBody(body: JsonValue): ReportWireValidationRes
     return fail('invalid_body')
   }
 
-  const payload = {} as ReportWirePayload
+  const common = {} as Pick<
+    ReportWirePayload,
+    'contract_version' | 'event_id' | 'app_version' | 'user_notes'
+  >
   for (const rule of REQUIRED_FIELD_RULES) {
     const value = rule.parse(body[rule.field])
     if (value === undefined) {
       return fail(rule.error, rule.field)
     }
-    Object.assign(payload, { [rule.field]: value })
+    Object.assign(common, { [rule.field]: value })
   }
 
   const notes = parseOptionalUserNotes(body.user_notes)
   if (!notes.ok) return notes
   if (notes.value !== undefined) {
-    payload.user_notes = notes.value
+    common.user_notes = notes.value
   }
 
-  const rawKind = body.report_kind
-  if (rawKind !== undefined && rawKind !== null && typeof rawKind !== 'string') {
-    return fail('invalid_report_kind', 'report_kind')
-  }
-  const kind = parseOptionalReportKind(typeof rawKind === 'string' ? rawKind : undefined)
-  if (kind === null) {
-    return fail('invalid_report_kind', 'report_kind')
-  }
-  if (kind !== undefined) {
-    payload.report_kind = kind
-  }
+  const kind = parseKind(body.kind)
+  if (kind === null) return fail('invalid_kind', 'kind')
+  const resolvedKind: ReportWireKind = kind ?? 'bug'
 
-  return { ok: true, payload }
+  return resolvedKind === 'bug'
+    ? validateBugPayload(body, common)
+    : validateFeatureRequestPayload(body, common)
 }
 
 /**

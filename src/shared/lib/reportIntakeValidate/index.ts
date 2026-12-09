@@ -150,10 +150,19 @@ export {
   validateReportIntakeSharedWireSources
 } from './reportIntakeValidateDocs'
 export {
+  isReportWireBugPayload,
+  isReportWireFeatureRequestPayload,
+  REPORT_WIRE_CONTRACT_VERSION_CURRENT,
   REPORT_WIRE_CONTRACT_VERSION_MIN,
   REPORT_WIRE_ERROR_CODES,
+  REPORT_WIRE_FEATURE_IMPORTANCE,
   REPORT_WIRE_FINGERPRINT_HEX_LENGTH,
+  REPORT_WIRE_KINDS,
+  type ReportWireBugPayload,
   type ReportWireErrorCode,
+  type ReportWireFeatureImportance,
+  type ReportWireFeatureRequestPayload,
+  type ReportWireKind,
   type ReportWireOptionalNotesResult,
   type ReportWireOptionalNotesSuccess,
   type ReportWirePayload,
@@ -170,6 +179,7 @@ export {
   parseGitHubRepository,
   resolveGitHubGateConfig
 } from './resolveGitHubGateConfig'
+export { serializeReportWirePayload, serializeReportWirePayloadJson } from './serializeReportWire'
 export {
   GITHUB_ISSUE_UPDATE_ERROR_CODES,
   type GitHubIssueUpdateErrorCode,

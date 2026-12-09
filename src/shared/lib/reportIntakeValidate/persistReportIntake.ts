@@ -8,7 +8,7 @@ import type {
   ReportFingerprintAggregateUpsert,
   ReportIntakeEventInsert
 } from './reportIntakePersistTypes'
-import type { ReportWirePayload } from './reportWireTypes'
+import type { ReportWireBugPayload } from './reportWireTypes'
 
 /**
  * Folds an incoming wire occurrence into the catalog count.
@@ -27,12 +27,14 @@ export function foldOccurrenceCount(
 }
 
 /**
- * Maps a validated wire payload to an intake-events insert row.
+ * Maps a validated bug wire payload to an intake-events insert row.
  *
- * @param payload - Validated upload-contract payload
+ * @param payload - Validated `kind=bug` upload-contract payload
  * @returns Insert row for `report_intake_events`
  */
-export function buildReportIntakeEventInsert(payload: ReportWirePayload): ReportIntakeEventInsert {
+export function buildReportIntakeEventInsert(
+  payload: ReportWireBugPayload
+): ReportIntakeEventInsert {
   return {
     event_id: payload.event_id,
     fingerprint: payload.fingerprint,
@@ -47,12 +49,12 @@ export function buildReportIntakeEventInsert(payload: ReportWirePayload): Report
 /**
  * Builds the catalog upsert after a newly inserted receipt.
  *
- * @param payload - Validated upload-contract payload
+ * @param payload - Validated `kind=bug` upload-contract payload
  * @param existing - Current catalog row, or null when the fingerprint is new
  * @returns Upsert row for `report_fingerprint_aggregates`
  */
 export function buildFingerprintAggregateUpsert(
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   existing: ReportFingerprintAggregateExisting | null
 ): ReportFingerprintAggregateUpsert {
   return {

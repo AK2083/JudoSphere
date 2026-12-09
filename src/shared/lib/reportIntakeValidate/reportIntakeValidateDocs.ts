@@ -79,7 +79,8 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
   'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
-  'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
+  'src/shared/lib/reportIntakeValidate/validateReportWire.ts',
+  'src/shared/lib/reportIntakeValidate/serializeReportWire.ts'
 ] as const
 
 /** One Deno-source alignment finding. */

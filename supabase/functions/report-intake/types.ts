@@ -7,7 +7,14 @@ export type JsonObject = { readonly [key: string]: JsonValue }
 export type JsonValue = JsonPrimitive | JsonValue[] | JsonObject
 
 export const REPORT_WIRE_CONTRACT_VERSION_MIN = 1
+export const REPORT_WIRE_CONTRACT_VERSION_CURRENT = 2
 export const REPORT_WIRE_FINGERPRINT_HEX_LENGTH = 64
+
+export const REPORT_WIRE_KINDS = ['bug', 'feature_request'] as const
+export type ReportWireKind = (typeof REPORT_WIRE_KINDS)[number]
+
+export const REPORT_WIRE_FEATURE_IMPORTANCE = ['nice_to_have', 'event_blocking'] as const
+export type ReportWireFeatureImportance = (typeof REPORT_WIRE_FEATURE_IMPORTANCE)[number]
 
 export const REPORT_WIRE_ERROR_CODES = [
   'method_not_allowed',
@@ -20,25 +27,57 @@ export const REPORT_WIRE_ERROR_CODES = [
   'invalid_log_excerpt',
   'invalid_app_version',
   'invalid_user_notes',
-  'invalid_report_kind'
+  'invalid_report_kind',
+  'invalid_kind',
+  'invalid_title',
+  'invalid_problem',
+  'invalid_desired_outcome',
+  'invalid_use_case',
+  'invalid_workaround',
+  'invalid_importance'
 ] as const
 
 export type ReportWireErrorCode = (typeof REPORT_WIRE_ERROR_CODES)[number]
 
 export type ReportWireReportKind = 'crash' | 'error' | 'feedback'
 
-export type ReportWirePayload = {
+export type ReportWireCommonFields = {
   contract_version: number
   event_id: string
+  app_version: string
+  user_notes?: string
+}
+
+export type ReportWireBugPayload = ReportWireCommonFields & {
+  kind: 'bug'
   fingerprint: string
   occurrence: number
   log_excerpt: string
-  app_version: string
-  user_notes?: string
   report_kind?: ReportWireReportKind
 }
 
-export type ReportWireRequiredField = keyof Omit<ReportWirePayload, 'user_notes' | 'report_kind'>
+export type ReportWireFeatureRequestPayload = ReportWireCommonFields & {
+  kind: 'feature_request'
+  title: string
+  problem: string
+  desired_outcome: string
+  use_case: string
+  workaround?: string
+  importance?: ReportWireFeatureImportance
+  fingerprint?: string
+  occurrence?: number
+  log_excerpt?: string
+}
+
+export type ReportWirePayload = ReportWireBugPayload | ReportWireFeatureRequestPayload
+
+export type ReportWireRequiredField = 'contract_version' | 'event_id' | 'app_version'
+
+export function isReportWireBugPayload(
+  payload: ReportWirePayload
+): payload is ReportWireBugPayload {
+  return payload.kind === 'bug'
+}
 
 export type ReportWireValidationFailure = {
   ok: false

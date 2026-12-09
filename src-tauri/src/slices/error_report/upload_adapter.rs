@@ -169,9 +169,9 @@ mod tests {
             .unwrap()
             .expect("payload");
         assert_eq!(payload.event_id, "draft-1");
-        assert_eq!(payload.fingerprint, "fp-a");
-        assert_eq!(payload.occurrence, 2);
-        assert_eq!(payload.log_excerpt, r#"{"lines":["boom"]}"#);
+        assert_eq!(payload.fingerprint.as_deref(), Some("fp-a"));
+        assert_eq!(payload.occurrence, Some(2));
+        assert_eq!(payload.log_excerpt.as_deref(), Some(r#"{"lines":["boom"]}"#));
         assert_eq!(payload.app_version, "0.0.0");
         assert_eq!(payload.user_notes.as_deref(), Some("hall note"));
         assert!(!payload.to_wire_json().unwrap().contains("service_role"));
@@ -232,8 +232,8 @@ mod tests {
         let payloads = prepare_upload_payloads_from_queue(&conn, "9.9.9").unwrap();
         assert_eq!(payloads.len(), 1);
         assert_eq!(payloads[0].event_id, "draft-ok");
-        assert_eq!(payloads[0].occurrence, 1);
-        assert_eq!(payloads[0].log_excerpt, EMPTY_LOG_EXCERPT);
+        assert_eq!(payloads[0].occurrence, Some(1));
+        assert_eq!(payloads[0].log_excerpt.as_deref(), Some(EMPTY_LOG_EXCERPT));
         assert_eq!(payloads[0].app_version, "9.9.9");
     }
 

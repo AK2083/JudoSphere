@@ -13,6 +13,7 @@ import { buildHostCacheStatus } from './hostCache.ts'
 import { persistReportIntake } from './persist.ts'
 import { applyFingerprintRateGate } from './rateGate.ts'
 import type { JsonValue } from './types.ts'
+import { isReportWireBugPayload } from './types.ts'
 import { jsonError, validateReportWireBody, validateReportWireMethod } from './validate.ts'
 
 function logIntakeFailure(error: string, status: number, field?: string): void {
@@ -51,14 +52,20 @@ Deno.serve(async (req) => {
     return failResponse(400, result.error, result.field)
   }
 
-  const rate = applyFingerprintRateGate(result.payload.fingerprint)
+  // Feature-request persist + enhancement GitHub routing lands in Feature #143 / Task #178.
+  if (!isReportWireBugPayload(result.payload)) {
+    return failResponse(501, 'unsupported_kind', 'kind')
+  }
+
+  const payload = result.payload
+  const rate = applyFingerprintRateGate(payload.fingerprint)
   if (!rate.allow) {
     const response = failResponse(429, rate.error)
     response.headers.set('Retry-After', String(rate.retry_after_seconds))
     return response
   }
 
-  const persisted = await persistReportIntake(result.payload)
+  const persisted = await persistReportIntake(payload)
   if (!persisted.ok) {
     const status = persisted.error === 'service_role_missing' ? 503 : 500
     return failResponse(status, persisted.error)
