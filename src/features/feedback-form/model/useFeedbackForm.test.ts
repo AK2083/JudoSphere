@@ -1,10 +1,11 @@
 import { nextTick, ref } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { KnownFingerprint } from '@shared/api'
 
 import translationKeys from '../i18n/keys'
 import { FEEDBACK_NOTES_MAX_LENGTH } from './notesLimits'
+import { resetLastFeedbackKindChoice } from './resolveDefaultFeedbackKind'
 import { useFeedbackForm } from './useFeedbackForm'
 
 function knownRow(status: KnownFingerprint['status'], fingerprint = 'fp-a'): KnownFingerprint {
@@ -19,6 +20,10 @@ function knownRow(status: KnownFingerprint['status'], fingerprint = 'fp-a'): Kno
 }
 
 describe('useFeedbackForm', () => {
+  beforeEach(() => {
+    resetLastFeedbackKindChoice()
+  })
+
   it('keeps notes editable and seeds initialNotes', () => {
     const form = useFeedbackForm({ initialNotes: 'mat assignment' })
 
@@ -320,6 +325,7 @@ describe('useFeedbackForm', () => {
 
     expect(persist).toHaveBeenCalledWith({
       id: 'draft-1',
+      kind: 'bug',
       notes: 'mats',
       fingerprint: 'fp-a',
       logExcerptJson: '{"ok":true}',
@@ -327,6 +333,88 @@ describe('useFeedbackForm', () => {
     })
     expect(form.draftSaveFeedback.value).toBe('success')
     expect(form.lastSavedDraftId.value).toBe('draft-1')
+  })
+
+  it('defaults to bug for recovery and allows feature-request validation', async () => {
+    const persist = vi.fn().mockResolvedValue(undefined)
+    const form = useFeedbackForm({
+      openSource: 'recovery',
+      fingerprint: 'fp-a',
+      saveFeedbackDraft: persist,
+      loadKnownFingerprint: vi.fn().mockResolvedValue(null),
+      createDraftId: () => 'draft-fr'
+    })
+
+    expect(form.kind.value).toBe('bug')
+    form.setKind('feature_request')
+    expect(form.canPrepareSave.value).toBe(false)
+
+    form.setTitle('Queue on LAN')
+    form.setProblem('Staff leave the host')
+    form.setDesiredOutcome('Read-only queue')
+    form.setUseCase('Weigh-in morning')
+    form.setWorkaround('Paper')
+    form.setImportance('event_blocking')
+    expect(form.canPrepareSave.value).toBe(true)
+
+    await expect(form.prepareAndSaveDraft()).resolves.toBe('draft-fr')
+    expect(persist).toHaveBeenCalledWith({
+      id: 'draft-fr',
+      kind: 'feature_request',
+      notes: '',
+      fingerprint: null,
+      logExcerptJson: null,
+      status: 'ready',
+      title: 'Queue on LAN',
+      problem: 'Staff leave the host',
+      desiredOutcome: 'Read-only queue',
+      useCase: 'Weigh-in morning',
+      workaround: 'Paper',
+      importance: 'event_blocking'
+    })
+  })
+
+  it('clamps feature text fields and remembers status-bar kind choice', () => {
+    const form = useFeedbackForm({ openSource: 'status-bar', initialKind: 'bug' })
+    const oversized = 'x'.repeat(600)
+    form.setTitle(oversized)
+    form.setProblem(oversized)
+    form.setDesiredOutcome(oversized)
+    form.setUseCase(oversized)
+    form.setWorkaround(oversized)
+    expect(form.title.value).toHaveLength(500)
+    expect(form.problem.value).toHaveLength(500)
+    expect(form.desiredOutcome.value).toHaveLength(500)
+    expect(form.useCase.value).toHaveLength(500)
+    expect(form.workaround.value).toHaveLength(500)
+    form.setImportance('nice_to_have')
+    form.setImportance(null)
+    expect(form.importance.value).toBeNull()
+    form.setKind('feature_request')
+    const again = useFeedbackForm({ openSource: 'status-bar' })
+    expect(again.kind.value).toBe('feature_request')
+  })
+
+  it('saves feature-request drafts without optional workaround', async () => {
+    const persist = vi.fn().mockResolvedValue(undefined)
+    const form = useFeedbackForm({
+      initialKind: 'feature_request',
+      saveFeedbackDraft: persist,
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-fr-2'
+    })
+    form.setTitle('T')
+    form.setProblem('P')
+    form.setDesiredOutcome('O')
+    form.setUseCase('U')
+    await expect(form.prepareAndSaveDraft()).resolves.toBe('draft-fr-2')
+    expect(persist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'feature_request',
+        workaround: null,
+        importance: null
+      })
+    )
   })
 
   it('reuses an already attached excerpt when preparing a draft', async () => {
@@ -348,6 +436,7 @@ describe('useFeedbackForm', () => {
     expect(persist).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'draft-2',
+        kind: 'bug',
         notes: 'desk',
         logExcerptJson: '{"once":true}',
         status: 'ready'

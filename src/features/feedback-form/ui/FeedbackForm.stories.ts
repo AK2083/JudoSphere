@@ -83,3 +83,25 @@ export const KnownStatusGerman: Story = {
     await userEvent.click(canvas.getByRole('button', { name: feedbackFormDe.attachAction }))
   }
 }
+
+/** Feature-request tab with required fields visible. */
+export const FeatureRequest: Story = {
+  args: {
+    knownStatusOverride: null,
+    initialKind: 'feature_request',
+    openSource: 'status-bar'
+  },
+  globals: {
+    locale: LanguageCode.EN,
+    viewport: { value: 'desktop', isRotated: false }
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('tab', { name: feedbackFormEn.kindFeatureRequest })
+    ).toHaveAttribute('aria-selected', 'true')
+    await expect(canvas.getByLabelText(feedbackFormEn.titleLabel)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(feedbackFormEn.problemLabel)).toBeInTheDocument()
+    await userEvent.type(canvas.getByLabelText(feedbackFormEn.titleLabel), 'Queue on LAN')
+  }
+}

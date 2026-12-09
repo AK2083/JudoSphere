@@ -1,6 +1,11 @@
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue'
 
-import type { KnownFingerprint, KnownFingerprintStatus } from '@shared/api'
+import type {
+  FeedbackDraftImportance,
+  FeedbackDraftKind,
+  KnownFingerprint,
+  KnownFingerprintStatus
+} from '@shared/api'
 
 import { fetchKnownFingerprint } from '../api/fetchKnownFingerprint'
 import { sanitizeAttachedLogExtract } from '../api/sanitizeAttachedLogExtract'
@@ -8,12 +13,21 @@ import { saveFeedbackDraft, type SaveFeedbackDraftInput } from '../api/saveFeedb
 import { buildLogExcerptPayload } from './buildLogExcerptPayload'
 import { clampFeedbackNotes, FEEDBACK_NOTES_MAX_LENGTH } from './notesLimits'
 import {
+  type FeedbackFormOpenSource,
+  rememberFeedbackKindChoice,
+  resolveDefaultFeedbackKind
+} from './resolveDefaultFeedbackKind'
+import {
   type KnownStatusDisplay,
   knownStatusLabelKey,
   resolveKnownStatusDisplay
 } from './resolveKnownStatusDisplay'
 
 export { FEEDBACK_NOTES_MAX_LENGTH } from './notesLimits'
+export type { FeedbackFormOpenSource } from './resolveDefaultFeedbackKind'
+
+/** Max length for short feature-request text fields. */
+export const FEEDBACK_FEATURE_TEXT_MAX_LENGTH = 500
 
 /** Loader used by the form to read the local known-fingerprint cache. */
 export type LoadKnownFingerprint = (fingerprint: string) => Promise<KnownFingerprint | null>
@@ -33,6 +47,13 @@ export type AttachmentState = 'idle' | 'attaching' | 'attached' | 'error'
 /** Why the last attach attempt failed (when `attachmentState` is `error`). */
 export type AttachmentErrorReason = 'missing' | 'sanitize'
 
+function clampFeatureText(value: string): string {
+  if (value.length <= FEEDBACK_FEATURE_TEXT_MAX_LENGTH) {
+    return value
+  }
+  return value.slice(0, FEEDBACK_FEATURE_TEXT_MAX_LENGTH)
+}
+
 /** Options for the local feedback form composable. */
 export type UseFeedbackFormOptions = {
   /** Linked error fingerprint; when empty, known-status shows the “none” copy. */
@@ -41,6 +62,10 @@ export type UseFeedbackFormOptions = {
   initialNotes?: string
   /** Optional raw log extract from recovery / caller; sanitized before attach. */
   logExcerptRaw?: MaybeRefOrGetter<string | null | undefined>
+  /** Open source for default kind (recovery → Bug; status-bar → last choice / Bug). */
+  openSource?: MaybeRefOrGetter<FeedbackFormOpenSource | null | undefined>
+  /** Explicit initial kind (Storybook / tests); otherwise resolved from open context. */
+  initialKind?: FeedbackDraftKind | null
   /**
    * When `true`, skip the host read and use `knownStatusOverride` (including `null` → new).
    * Useful for Storybook and focused UI tests.
@@ -59,13 +84,30 @@ export type UseFeedbackFormOptions = {
 }
 
 /**
- * Feedback form state: notes, known-status, sanitized log attach, and local draft save.
+ * Feedback form state: kind tabs, notes / feature fields, known-status, attach, local draft save.
  * Explicit prepare/save only — no silent cloud upload.
  * @param options - Fingerprint binding, excerpt, overrides, and injectable host wrappers.
  * @returns Reactive form state, attachment/save feedback, and actions.
  */
 export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
+  const openSource = computed(() => toValue(options.openSource) ?? null)
+
+  const kind = ref<FeedbackDraftKind>(
+    resolveDefaultFeedbackKind({
+      initialKind: options.initialKind,
+      source: toValue(options.openSource) ?? null,
+      fingerprint: toValue(options.fingerprint)
+    })
+  )
+
   const notes = ref(clampFeedbackNotes(options.initialNotes ?? ''))
+  const title = ref('')
+  const problem = ref('')
+  const desiredOutcome = ref('')
+  const useCase = ref('')
+  const workaround = ref('')
+  const importance = ref<FeedbackDraftImportance | null>(null)
+
   const knownEntry = ref<KnownFingerprint | null>(null)
   const loadFailed = ref(false)
   const loadState = ref<'idle' | 'loading' | 'ready'>('idle')
@@ -131,8 +173,18 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
 
   const hasNotes = computed(() => notes.value.trim().length > 0)
 
-  /** Save is allowed only when notes and a sanitized extract are both present. */
-  const canPrepareSave = computed(() => hasNotes.value && hasAttachment.value)
+  const hasRequiredFeatureFields = computed(
+    () =>
+      title.value.trim().length > 0 &&
+      problem.value.trim().length > 0 &&
+      desiredOutcome.value.trim().length > 0 &&
+      useCase.value.trim().length > 0
+  )
+
+  /** Save is allowed when the active kind’s required fields are present. */
+  const canPrepareSave = computed(() =>
+    kind.value === 'bug' ? hasNotes.value && hasAttachment.value : hasRequiredFeatureFields.value
+  )
 
   /**
    * Reloads known-status from the **local** host cache only.
@@ -202,7 +254,7 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
   }
 
   /**
-   * Explicit prepare/save: persist a local SQLite draft with notes + sanitized extract.
+   * Explicit prepare/save: persist a local SQLite draft for the active kind.
    * Never uploads to the cloud; does not invent a log extract during save.
    * @returns Saved draft id when successful, otherwise `null`.
    */
@@ -215,13 +267,31 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
 
     const id = createDraftId()
     try {
-      await persistDraft({
-        id,
-        notes: notes.value,
-        fingerprint: fingerprint.value,
-        logExcerptJson: attachedExcerpt.value,
-        status: 'ready'
-      })
+      if (kind.value === 'bug') {
+        await persistDraft({
+          id,
+          kind: 'bug',
+          notes: notes.value,
+          fingerprint: fingerprint.value,
+          logExcerptJson: attachedExcerpt.value,
+          status: 'ready'
+        })
+      } else {
+        await persistDraft({
+          id,
+          kind: 'feature_request',
+          notes: notes.value,
+          fingerprint: null,
+          logExcerptJson: null,
+          status: 'ready',
+          title: title.value.trim(),
+          problem: problem.value.trim(),
+          desiredOutcome: desiredOutcome.value.trim(),
+          useCase: useCase.value.trim(),
+          workaround: workaround.value.trim() || null,
+          importance: importance.value
+        })
+      }
       lastSavedDraftId.value = id
       draftSaveFeedback.value = 'success'
       return id
@@ -233,6 +303,36 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
 
   function setNotes(value: string): void {
     notes.value = clampFeedbackNotes(value)
+  }
+
+  function setKind(next: FeedbackDraftKind): void {
+    kind.value = next
+    rememberFeedbackKindChoice(next, openSource.value ?? 'status-bar')
+    draftSaveFeedback.value = 'idle'
+  }
+
+  function setTitle(value: string): void {
+    title.value = clampFeatureText(value)
+  }
+
+  function setProblem(value: string): void {
+    problem.value = clampFeatureText(value)
+  }
+
+  function setDesiredOutcome(value: string): void {
+    desiredOutcome.value = clampFeatureText(value)
+  }
+
+  function setUseCase(value: string): void {
+    useCase.value = clampFeatureText(value)
+  }
+
+  function setWorkaround(value: string): void {
+    workaround.value = clampFeatureText(value)
+  }
+
+  function setImportance(value: FeedbackDraftImportance | null): void {
+    importance.value = value
   }
 
   watch(
@@ -254,9 +354,18 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
   )
 
   return {
+    kind,
     notes,
     notesMaxLength: FEEDBACK_NOTES_MAX_LENGTH,
+    featureTextMaxLength: FEEDBACK_FEATURE_TEXT_MAX_LENGTH,
+    title,
+    problem,
+    desiredOutcome,
+    useCase,
+    workaround,
+    importance,
     fingerprint,
+    openSource,
     knownEntry,
     knownDisplay,
     knownRemoteRef,
@@ -268,12 +377,20 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     attachmentErrorReason,
     hasAttachment,
     hasNotes,
+    hasRequiredFeatureFields,
     canPrepareSave,
     draftSaveFeedback,
     lastSavedDraftId,
     refreshKnownStatus,
     attachSanitizedLogExtract,
     prepareAndSaveDraft,
-    setNotes
+    setKind,
+    setNotes,
+    setTitle,
+    setProblem,
+    setDesiredOutcome,
+    setUseCase,
+    setWorkaround,
+    setImportance
   }
 }

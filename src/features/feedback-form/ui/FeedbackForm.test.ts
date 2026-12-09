@@ -57,6 +57,9 @@ describe('FeedbackForm', () => {
 
     expect(wrapper.get('#feedback-form-title').text()).toBe(feedbackFormEn.title)
     expect(wrapper.text()).toContain(feedbackFormEn.description)
+    expect(wrapper.get('[data-testid="feedback-form-kind-bug"]').text()).toBe(
+      feedbackFormEn.kindBug
+    )
     expect(wrapper.text()).toContain(feedbackFormEn.notesLabel)
     expect(wrapper.text()).toContain(feedbackFormEn.notesHelp)
     expect(wrapper.text()).toContain(feedbackFormEn.knownStatusLabel)
@@ -410,6 +413,53 @@ describe('FeedbackForm', () => {
           .value
       ).toBe('{"ok":true}')
     )
+
+    wrapper.unmount()
+  })
+
+  it('switches to feature-request fields and validates before save', async () => {
+    saveFeedbackDraft.mockReset()
+    saveFeedbackDraft.mockResolvedValue(undefined)
+
+    const wrapper = mountForm({ knownStatusOverride: null, initialKind: 'bug' })
+
+    await wrapper.get('[data-testid="feedback-form-kind-feature"]').trigger('click')
+    expect(wrapper.get('[data-testid="feedback-form-panel-feature"]').isVisible()).toBe(true)
+    expect(
+      wrapper.get('[data-testid="feedback-form-prepare"]').attributes('disabled')
+    ).toBeDefined()
+
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue on LAN')
+    await wrapper
+      .get('[data-testid="feedback-form-feature-problem"]')
+      .setValue('Staff leave the host')
+    await wrapper.get('[data-testid="feedback-form-feature-outcome"]').setValue('Read-only queue')
+    await wrapper.get('[data-testid="feedback-form-feature-use-case"]').setValue('Weigh-in morning')
+    await wrapper.get('[data-testid="feedback-form-feature-workaround"]').setValue('Paper list')
+    await wrapper.get('[data-testid="feedback-form-feature-importance"]').setValue('nice_to_have')
+    await wrapper.get('[data-testid="feedback-form-feature-importance"]').setValue('')
+
+    expect(
+      wrapper.get('[data-testid="feedback-form-prepare"]').attributes('disabled')
+    ).toBeUndefined()
+    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
+
+    await vi.waitFor(() => expect(saveFeedbackDraft).toHaveBeenCalled())
+    expect(saveFeedbackDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'feature_request',
+        title: 'Queue on LAN',
+        problem: 'Staff leave the host',
+        desiredOutcome: 'Read-only queue',
+        useCase: 'Weigh-in morning',
+        workaround: 'Paper list',
+        importance: null,
+        status: 'ready'
+      })
+    )
+
+    await wrapper.get('[data-testid="feedback-form-kind-bug"]').trigger('click')
+    expect(wrapper.get('[data-testid="feedback-form-panel-bug"]').isVisible()).toBe(true)
 
     wrapper.unmount()
   })

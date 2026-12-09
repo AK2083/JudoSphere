@@ -2,8 +2,12 @@ import { computed, readonly, ref } from 'vue'
 
 import type { KnownFingerprintStatus } from '@shared/api'
 
-/** How the feedback form was requested. */
-export type FeedbackFormOpenSource = 'status-bar' | 'recovery'
+import {
+  type FeedbackFormOpenSource,
+  resetLastFeedbackKindChoice
+} from './resolveDefaultFeedbackKind'
+
+export type { FeedbackFormOpenSource }
 
 /** Context passed into the shared feedback form when opening an entry point. */
 export type FeedbackFormOpenContext = {
@@ -27,6 +31,7 @@ export function resetFeedbackFormLauncher(): void {
   recoveryAvailable.value = false
   context.value = { source: 'status-bar' }
   pendingRecoveryContext.value = null
+  resetLastFeedbackKindChoice()
 }
 
 /**

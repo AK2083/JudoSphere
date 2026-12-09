@@ -13,6 +13,13 @@ export {
 export { clampFeedbackNotes, FEEDBACK_NOTES_MAX_LENGTH } from './model/notesLimits'
 export { notifyFeedbackFailureRecovery } from './model/notifyFeedbackFailureRecovery'
 export {
+  getLastFeedbackKindChoice,
+  rememberFeedbackKindChoice,
+  resetLastFeedbackKindChoice,
+  resolveDefaultFeedbackKind,
+  type ResolveDefaultFeedbackKindInput
+} from './model/resolveDefaultFeedbackKind'
+export {
   type KnownStatusDisplay,
   knownStatusLabelKey,
   resolveKnownStatusDisplay
@@ -21,6 +28,7 @@ export {
   type AttachmentErrorReason,
   type AttachmentState,
   type DraftSaveFeedback,
+  FEEDBACK_FEATURE_TEXT_MAX_LENGTH,
   type LoadKnownFingerprint,
   type SanitizeLogExtractFn,
   type SaveFeedbackDraftFn,

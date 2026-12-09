@@ -19,11 +19,13 @@ const formBind = computed(() => {
     fingerprint: string | null | undefined
     initialNotes: string | undefined
     logExcerptRaw: string | null | undefined
+    openSource: typeof current.source
     knownStatusOverride?: typeof current.knownStatusOverride
   } = {
     fingerprint: current.fingerprint,
     initialNotes: current.initialNotes,
-    logExcerptRaw: current.logExcerptRaw
+    logExcerptRaw: current.logExcerptRaw,
+    openSource: current.source
   }
   if (current.knownStatusOverride !== undefined) {
     base.knownStatusOverride = current.knownStatusOverride
