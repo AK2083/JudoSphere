@@ -33,6 +33,12 @@ export type PreprocessResult = {
 /** Local-only feedback draft lifecycle (no upload in this milestone). */
 export type FeedbackDraftStatus = 'pending' | 'ready' | 'discarded'
 
+/** Intake kind stored on local feedback drafts. */
+export type FeedbackDraftKind = 'bug' | 'feature_request'
+
+/** Optional importance for feature-request drafts. */
+export type FeedbackDraftImportance = 'nice_to_have' | 'event_blocking'
+
 /** Input for inserting an error/report event. */
 export type NewErrorEvent = {
   id: string
@@ -94,19 +100,34 @@ export type KnownFingerprint = {
 /** Upsert payload for a local feedback draft. */
 export type FeedbackDraftWrite = {
   id: string
+  /** Defaults to `bug` on the host when omitted. */
+  kind?: FeedbackDraftKind
   fingerprint?: string | null
   notes: string
   logExcerptJson?: string | null
   status: FeedbackDraftStatus
+  title?: string | null
+  problem?: string | null
+  desiredOutcome?: string | null
+  useCase?: string | null
+  workaround?: string | null
+  importance?: FeedbackDraftImportance | null
 }
 
 /** Stored feedback draft row. */
 export type FeedbackDraft = {
   id: string
+  kind: FeedbackDraftKind
   fingerprint: string | null
   notes: string
   logExcerptJson: string | null
   status: FeedbackDraftStatus
+  title: string | null
+  problem: string | null
+  desiredOutcome: string | null
+  useCase: string | null
+  workaround: string | null
+  importance: FeedbackDraftImportance | null
   createdAt: string
   updatedAt: string
 }

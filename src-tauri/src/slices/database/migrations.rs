@@ -19,6 +19,11 @@ const MIGRATIONS: &[Migration] = &[
         description: "error_report_state",
         sql: include_str!("migrations/V002__error_report_state.sql"),
     },
+    Migration {
+        version: 3,
+        description: "feedback_draft_feature_request",
+        sql: include_str!("migrations/V003__feedback_draft_feature_request.sql"),
+    },
 ];
 
 /// Ensures the migrations table exists and applies pending migrations in order.
@@ -89,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn run_applies_v001_and_v002_and_is_idempotent() {
+    fn run_applies_v001_through_v003_and_is_idempotent() {
         let conn = open_migrated();
 
         assert!(table_exists(&conn, "app_kv"));
@@ -107,7 +112,18 @@ mod tests {
                 .collect::<Result<_, _>>()
                 .expect("rows")
         };
-        assert_eq!(versions, vec![1, 2]);
+        assert_eq!(versions, vec![1, 2, 3]);
+
+        let has_title: bool = conn
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM pragma_table_info('feedback_drafts') WHERE name = 'title'
+                 )",
+                [],
+                |row| row.get(0),
+            )
+            .expect("title column");
+        assert!(has_title);
 
         run(&conn).expect("second run");
         let count: i64 = conn
@@ -115,7 +131,62 @@ mod tests {
                 row.get(0)
             })
             .expect("count");
-        assert_eq!(count, 2);
+        assert_eq!(count, 3);
+    }
+
+    #[test]
+    fn v003_backfills_kind_bug_on_existing_drafts() {
+        let conn = Connection::open_in_memory().expect("in-memory sqlite");
+        conn.execute_batch("PRAGMA foreign_keys = ON;")
+            .expect("pragma");
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY NOT NULL,
+                description TEXT NOT NULL,
+                applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );",
+        )
+        .expect("schema_migrations");
+        conn.execute_batch(include_str!("migrations/V001__create_app_kv.sql"))
+            .expect("v001");
+        conn.execute(
+            "INSERT INTO schema_migrations (version, description) VALUES (1, 'create_app_kv')",
+            [],
+        )
+        .expect("mark v1");
+        conn.execute_batch(include_str!("migrations/V002__error_report_state.sql"))
+            .expect("v002");
+        conn.execute(
+            "INSERT INTO schema_migrations (version, description) VALUES (2, 'error_report_state')",
+            [],
+        )
+        .expect("mark v2");
+        conn.execute(
+            "INSERT INTO feedback_drafts (id, notes, status) VALUES ('draft-old', 'hall', 'pending')",
+            [],
+        )
+        .expect("seed pre-v003 draft");
+
+        run(&conn).expect("apply v003");
+
+        let kind: String = conn
+            .query_row(
+                "SELECT kind FROM feedback_drafts WHERE id = 'draft-old'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("kind");
+        assert_eq!(kind, "bug");
+        let versions: Vec<i64> = {
+            let mut stmt = conn
+                .prepare("SELECT version FROM schema_migrations ORDER BY version")
+                .expect("prepare");
+            stmt.query_map([], |row| row.get(0))
+                .expect("query")
+                .collect::<Result<_, _>>()
+                .expect("rows")
+        };
+        assert_eq!(versions, vec![1, 2, 3]);
     }
 
     #[test]

@@ -3,9 +3,9 @@
 use rusqlite::{Connection, OptionalExtension, params};
 
 use super::types::{
-    ErrorEvent, FeedbackDraft, FeedbackDraftStatus, FeedbackDraftWrite, FingerprintGate,
-    FingerprintGateWrite, KnownFingerprint, KnownFingerprintStatus, KnownFingerprintWrite,
-    NewErrorEvent,
+    ErrorEvent, FeedbackDraft, FeedbackDraftImportance, FeedbackDraftKind, FeedbackDraftStatus,
+    FeedbackDraftWrite, FingerprintGate, FingerprintGateWrite, KnownFingerprint,
+    KnownFingerprintStatus, KnownFingerprintWrite, NewErrorEvent,
 };
 
 fn require_non_empty(field: &str, value: &str) -> Result<(), String> {
@@ -312,34 +312,168 @@ pub fn get_known_fingerprint(
     .transpose()
 }
 
+fn trim_optional_text(value: &Option<String>) -> Option<String> {
+    value.as_ref().and_then(|raw| {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed.to_string())
+        }
+    })
+}
+
+fn require_feature_request_fields(draft: &FeedbackDraftWrite) -> Result<(), String> {
+    for (field, value) in [
+        ("title", &draft.title),
+        ("problem", &draft.problem),
+        ("desired_outcome", &draft.desired_outcome),
+        ("use_case", &draft.use_case),
+    ] {
+        match value.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+            Some(_) => {}
+            None => return Err(format!("{field} must not be empty for feature_request drafts")),
+        }
+    }
+    Ok(())
+}
+
+type FeedbackDraftRow = (
+    String,
+    String,
+    Option<String>,
+    String,
+    Option<String>,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    String,
+    String,
+);
+
+fn map_feedback_draft_row(
+    (
+        id,
+        kind_raw,
+        fingerprint,
+        notes,
+        log_excerpt_json,
+        status_raw,
+        title,
+        problem,
+        desired_outcome,
+        use_case,
+        workaround,
+        importance_raw,
+        created_at,
+        updated_at,
+    ): FeedbackDraftRow,
+) -> Result<FeedbackDraft, String> {
+    let importance = match importance_raw.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+        None => None,
+        Some(value) => Some(FeedbackDraftImportance::parse(value)?),
+    };
+    Ok(FeedbackDraft {
+        id,
+        kind: FeedbackDraftKind::parse(&kind_raw)?,
+        fingerprint,
+        notes,
+        log_excerpt_json,
+        status: FeedbackDraftStatus::parse(&status_raw)?,
+        title,
+        problem,
+        desired_outcome,
+        use_case,
+        workaround,
+        importance,
+        created_at,
+        updated_at,
+    })
+}
+
+fn read_feedback_draft_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<FeedbackDraftRow> {
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(4)?,
+        row.get(5)?,
+        row.get(6)?,
+        row.get(7)?,
+        row.get(8)?,
+        row.get(9)?,
+        row.get(10)?,
+        row.get(11)?,
+        row.get(12)?,
+        row.get(13)?,
+    ))
+}
+
+const FEEDBACK_DRAFT_SELECT: &str = "SELECT id, kind, fingerprint, notes, log_excerpt_json, status,
+            title, problem, desired_outcome, use_case, workaround, importance,
+            created_at, updated_at
+     FROM feedback_drafts";
+
 /// Inserts or updates a local feedback draft.
 ///
 /// `log_excerpt_json` is sanitized with the shared logging redact rules before persist
-/// so attach never stores a raw unsanitized dump.
+/// so attach never stores a raw unsanitized dump. Feature-request drafts require title /
+/// problem / desired_outcome / use_case; no cloud upload happens here.
 pub fn upsert_feedback_draft(conn: &Connection, draft: &FeedbackDraftWrite) -> Result<(), String> {
     require_non_empty("id", &draft.id)?;
+    if draft.kind == FeedbackDraftKind::FeatureRequest {
+        require_feature_request_fields(draft)?;
+    }
 
     let log_excerpt_json = draft
         .log_excerpt_json
         .as_ref()
         .map(|raw| super::sanitize_attached_log_excerpt(raw));
 
+    let title = trim_optional_text(&draft.title);
+    let problem = trim_optional_text(&draft.problem);
+    let desired_outcome = trim_optional_text(&draft.desired_outcome);
+    let use_case = trim_optional_text(&draft.use_case);
+    let workaround = trim_optional_text(&draft.workaround);
+    let importance = draft.importance.map(FeedbackDraftImportance::as_str);
+
     conn.execute(
         "INSERT INTO feedback_drafts (
-            id, fingerprint, notes, log_excerpt_json, status, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, datetime('now'), datetime('now'))
+            id, kind, fingerprint, notes, log_excerpt_json, status,
+            title, problem, desired_outcome, use_case, workaround, importance,
+            created_at, updated_at
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, datetime('now'), datetime('now'))
          ON CONFLICT(id) DO UPDATE SET
+           kind = excluded.kind,
            fingerprint = excluded.fingerprint,
            notes = excluded.notes,
            log_excerpt_json = excluded.log_excerpt_json,
            status = excluded.status,
+           title = excluded.title,
+           problem = excluded.problem,
+           desired_outcome = excluded.desired_outcome,
+           use_case = excluded.use_case,
+           workaround = excluded.workaround,
+           importance = excluded.importance,
            updated_at = datetime('now')",
         params![
             draft.id,
+            draft.kind.as_str(),
             draft.fingerprint,
             draft.notes,
             log_excerpt_json,
-            draft.status.as_str()
+            draft.status.as_str(),
+            title,
+            problem,
+            desired_outcome,
+            use_case,
+            workaround,
+            importance
         ],
     )
     .map_err(|error| error.to_string())?;
@@ -350,36 +484,13 @@ pub fn upsert_feedback_draft(conn: &Connection, draft: &FeedbackDraftWrite) -> R
 pub fn get_feedback_draft(conn: &Connection, id: &str) -> Result<Option<FeedbackDraft>, String> {
     require_non_empty("id", id)?;
     conn.query_row(
-        "SELECT id, fingerprint, notes, log_excerpt_json, status, created_at, updated_at
-         FROM feedback_drafts WHERE id = ?1",
+        &format!("{FEEDBACK_DRAFT_SELECT} WHERE id = ?1"),
         [id],
-        |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, String>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, String>(4)?,
-                row.get::<_, String>(5)?,
-                row.get::<_, String>(6)?,
-            ))
-        },
+        read_feedback_draft_row,
     )
     .optional()
     .map_err(|error| error.to_string())?
-    .map(
-        |(id, fingerprint, notes, log_excerpt_json, status_raw, created_at, updated_at)| {
-            Ok(FeedbackDraft {
-                id,
-                fingerprint,
-                notes,
-                log_excerpt_json,
-                status: FeedbackDraftStatus::parse(&status_raw)?,
-                created_at,
-                updated_at,
-            })
-        },
-    )
+    .map(map_feedback_draft_row)
     .transpose()
 }
 
@@ -389,41 +500,21 @@ pub fn list_feedback_drafts_by_status(
     status: &FeedbackDraftStatus,
 ) -> Result<Vec<FeedbackDraft>, String> {
     let mut statement = conn
-        .prepare(
-            "SELECT id, fingerprint, notes, log_excerpt_json, status, created_at, updated_at
-             FROM feedback_drafts
+        .prepare(&format!(
+            "{FEEDBACK_DRAFT_SELECT}
              WHERE status = ?1
-             ORDER BY updated_at DESC, created_at DESC",
-        )
+             ORDER BY updated_at DESC, created_at DESC"
+        ))
         .map_err(|error| error.to_string())?;
 
     let rows = statement
-        .query_map([status.as_str()], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, String>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, String>(4)?,
-                row.get::<_, String>(5)?,
-                row.get::<_, String>(6)?,
-            ))
-        })
+        .query_map([status.as_str()], read_feedback_draft_row)
         .map_err(|error| error.to_string())?;
 
     let mut drafts = Vec::new();
     for row in rows {
-        let (id, fingerprint, notes, log_excerpt_json, status_raw, created_at, updated_at) =
-            row.map_err(|error| error.to_string())?;
-        drafts.push(FeedbackDraft {
-            id,
-            fingerprint,
-            notes,
-            log_excerpt_json,
-            status: FeedbackDraftStatus::parse(&status_raw)?,
-            created_at,
-            updated_at,
-        });
+        let mapped = map_feedback_draft_row(row.map_err(|error| error.to_string())?)?;
+        drafts.push(mapped);
     }
     Ok(drafts)
 }
@@ -639,45 +730,69 @@ mod tests {
         assert_eq!(kept.remote_ref.as_deref(), Some("GH-9"));
     }
 
+    fn bug_draft_write(
+        id: &str,
+        fingerprint: Option<&str>,
+        notes: &str,
+        excerpt: Option<&str>,
+        status: FeedbackDraftStatus,
+    ) -> FeedbackDraftWrite {
+        FeedbackDraftWrite {
+            id: id.into(),
+            kind: FeedbackDraftKind::Bug,
+            fingerprint: fingerprint.map(str::to_string),
+            notes: notes.into(),
+            log_excerpt_json: excerpt.map(str::to_string),
+            status,
+            title: None,
+            problem: None,
+            desired_outcome: None,
+            use_case: None,
+            workaround: None,
+            importance: None,
+        }
+    }
+
     #[test]
     fn feedback_draft_round_trip_and_list_by_status() {
         let conn = open_db();
         upsert_feedback_draft(
             &conn,
-            &FeedbackDraftWrite {
-                id: "draft-1".into(),
-                fingerprint: Some("fp-a".into()),
-                notes: "mat 2 crashed".into(),
-                log_excerpt_json: Some(r#"{"lines":[]}"#.into()),
-                status: FeedbackDraftStatus::Pending,
-            },
+            &bug_draft_write(
+                "draft-1",
+                Some("fp-a"),
+                "mat 2 crashed",
+                Some(r#"{"lines":[]}"#),
+                FeedbackDraftStatus::Pending,
+            ),
         )
         .unwrap();
         upsert_feedback_draft(
             &conn,
-            &FeedbackDraftWrite {
-                id: "draft-2".into(),
-                fingerprint: None,
-                notes: "ready to send later".into(),
-                log_excerpt_json: None,
-                status: FeedbackDraftStatus::Ready,
-            },
+            &bug_draft_write(
+                "draft-2",
+                None,
+                "ready to send later",
+                None,
+                FeedbackDraftStatus::Ready,
+            ),
         )
         .unwrap();
 
         let pending = list_feedback_drafts_by_status(&conn, &FeedbackDraftStatus::Pending).unwrap();
         assert_eq!(pending.len(), 1);
         assert_eq!(pending[0].id, "draft-1");
+        assert_eq!(pending[0].kind, FeedbackDraftKind::Bug);
 
         upsert_feedback_draft(
             &conn,
-            &FeedbackDraftWrite {
-                id: "draft-1".into(),
-                fingerprint: Some("fp-a".into()),
-                notes: "updated".into(),
-                log_excerpt_json: None,
-                status: FeedbackDraftStatus::Discarded,
-            },
+            &bug_draft_write(
+                "draft-1",
+                Some("fp-a"),
+                "updated",
+                None,
+                FeedbackDraftStatus::Discarded,
+            ),
         )
         .unwrap();
 
@@ -688,19 +803,78 @@ mod tests {
     }
 
     #[test]
-    fn feedback_draft_attach_persists_sanitized_log_excerpt_only() {
+    fn feature_request_draft_round_trips_in_same_queue() {
         let conn = open_db();
         upsert_feedback_draft(
             &conn,
             &FeedbackDraftWrite {
-                id: "draft-secret".into(),
-                fingerprint: Some("fp-s".into()),
-                notes: "organizer note without secrets".into(),
-                log_excerpt_json: Some(
-                    r#"{"pin":"4242","token":"leak","message":"mat-2 boom"}"#.into(),
-                ),
+                id: "draft-fr".into(),
+                kind: FeedbackDraftKind::FeatureRequest,
+                fingerprint: None,
+                notes: "desk note".into(),
+                log_excerpt_json: None,
                 status: FeedbackDraftStatus::Pending,
+                title: Some("  Queue on LAN  ".into()),
+                problem: Some("Staff leave the host".into()),
+                desired_outcome: Some("Read-only queue".into()),
+                use_case: Some("Weigh-in morning".into()),
+                workaround: Some("  paper  ".into()),
+                importance: Some(FeedbackDraftImportance::EventBlocking),
             },
+        )
+        .unwrap();
+
+        let pending = list_feedback_drafts_by_status(&conn, &FeedbackDraftStatus::Pending).unwrap();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].kind, FeedbackDraftKind::FeatureRequest);
+        assert_eq!(pending[0].title.as_deref(), Some("Queue on LAN"));
+        assert_eq!(pending[0].workaround.as_deref(), Some("paper"));
+        assert_eq!(
+            pending[0].importance,
+            Some(FeedbackDraftImportance::EventBlocking)
+        );
+
+        let loaded = get_feedback_draft(&conn, "draft-fr").unwrap().unwrap();
+        assert_eq!(loaded.desired_outcome.as_deref(), Some("Read-only queue"));
+        assert!(loaded.fingerprint.is_none());
+    }
+
+    #[test]
+    fn feature_request_draft_rejects_missing_fields() {
+        let conn = open_db();
+        let err = upsert_feedback_draft(
+            &conn,
+            &FeedbackDraftWrite {
+                id: "draft-bad".into(),
+                kind: FeedbackDraftKind::FeatureRequest,
+                fingerprint: None,
+                notes: String::new(),
+                log_excerpt_json: None,
+                status: FeedbackDraftStatus::Ready,
+                title: Some("Title".into()),
+                problem: None,
+                desired_outcome: Some("Outcome".into()),
+                use_case: Some("Use".into()),
+                workaround: None,
+                importance: None,
+            },
+        )
+        .unwrap_err();
+        assert!(err.contains("problem"));
+    }
+
+    #[test]
+    fn feedback_draft_attach_persists_sanitized_log_excerpt_only() {
+        let conn = open_db();
+        upsert_feedback_draft(
+            &conn,
+            &bug_draft_write(
+                "draft-secret",
+                Some("fp-s"),
+                "organizer note without secrets",
+                Some(r#"{"pin":"4242","token":"leak","message":"mat-2 boom"}"#),
+                FeedbackDraftStatus::Pending,
+            ),
         )
         .unwrap();
 

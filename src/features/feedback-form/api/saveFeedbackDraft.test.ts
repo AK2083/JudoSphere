@@ -18,7 +18,7 @@ describe('saveFeedbackDraft', () => {
     upsertFeedbackDraft.mockResolvedValue(undefined)
   })
 
-  it('persists a ready local draft with sanitized excerpt', async () => {
+  it('persists a ready local bug draft with sanitized excerpt', async () => {
     await saveFeedbackDraft({
       id: 'draft-1',
       notes: 'mat desk',
@@ -28,14 +28,21 @@ describe('saveFeedbackDraft', () => {
 
     expect(upsertFeedbackDraft).toHaveBeenCalledWith({
       id: 'draft-1',
+      kind: 'bug',
       notes: 'mat desk',
       fingerprint: 'fp-a',
       logExcerptJson: '{"kind":"x"}',
-      status: 'ready'
+      status: 'ready',
+      title: null,
+      problem: null,
+      desiredOutcome: null,
+      useCase: null,
+      workaround: null,
+      importance: null
     })
   })
 
-  it('defaults missing optional fields for a local-only draft', async () => {
+  it('defaults missing optional fields for a local-only bug draft', async () => {
     await saveFeedbackDraft({
       id: 'draft-2',
       notes: 'notes only',
@@ -44,10 +51,47 @@ describe('saveFeedbackDraft', () => {
 
     expect(upsertFeedbackDraft).toHaveBeenCalledWith({
       id: 'draft-2',
+      kind: 'bug',
       notes: 'notes only',
       fingerprint: null,
       logExcerptJson: null,
-      status: 'pending'
+      status: 'pending',
+      title: null,
+      problem: null,
+      desiredOutcome: null,
+      useCase: null,
+      workaround: null,
+      importance: null
+    })
+  })
+
+  it('persists feature-request fields without uploading', async () => {
+    await saveFeedbackDraft({
+      id: 'draft-fr',
+      kind: 'feature_request',
+      notes: 'desk',
+      status: 'pending',
+      title: 'Queue on LAN',
+      problem: 'Staff leave the host',
+      desiredOutcome: 'Read-only queue',
+      useCase: 'Weigh-in morning',
+      workaround: 'Paper',
+      importance: 'event_blocking'
+    })
+
+    expect(upsertFeedbackDraft).toHaveBeenCalledWith({
+      id: 'draft-fr',
+      kind: 'feature_request',
+      notes: 'desk',
+      fingerprint: null,
+      logExcerptJson: null,
+      status: 'pending',
+      title: 'Queue on LAN',
+      problem: 'Staff leave the host',
+      desiredOutcome: 'Read-only queue',
+      useCase: 'Weigh-in morning',
+      workaround: 'Paper',
+      importance: 'event_blocking'
     })
   })
 })

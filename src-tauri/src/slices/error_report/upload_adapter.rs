@@ -120,7 +120,7 @@ mod tests {
     use crate::slices::error_report::store::{
         bump_fingerprint_occurrence, upsert_feedback_draft,
     };
-    use crate::slices::error_report::types::FeedbackDraftWrite;
+    use crate::slices::error_report::types::{FeedbackDraftKind, FeedbackDraftWrite};
 
     fn open_db() -> Connection {
         let conn = Connection::open_in_memory().expect("in-memory sqlite");
@@ -142,10 +142,17 @@ mod tests {
             conn,
             &FeedbackDraftWrite {
                 id: id.into(),
+                kind: FeedbackDraftKind::Bug,
                 fingerprint: fingerprint.map(str::to_string),
                 notes: notes.into(),
                 log_excerpt_json: excerpt.map(str::to_string),
                 status,
+                title: None,
+                problem: None,
+                desired_outcome: None,
+                use_case: None,
+                workaround: None,
+                importance: None,
             },
         )
         .unwrap();
@@ -241,10 +248,17 @@ mod tests {
     fn map_draft_rejects_missing_fingerprint() {
         let draft = FeedbackDraft {
             id: "d".into(),
+            kind: FeedbackDraftKind::Bug,
             fingerprint: None,
             notes: String::new(),
             log_excerpt_json: None,
             status: FeedbackDraftStatus::Ready,
+            title: None,
+            problem: None,
+            desired_outcome: None,
+            use_case: None,
+            workaround: None,
+            importance: None,
             created_at: "t".into(),
             updated_at: "t".into(),
         };

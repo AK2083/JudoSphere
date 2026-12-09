@@ -23,6 +23,8 @@ export type {
   ErrorEvent,
   ErrorFingerprintInput,
   FeedbackDraft,
+  FeedbackDraftImportance,
+  FeedbackDraftKind,
   FeedbackDraftStatus,
   FeedbackDraftWrite,
   FingerprintGate,
