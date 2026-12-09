@@ -64,3 +64,53 @@ comment on table public.report_intake_events is
 
 comment on table public.report_fingerprint_aggregates is
   'Bug catalog: one folded row per fingerprint (status, counts, optional remote_ref for host sync). Excerpts live on report_intake_events. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
+
+-- Maintainer readability (Feature #139 / Task #170): typed views so operators can triage
+-- without hand-decoding JSON blobs. security_invoker keeps underlying table RLS in force;
+-- only service_role may SELECT these views (anon/authenticated revoked).
+create or replace view public.report_intake_receipts_readable
+with (security_invoker = true) as
+select
+  e.id,
+  e.event_id,
+  e.fingerprint,
+  e.occurrence,
+  e.contract_version,
+  e.log_excerpt,
+  e.app_version,
+  e.user_notes,
+  e.received_at,
+  a.status as catalog_status,
+  a.remote_ref,
+  a.occurrence_count as catalog_occurrence_count,
+  a.first_seen as catalog_first_seen
+from public.report_intake_events e
+left join public.report_fingerprint_aggregates a
+  on a.fingerprint = e.fingerprint;
+
+create or replace view public.report_intake_catalog_readable
+with (security_invoker = true) as
+select
+  a.fingerprint,
+  a.occurrence_count,
+  a.first_seen,
+  a.status,
+  a.remote_ref,
+  a.updated_at,
+  (
+    select max(e.received_at)
+    from public.report_intake_events e
+    where e.fingerprint = a.fingerprint
+  ) as last_received_at
+from public.report_fingerprint_aggregates a;
+
+comment on view public.report_intake_receipts_readable is
+  'Maintainer triage: one row per accepted receipt with catalog status/remote_ref joined. Query with service role; order by received_at desc.';
+
+comment on view public.report_intake_catalog_readable is
+  'Maintainer triage: one row per fingerprint with last_received_at from receipts. Query with service role.';
+
+revoke all on table public.report_intake_receipts_readable from anon, authenticated;
+revoke all on table public.report_intake_catalog_readable from anon, authenticated;
+grant select on table public.report_intake_receipts_readable to service_role;
+grant select on table public.report_intake_catalog_readable to service_role;

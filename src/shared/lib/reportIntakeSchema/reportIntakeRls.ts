@@ -7,12 +7,19 @@
 import {
   isReportIntakeMigrationFileName,
   REPORT_FINGERPRINT_AGGREGATE_TABLE,
+  REPORT_INTAKE_CATALOG_READABLE_VIEW,
   REPORT_INTAKE_EVENT_TABLE,
   REPORT_INTAKE_MIGRATION_SUFFIX,
+  REPORT_INTAKE_RECEIPTS_READABLE_VIEW,
   type ReportIntakeSchemaIssue
 } from './reportIntakeSchema'
 
 const INTAKE_TABLES = [REPORT_INTAKE_EVENT_TABLE, REPORT_FINGERPRINT_AGGREGATE_TABLE] as const
+
+const INTAKE_READABLE_VIEWS = [
+  REPORT_INTAKE_RECEIPTS_READABLE_VIEW,
+  REPORT_INTAKE_CATALOG_READABLE_VIEW
+] as const
 
 function hasRlsEnabled(sql: string, table: string): boolean {
   const pattern = new RegExp(
@@ -33,6 +40,14 @@ function hasRevokeFromClientRoles(sql: string, table: string): boolean {
 function hasServiceRoleGrant(sql: string, table: string): boolean {
   const pattern = new RegExp(
     `grant\\s+[\\w\\s,]+\\s+on\\s+table\\s+(?:public\\.)?${table}\\s+to\\s+service_role`,
+    'i'
+  )
+  return pattern.test(sql)
+}
+
+function hasServiceRoleSelectOnView(sql: string, view: string): boolean {
+  const pattern = new RegExp(
+    `grant\\s+select\\s+on\\s+table\\s+(?:public\\.)?${view}\\s+to\\s+service_role`,
     'i'
   )
   return pattern.test(sql)
@@ -86,6 +101,21 @@ export function validateReportIntakeRlsMigrationSql(sql: string): ReportIntakeSc
       issues.push({
         code: 'missing_service_role_grant',
         detail: `Expected grant on ${table} to service_role`
+      })
+    }
+  }
+
+  for (const view of INTAKE_READABLE_VIEWS) {
+    if (!hasRevokeFromClientRoles(trimmed, view)) {
+      issues.push({
+        code: 'missing_view_revoke',
+        detail: `Expected revoke all on ${view} from anon, authenticated`
+      })
+    }
+    if (!hasServiceRoleSelectOnView(trimmed, view)) {
+      issues.push({
+        code: 'missing_view_service_role_grant',
+        detail: `Expected grant select on ${view} to service_role`
       })
     }
   }

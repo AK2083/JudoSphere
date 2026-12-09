@@ -1,7 +1,15 @@
 {
-  "_comment": "Single source of truth for competition-day Persona options. Edit this file, then run: python3 .workflow/feature-task/sync_personas.py render && python3 .workflow/feature-task/sync_personas.py sync. Do not rename option names lightly — Cursor and GitHub Planning share them.",
+  "_comment": "Single source of truth for Persona options (competition-day roles + Maintainer). Edit this file, then run: python3 .workflow/feature-task/sync_personas.py render && python3 .workflow/feature-task/sync_personas.py sync. Do not rename option names lightly — Cursor and GitHub Planning share them.",
   "fieldName": "Persona",
   "personas": [
+    {
+      "name": "Maintainer",
+      "color": "BLUE",
+      "description": "Owns product ops outside the hall: cloud intake, Supabase/GitHub, releases, schema, and operator docs. Not a competition-day role at the venue.",
+      "summary": "Product/ops owner outside competition day",
+      "surface": "Operator-side tooling and docs (not hall UI)",
+      "constraints": "No hall-staff Supabase/GitHub login; keep service-role and tokens server-side; do not invent competition-day UI for maintainer work"
+    },
     {
       "name": "Tournament director",
       "color": "BLUE",

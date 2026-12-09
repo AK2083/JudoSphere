@@ -1,5 +1,6 @@
 /**
- * Paths and Storage deferral flags for report intake operator docs (Feature #135 / Task #147).
+ * Paths and Storage deferral flags for report intake operator docs
+ * (Feature #135 / Task #147; readability path Feature #139 / Task #170).
  */
 
 /** Repo-relative path to the maintainer schema reference. */
@@ -14,17 +15,31 @@ export const REPORT_UPLOAD_CONTRACT_DOC_PATH = 'docs/report-upload-contract.md'
  */
 export const REPORT_INTAKE_STORAGE_DEFERRED = true as const
 
-/** Heading / phrases the schema doc must contain for Task #147 acceptance. */
+/** Heading / phrases the schema doc must contain for Task #147 / #170 / #171 / #172 acceptance. */
 export const REPORT_INTAKE_SCHEMA_DOC_REQUIRED_PHRASES = [
   'report_intake_events',
   'report_fingerprint_aggregates',
+  'report_intake_receipts_readable',
+  'report_intake_catalog_readable',
+  'Maintainer readability path',
+  'Failure & retry visibility',
+  'scope: "report-intake"',
+  'rate_limited',
+  'Pending locally vs accepted in cloud',
+  'accepted in cloud',
+  'Operator access boundaries & stored data',
+  'Operators remain responsible',
+  'GDPR compliant',
+  'do not need a Supabase dashboard or GitHub',
+  'operator-side only',
   'service role',
   'Edge Function',
   'deferred',
   'Privacy minimization',
   'GITHUB_TOKEN',
   'GITHUB_REPOSITORY',
-  'remote_ref'
+  'remote_ref',
+  'Maintainer'
 ] as const
 
 /** One schema-doc contract violation found by {@link validateReportIntakeSchemaDoc}. */

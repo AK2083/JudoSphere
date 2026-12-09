@@ -30,7 +30,7 @@ branch shape for Feature work.
 
 When implementing that Feature:
 
-0. **Ensure Tasks exist** for the Feature id from the branch (GitHub Task sub-issues in build order). If none exist yet, **create them first** before writing product code — follow the project skill `create-feature-tasks` (hook = when/why; skill = how). Creating Tasks sets the **Feature** project Status to **In progress**; do **not** set any Task to In progress yet.
+0. **Ensure Tasks exist** for the Feature id from the branch (GitHub Task sub-issues in build order). If none exist yet, **create them first** before writing product code — follow the project skill `create-feature-tasks` (hook = when/why; skill = how). Creating Tasks sets the **Feature** project Status to **In progress**, then primes Planning/Roadmap fields via `engine.py prime-feature-fields` (Priority empty; Size/Estimate/Severity/Persona from agent; Iteration/dates/Team/Quarter from engine); do **not** set any Task to In progress yet.
 1. **Immediately after Tasks are created** (same turn): follow skill `brief-active-task`. Write a **top-down knowledge briefing** in the user-visible reply: **compact Summary**, then **more thorough** sections (problem → outcome → build steps → repo starting point → done-when) in plain language — no buzzword checklists. Do **not** wait until implementation starts; do **not** call `start-task` here.
 2. Load the Feature and its Task sub-issues (order = ascending issue number).
 3. Work on **exactly one** Task at a time: the first open / not-done Task. **Only when you begin implementing that Task**, set its project Status to **In progress** (`engine.py start-task`). Creating Tasks or loading context must not mark a Task In progress. No mandatory briefing at `start-task` — that already happened at Task creation.
@@ -78,6 +78,15 @@ def load_config() -> dict[str, Any]:
         "requireCommitApproval": True,
         "stateFile": ".workflow/feature-task/state.json",
         "logFile": ".workflow/feature-task/workflow.log",
+        "primeFeatureFields": {
+            "enabled": True,
+            "teamName": "Strawhead Pirates",
+            "workdayStartHour": 9,
+            "workdayEndHour": 22,
+            "includeWeekends": False,
+            "timezone": "Europe/Berlin",
+            "leavePriorityEmpty": True,
+        },
     }
     raw = read_json(CONFIG_PATH)
     # Ignore documentation-only keys from config.example.json (e.g. "_comments").
@@ -1663,6 +1672,12 @@ def main(argv: list[str]) -> int:
         print(json.dumps(results if len(results) > 1 else results[0], indent=2))
         return 0 if all(item.get("ok") or item.get("skipped") for item in results) else 1
 
+    if len(argv) >= 2 and argv[1] == "prime-feature-fields":
+        # After Task creation: fill Planning (+ Roadmap for Feature/Bug) fields.
+        import prime_feature_fields as _prime
+
+        return _prime.run_cli(argv[2:])
+
     if len(argv) >= 2 and argv[1] == "cursor":
         mode = argv[2] if len(argv) >= 3 else ""
         payload = read_stdin_json()
@@ -1683,7 +1698,7 @@ def main(argv: list[str]) -> int:
     print(
         "usage: engine.py [mark-done|set-feature <n>|from-branch|next-context [n]|"
         "mark-feature-in-progress [n]|start-task [n]|orient-task [n]|"
-        "ensure-task-projects <n> [n…]|cursor <mode>]",
+        "ensure-task-projects <n> [n…]|prime-feature-fields <n> [flags]|cursor <mode>]",
         file=sys.stderr,
     )
     return 2

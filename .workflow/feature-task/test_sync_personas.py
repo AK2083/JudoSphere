@@ -91,9 +91,10 @@ class LoadSsotTests(unittest.TestCase):
     def test_load_real_ssot(self) -> None:
         data = sync_personas.load_ssot()
         names = [p["name"] for p in data["personas"]]
-        self.assertEqual(names[0], "Tournament director")
+        self.assertEqual(names[0], "Maintainer")
+        self.assertIn("Tournament director", names)
         self.assertIn("Scoring judge", names)
-        self.assertEqual(len(names), 10)
+        self.assertEqual(len(names), 11)
 
     def test_rejects_missing_keys(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -119,7 +120,7 @@ class GithubOptionSpecsTests(unittest.TestCase):
     def test_specs_shape(self) -> None:
         ssot = sync_personas.load_ssot()
         specs = sync_personas.github_option_specs(ssot)
-        self.assertEqual(len(specs), 10)
+        self.assertEqual(len(specs), 11)
         self.assertEqual(
             set(specs[0]),
             {"name", "description", "color"},

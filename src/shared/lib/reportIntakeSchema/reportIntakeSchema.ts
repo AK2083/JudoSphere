@@ -9,6 +9,12 @@ export const REPORT_INTAKE_EVENT_TABLE = 'report_intake_events'
 /** Fingerprint aggregate catalog table name. */
 export const REPORT_FINGERPRINT_AGGREGATE_TABLE = 'report_fingerprint_aggregates'
 
+/** Maintainer triage view: receipts + joined catalog fields (Feature #139 / Task #170). */
+export const REPORT_INTAKE_RECEIPTS_READABLE_VIEW = 'report_intake_receipts_readable'
+
+/** Maintainer triage view: catalog + last_received_at (Feature #139 / Task #170). */
+export const REPORT_INTAKE_CATALOG_READABLE_VIEW = 'report_intake_catalog_readable'
+
 /** Status values aligned with local SQLite `known_fingerprints.status`. */
 export const REPORT_FINGERPRINT_STATUSES = ['new', 'known', 'in_progress'] as const
 
@@ -48,6 +54,11 @@ export type ReportIntakeSchemaIssue = {
 
 function hasCreateTable(sql: string, table: string): boolean {
   const pattern = new RegExp(`create\\s+table\\s+(?:public\\.)?${table}\\b`, 'i')
+  return pattern.test(sql)
+}
+
+function hasCreateOrReplaceView(sql: string, view: string): boolean {
+  const pattern = new RegExp(`create\\s+or\\s+replace\\s+view\\s+(?:public\\.)?${view}\\b`, 'i')
   return pattern.test(sql)
 }
 
@@ -127,6 +138,19 @@ export function validateReportIntakeMigrationSql(sql: string): ReportIntakeSchem
     issues.push({
       code: 'missing_rls',
       detail: `Expected RLS enabled on ${REPORT_FINGERPRINT_AGGREGATE_TABLE}`
+    })
+  }
+
+  if (!hasCreateOrReplaceView(trimmed, REPORT_INTAKE_RECEIPTS_READABLE_VIEW)) {
+    issues.push({
+      code: 'missing_view',
+      detail: `Expected create or replace view for ${REPORT_INTAKE_RECEIPTS_READABLE_VIEW}`
+    })
+  }
+  if (!hasCreateOrReplaceView(trimmed, REPORT_INTAKE_CATALOG_READABLE_VIEW)) {
+    issues.push({
+      code: 'missing_view',
+      detail: `Expected create or replace view for ${REPORT_INTAKE_CATALOG_READABLE_VIEW}`
     })
   }
 

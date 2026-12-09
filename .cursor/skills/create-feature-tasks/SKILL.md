@@ -56,15 +56,15 @@ Hooks and this skill use that number as the Feature parent id.
 
 Read defaults from `.workflow/feature-task/config.json` (see `config.example.json` for field comments):
 
-| Field        | Requirement                                                                                                                                                                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                                                                                                                                                                                                           |
-| **Type**     | `issueTypeTask` from config (default **Task**)                                                                                                                                                                                                                                   |
-| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                                                                                                                                                                                                      |
-| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only**. Persona field name: `projectPersonaFieldName` (default **Persona**) — Features should already have Persona set on Planning; Tasks inherit unless overridden                 |
-| **Title**    | `Task: …` — **English** summary after the prefix                                                                                                                                                                                                                                 |
-| **Body**     | Short **User Story** + **Acceptance Criteria** checklist — **English** prose                                                                                                                                                                                                     |
-| **Language** | **English** for title (after `Task:`), User Story, Acceptance Criteria, and Notes. Do not draft German Task bodies or mix DE/EN in the same issue. Cite code paths, status enums (`known` / `in_progress`), and Persona option names in their canonical English form when needed |
+| Field        | Requirement                                                                                                                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Parent**   | Must be the Feature issue (`parentIssueId` / sub-issue of the Feature)                                                                                                                                                                                                                    |
+| **Type**     | `issueTypeTask` from config (default **Task**)                                                                                                                                                                                                                                            |
+| **Assignee** | `defaultAssignee` from config, or authenticated `gh api user` login if null                                                                                                                                                                                                               |
+| **Project**  | If `projectTitle` is set (this repo: **JudoSphere Planning**), add the issue to **that board only**. After Tasks exist, prime the **Feature** with `engine.py prime-feature-fields` (Persona multi-select via `--persona`; Tasks inherit unless overridden). Roadmap only for Feature/Bug |
+| **Title**    | `Task: …` — **English** summary after the prefix                                                                                                                                                                                                                                          |
+| **Body**     | Short **User Story** + **Acceptance Criteria** checklist — **English** prose                                                                                                                                                                                                              |
+| **Language** | **English** for title (after `Task:`), User Story, Acceptance Criteria, and Notes. Do not draft German Task bodies or mix DE/EN in the same issue. Cite code paths, status enums (`known` / `in_progress`), and Persona option names in their canonical English form when needed          |
 
 Also copy milestone/labels from the Feature when present.
 
@@ -109,7 +109,7 @@ Right: Feature → In progress on Task creation; Task → In progress only when 
 6. Derive an ordered Task list from the Feature:
    - Prefer an explicit numbered roadmap in the Feature body
    - Else split acceptance criteria into small, implementable Tasks
-   - Read Planning **Persona** (or Feature body audience). Surface Persona in each Task’s acceptance criteria when role/surface matters (host vs LAN client). Infra/workflow Features may leave Persona unset (cross-cutting) — do not force a competition-day role.
+   - Read Planning **Persona** (or Feature body audience). Surface Persona in each Task’s acceptance criteria when role/surface matters (host vs LAN client). Maintainer/operator Features → Persona **Maintainer**. Only leave unset when no audience is stated.
    - Draft titles and bodies in **English** (match Feature acceptance intent; keep code identifiers and Persona option names in their canonical English form).
 7. Create each Task via GraphQL `createIssue` (or equivalent) with **all** required fields above:
    - `issueTypeId` for Task
@@ -118,12 +118,31 @@ Right: Feature → In progress on Task creation; Task → In progress only when 
    - Immediately run `python3 .workflow/feature-task/engine.py ensure-task-projects <n>` (Planning membership; strips Roadmap unless type is Feature/Bug). Do **not** add Roadmap yourself.
 8. Order = ascending issue number = build order (create in intended sequence).
 9. Verify each created issue: parent = Feature, type = Task, assignee set, on `projectTitle` only (not on Roadmap). New Tasks must remain **Todo** (not In progress).
-10. Set the **Feature** to In progress and bind workflow state **without** starting a Task:
+10. Set the **Feature** to In progress and bind workflow state **without** starting a Task, then **prime Planning (+ Roadmap) fields** on the parent Feature:
 
 ```bash
 python3 .workflow/feature-task/engine.py mark-feature-in-progress
+python3 .workflow/feature-task/engine.py prime-feature-fields <featureNumber> \
+  --size S --estimate 3 --severity Medium \
+  [--persona "Maintainer"] [--persona "Tournament director"]  # match Feature audience; multi OK
 python3 .workflow/feature-task/engine.py from-branch
 ```
+
+### Prime-field rules (agent judgment + engine)
+
+| Field                  | Who       | Rule                                                                                                                                                                                                  |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**           | —         | Leave **empty** (engine never writes it)                                                                                                                                                              |
+| **Size**               | Agent     | `XS`–`XL` from Task count / AI-paced effort (`--size`; if omitted and `--estimate` set, engine suggests)                                                                                              |
+| **Estimate**           | Agent     | Hours (`--estimate`), **lean Cursor pacing** — about **half** a cautious AI-assisted guess (typical Feature often `2`–`4`, not `6`–`8`)                                                               |
+| **Severity**           | Agent     | `Low` / `Medium` / `High` / `Critical` for the Feature itself                                                                                                                                         |
+| **Persona**            | Agent     | Role(s) the Feature serves (`--persona`, repeatable). Use **Maintainer** for operator/cloud/ops Features; competition-day names for hall roles. Multi-select OK; omit only when no audience is stated |
+| **Iteration**          | Engine    | Current Planning iteration                                                                                                                                                                            |
+| **Start date**         | Engine    | Today (config timezone, default `Europe/Berlin`)                                                                                                                                                      |
+| **Target date**        | Engine    | From estimate: work stops at **22:00**; weekends **optional** (`includeWeekends` / `--include-weekends`)                                                                                              |
+| **Team** (Roadmap)     | Engine    | `Strawhead Pirates` (config `primeFeatureFields.teamName`)                                                                                                                                            |
+| **Quarter** (Roadmap)  | Engine    | Current Roadmap quarter                                                                                                                                                                               |
+| **Roadmap membership** | Unchanged | Only **Feature** and **Bug** stay on Roadmap                                                                                                                                                          |
 
 Do **not** run `start-task` or mark any Task In progress here. Prefer not to rely on `next-context` for Status flips — context listing must not start a Task.
 
