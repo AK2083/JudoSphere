@@ -238,7 +238,6 @@ impl ReportUploadPayload {
     }
 
     /// Builds a validated `kind=feature_request` payload (fingerprint optional / omitted).
-    #[allow(dead_code)] // public contract helper; host prepare wires this in later Tasks
     pub fn new_feature_request(
         event_id: impl Into<String>,
         app_version: impl Into<String>,
