@@ -4,8 +4,8 @@
 
 import type { GitHubFeatureIssueDraft, ReportWireFeatureRequestPayload } from './types.ts'
 
-/** Max characters of optional notes / workaround included in the issue body. */
-export const GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS = 500 as const
+/** Max characters of the description included in the issue body. */
+export const GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS = 2000 as const
 
 /** Max characters of the title used in the GitHub issue title line. */
 export const GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS = 80 as const
@@ -26,59 +26,26 @@ export function buildGitHubFeatureIssueDraft(
   const titleCut = truncate(payload.title.trim(), GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS)
   const title = `Feature: ${titleCut.truncated ? `${titleCut.text}…` : titleCut.text}`
 
-  const notesRaw = payload.user_notes?.trim() ?? ''
-  const notesBlock =
-    notesRaw.length === 0
-      ? '_No additional organizer notes._'
-      : (() => {
-          const cut = truncate(notesRaw, GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS)
-          return cut.truncated ? `${cut.text}… _(truncated)_` : cut.text
-        })()
-
-  const workaroundRaw = payload.workaround?.trim() ?? ''
-  const workaroundBlock =
-    workaroundRaw.length === 0
-      ? '_None provided._'
-      : (() => {
-          const cut = truncate(workaroundRaw, GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS)
-          return cut.truncated ? `${cut.text}… _(truncated)_` : cut.text
-        })()
-
-  const importance = payload.importance ?? 'unspecified'
+  const descriptionCut = truncate(payload.description.trim(), GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS)
+  const descriptionBlock = descriptionCut.truncated
+    ? `${descriptionCut.text}… _(truncated)_`
+    : descriptionCut.text
 
   const body = [
+    '## Description',
+    '',
+    descriptionBlock,
+    '',
     '## User Story',
     '',
-    'As a Tournament director,',
-    `I want ${payload.title.trim()},`,
-    `so that ${payload.desired_outcome.trim()}.`,
-    '',
-    '## Problem / motivation',
-    '',
-    payload.problem.trim(),
-    '',
-    '## Desired outcome',
-    '',
-    payload.desired_outcome.trim(),
-    '',
-    '## Use case / competition-day context',
-    '',
-    payload.use_case.trim(),
-    '',
-    '## Workaround today',
-    '',
-    workaroundBlock,
+    '_To be filled by maintainers from the description above._',
     '',
     '## Acceptance Criteria',
     '',
-    `- [ ] ${payload.desired_outcome.trim()}`,
-    '- [ ] Hall-host feature-request intake remains distinct from crash fingerprint fold',
+    '- [ ]',
     '',
     '## Additional Information',
     '',
-    notesBlock,
-    '',
-    `- Importance: \`${importance}\``,
     `- App version: \`${payload.app_version}\``,
     `- Contract version: ${payload.contract_version}`,
     '- Source: JudoSphere report-intake GitHub Feature gate (server-side; no GitHub token on the hall host)'

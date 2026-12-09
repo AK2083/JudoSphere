@@ -350,11 +350,7 @@ describe('useFeedbackForm', () => {
     expect(form.canPrepareSave.value).toBe(false)
 
     form.setTitle('Queue on LAN')
-    form.setProblem('Staff leave the host')
-    form.setDesiredOutcome('Read-only queue')
-    form.setUseCase('Weigh-in morning')
-    form.setWorkaround('Paper')
-    form.setImportance('event_blocking')
+    form.setDescription('Read-only queue on desk clients.')
     expect(form.canPrepareSave.value).toBe(true)
 
     await expect(form.prepareAndSaveDraft()).resolves.toBe('draft-fr')
@@ -366,11 +362,7 @@ describe('useFeedbackForm', () => {
       logExcerptJson: null,
       status: 'ready',
       title: 'Queue on LAN',
-      problem: 'Staff leave the host',
-      desiredOutcome: 'Read-only queue',
-      useCase: 'Weigh-in morning',
-      workaround: 'Paper',
-      importance: 'event_blocking'
+      description: 'Read-only queue on desk clients.'
     })
   })
 
@@ -378,24 +370,15 @@ describe('useFeedbackForm', () => {
     const form = useFeedbackForm({ openSource: 'status-bar', initialKind: 'bug' })
     const oversized = 'x'.repeat(600)
     form.setTitle(oversized)
-    form.setProblem(oversized)
-    form.setDesiredOutcome(oversized)
-    form.setUseCase(oversized)
-    form.setWorkaround(oversized)
+    form.setDescription(oversized)
     expect(form.title.value).toHaveLength(500)
-    expect(form.problem.value).toHaveLength(500)
-    expect(form.desiredOutcome.value).toHaveLength(500)
-    expect(form.useCase.value).toHaveLength(500)
-    expect(form.workaround.value).toHaveLength(500)
-    form.setImportance('nice_to_have')
-    form.setImportance(null)
-    expect(form.importance.value).toBeNull()
+    expect(form.description.value).toHaveLength(500)
     form.setKind('feature_request')
     const again = useFeedbackForm({ openSource: 'status-bar' })
     expect(again.kind.value).toBe('feature_request')
   })
 
-  it('saves feature-request drafts without optional workaround', async () => {
+  it('saves feature-request drafts with title and description only', async () => {
     const persist = vi.fn().mockResolvedValue(undefined)
     const form = useFeedbackForm({
       initialKind: 'feature_request',
@@ -404,15 +387,13 @@ describe('useFeedbackForm', () => {
       createDraftId: () => 'draft-fr-2'
     })
     form.setTitle('T')
-    form.setProblem('P')
-    form.setDesiredOutcome('O')
-    form.setUseCase('U')
+    form.setDescription('Full description.')
     await expect(form.prepareAndSaveDraft()).resolves.toBe('draft-fr-2')
     expect(persist).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'feature_request',
-        workaround: null,
-        importance: null
+        title: 'T',
+        description: 'Full description.'
       })
     )
   })

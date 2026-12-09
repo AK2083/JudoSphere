@@ -66,17 +66,13 @@ Example (bug):
 
 Fingerprint / occurrence / log excerpt are **optional** (usually omitted). Feature fields carry what the tournament director typed — nothing else.
 
-| Field             | Type   | Required | Notes                                          |
-| ----------------- | ------ | -------- | ---------------------------------------------- |
-| `title`           | string | yes      | Short title / summary                          |
-| `problem`         | string | yes      | Problem / motivation                           |
-| `desired_outcome` | string | yes      | What should exist when done                    |
-| `use_case`        | string | yes      | Competition-day / hall context                 |
-| `workaround`      | string | no       | Current workaround                             |
-| `importance`      | string | no       | `nice_to_have` \| `event_blocking`             |
-| `fingerprint`     | string | no       | If present, must be a valid 64-char hex digest |
-| `occurrence`      | number | no       | If present, integer `>= 1`                     |
-| `log_excerpt`     | string | no       | If present, must be a string                   |
+| Field         | Type   | Required | Notes                                          |
+| ------------- | ------ | -------- | ---------------------------------------------- |
+| `title`       | string | yes      | Short title / summary                          |
+| `description` | string | yes      | Free-text description (wish / why / context)   |
+| `fingerprint` | string | no       | If present, must be a valid 64-char hex digest |
+| `occurrence`  | number | no       | If present, integer `>= 1`                     |
+| `log_excerpt` | string | no       | If present, must be a string                   |
 
 `report_kind` is **not** allowed on feature-request payloads (reject as `invalid_report_kind`).
 
@@ -89,17 +85,13 @@ Example (feature request):
   "kind": "feature_request",
   "app_version": "0.0.0",
   "title": "Weigh-in queue on LAN client",
-  "problem": "Desk staff leave the host PC to check the queue",
-  "desired_outcome": "Read-only queue view on registration-desk clients",
-  "use_case": "Busy weigh-in morning with two mats",
-  "workaround": "Print paper list",
-  "importance": "event_blocking"
+  "description": "Desk staff leave the host PC to check the queue; need a read-only queue on registration-desk clients."
 }
 ```
 
 ## Host bridge (camelCase)
 
-Tauri commands / `@shared/api` use camelCase: `contractVersion`, `eventId`, `logExcerpt`, `appVersion`, `userNotes`, `reportKind`, `desiredOutcome`, `useCase`.
+Tauri commands / `@shared/api` use camelCase: `contractVersion`, `eventId`, `logExcerpt`, `appVersion`, `userNotes`, `reportKind`, `description`.
 
 - `prepare_report_upload_payload` / `prepareReportUploadPayload(draftId)` — one draft → payload or `null`
 - `prepare_report_upload_payloads` / `prepareReportUploadPayloads()` — pending + ready queue → payloads

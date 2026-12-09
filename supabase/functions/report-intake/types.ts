@@ -13,9 +13,6 @@ export const REPORT_WIRE_FINGERPRINT_HEX_LENGTH = 64
 export const REPORT_WIRE_KINDS = ['bug', 'feature_request'] as const
 export type ReportWireKind = (typeof REPORT_WIRE_KINDS)[number]
 
-export const REPORT_WIRE_FEATURE_IMPORTANCE = ['nice_to_have', 'event_blocking'] as const
-export type ReportWireFeatureImportance = (typeof REPORT_WIRE_FEATURE_IMPORTANCE)[number]
-
 export const REPORT_WIRE_ERROR_CODES = [
   'method_not_allowed',
   'invalid_json',
@@ -30,11 +27,7 @@ export const REPORT_WIRE_ERROR_CODES = [
   'invalid_report_kind',
   'invalid_kind',
   'invalid_title',
-  'invalid_problem',
-  'invalid_desired_outcome',
-  'invalid_use_case',
-  'invalid_workaround',
-  'invalid_importance'
+  'invalid_description'
 ] as const
 
 export type ReportWireErrorCode = (typeof REPORT_WIRE_ERROR_CODES)[number]
@@ -59,11 +52,7 @@ export type ReportWireBugPayload = ReportWireCommonFields & {
 export type ReportWireFeatureRequestPayload = ReportWireCommonFields & {
   kind: 'feature_request'
   title: string
-  problem: string
-  desired_outcome: string
-  use_case: string
-  workaround?: string
-  importance?: ReportWireFeatureImportance
+  description: string
   fingerprint?: string
   occurrence?: number
   log_excerpt?: string
@@ -124,11 +113,7 @@ export type ReportFeatureRequestEventInsert = {
   app_version: string
   user_notes: string | null
   title: string
-  problem: string
-  desired_outcome: string
-  use_case: string
-  workaround: string | null
-  importance: string | null
+  description: string
   remote_ref: string | null
 }
 

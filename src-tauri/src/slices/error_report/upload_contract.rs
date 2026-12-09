@@ -47,24 +47,6 @@ impl ReportKind {
     }
 }
 
-/// Optional feature-request importance on the wire.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FeatureImportance {
-    NiceToHave,
-    EventBlocking,
-}
-
-impl FeatureImportance {
-    /// Wire/snake_case token expected by the Edge Function.
-    pub fn as_wire(self) -> &'static str {
-        match self {
-            Self::NiceToHave => "nice_to_have",
-            Self::EventBlocking => "event_blocking",
-        }
-    }
-}
-
 /// Host-facing upload payload (camelCase over the Tauri bridge).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -89,15 +71,7 @@ pub struct ReportUploadPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub problem: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub desired_outcome: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub use_case: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub workaround: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub importance: Option<FeatureImportance>,
+    pub description: Option<String>,
 }
 
 /// Wire shape posted to the Edge Function (snake_case JSON).
@@ -120,15 +94,7 @@ pub struct ReportUploadWirePayload {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub problem: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub desired_outcome: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub use_case: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub workaround: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub importance: Option<String>,
+    pub description: Option<String>,
 }
 
 fn trim_optional(notes: Option<String>) -> Option<String> {
@@ -229,11 +195,7 @@ impl ReportUploadPayload {
             user_notes: trim_optional(user_notes),
             report_kind,
             title: None,
-            problem: None,
-            desired_outcome: None,
-            use_case: None,
-            workaround: None,
-            importance: None,
+            description: None,
         })
     }
 
@@ -242,26 +204,18 @@ impl ReportUploadPayload {
         event_id: impl Into<String>,
         app_version: impl Into<String>,
         title: impl Into<String>,
-        problem: impl Into<String>,
-        desired_outcome: impl Into<String>,
-        use_case: impl Into<String>,
-        workaround: Option<String>,
-        importance: Option<FeatureImportance>,
+        description: impl Into<String>,
         user_notes: Option<String>,
     ) -> Result<Self, String> {
         let event_id = event_id.into();
         let app_version = app_version.into();
         let title = title.into();
-        let problem = problem.into();
-        let desired_outcome = desired_outcome.into();
-        let use_case = use_case.into();
+        let description = description.into();
 
         require_non_empty("event_id", &event_id)?;
         require_non_empty("app_version", &app_version)?;
         require_non_empty("title", &title)?;
-        require_non_empty("problem", &problem)?;
-        require_non_empty("desired_outcome", &desired_outcome)?;
-        require_non_empty("use_case", &use_case)?;
+        require_non_empty("description", &description)?;
 
         Ok(Self {
             contract_version: REPORT_UPLOAD_CONTRACT_VERSION,
@@ -274,11 +228,7 @@ impl ReportUploadPayload {
             user_notes: trim_optional(user_notes),
             report_kind: None,
             title: Some(title),
-            problem: Some(problem),
-            desired_outcome: Some(desired_outcome),
-            use_case: Some(use_case),
-            workaround: trim_optional(workaround),
-            importance,
+            description: Some(description),
         })
     }
 
@@ -296,11 +246,7 @@ impl ReportUploadPayload {
                 user_notes: self.user_notes.clone(),
                 report_kind: self.report_kind.map(ReportKind::as_wire).map(str::to_string),
                 title: None,
-                problem: None,
-                desired_outcome: None,
-                use_case: None,
-                workaround: None,
-                importance: None,
+                description: None,
             },
             IntakeKind::FeatureRequest => ReportUploadWirePayload {
                 contract_version: self.contract_version,
@@ -313,14 +259,7 @@ impl ReportUploadPayload {
                 user_notes: self.user_notes.clone(),
                 report_kind: None,
                 title: self.title.clone(),
-                problem: self.problem.clone(),
-                desired_outcome: self.desired_outcome.clone(),
-                use_case: self.use_case.clone(),
-                workaround: self.workaround.clone(),
-                importance: self
-                    .importance
-                    .map(FeatureImportance::as_wire)
-                    .map(str::to_string),
+                description: self.description.clone(),
             },
         }
     }
@@ -371,26 +310,11 @@ impl ReportUploadPayload {
                 )?
             }
             IntakeKind::FeatureRequest => {
-                let importance = match wire
-                    .importance
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|v| !v.is_empty())
-                {
-                    None => None,
-                    Some("nice_to_have") => Some(FeatureImportance::NiceToHave),
-                    Some("event_blocking") => Some(FeatureImportance::EventBlocking),
-                    Some(other) => return Err(format!("invalid importance: {other}")),
-                };
                 let mut payload = Self::new_feature_request(
                     wire.event_id,
                     wire.app_version,
                     wire.title.unwrap_or_default(),
-                    wire.problem.unwrap_or_default(),
-                    wire.desired_outcome.unwrap_or_default(),
-                    wire.use_case.unwrap_or_default(),
-                    wire.workaround,
-                    importance,
+                    wire.description.unwrap_or_default(),
                     wire.user_notes,
                 )?;
                 payload.fingerprint = wire.fingerprint.filter(|v| !v.trim().is_empty());
@@ -475,12 +399,8 @@ mod tests {
             "draft-fr",
             "0.0.0",
             "Queue on LAN",
-            "Staff leave the host",
-            "Read-only queue view",
-            "Weigh-in morning",
-            Some("  print paper  ".into()),
-            Some(FeatureImportance::EventBlocking),
-            None,
+            "Staff need a read-only queue view on registration-desk clients.",
+            Some("  desk note  ".into()),
         )
         .unwrap();
 
@@ -489,11 +409,15 @@ mod tests {
         assert!(payload.occurrence.is_none());
         assert!(payload.log_excerpt.is_none());
         assert_eq!(payload.title.as_deref(), Some("Queue on LAN"));
-        assert_eq!(payload.workaround.as_deref(), Some("print paper"));
+        assert_eq!(
+            payload.description.as_deref(),
+            Some("Staff need a read-only queue view on registration-desk clients.")
+        );
+        assert_eq!(payload.user_notes.as_deref(), Some("desk note"));
 
         let wire = payload.to_wire_json().unwrap();
         assert!(wire.contains("\"kind\":\"feature_request\""));
-        assert!(wire.contains("\"desired_outcome\""));
+        assert!(wire.contains("\"description\""));
         assert!(!wire.contains("fingerprint"));
         assert!(!wire.to_lowercase().contains("service_role"));
         assert!(!wire.to_lowercase().contains("github"));
@@ -572,11 +496,7 @@ mod tests {
             "draft-fr-2",
             "1.0.0",
             "Title",
-            "Problem",
-            "Outcome",
-            "Use case",
-            None,
-            Some(FeatureImportance::NiceToHave),
+            "Full description of the idea.",
             Some("note".into()),
         )
         .unwrap();
@@ -584,7 +504,7 @@ mod tests {
         let restored = ReportUploadPayload::from_wire_json(&wire).unwrap();
         assert_eq!(restored.kind, IntakeKind::FeatureRequest);
         assert_eq!(restored.title, payload.title);
-        assert_eq!(restored.importance, Some(FeatureImportance::NiceToHave));
+        assert_eq!(restored.description, payload.description);
     }
 
     #[test]

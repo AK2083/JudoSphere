@@ -10,7 +10,9 @@ import {
   resetFeedbackFormLauncher,
   useFeedbackFormLauncher
 } from '../model/useFeedbackFormLauncher'
+import { resetFeedbackToast, useFeedbackToast } from '../model/useFeedbackToast'
 import FeedbackFormPanel from './FeedbackFormPanel.vue'
+import FeedbackToast from './FeedbackToast.vue'
 
 vi.mock('../api/fetchKnownFingerprint', () => ({
   fetchKnownFingerprint: vi.fn().mockResolvedValue(null)
@@ -45,6 +47,7 @@ function mountPanel() {
 describe('FeedbackFormPanel', () => {
   beforeEach(() => {
     resetFeedbackFormLauncher()
+    resetFeedbackToast()
     document.body.innerHTML = ''
   })
 
@@ -121,6 +124,66 @@ describe('FeedbackFormPanel', () => {
 
     await vi.waitFor(() => expect(wrapper.find('[data-known-status="known"]').exists()).toBe(true))
 
+    wrapper.unmount()
+  })
+
+  it('closes after a successful feature-request save and stays open for bug saves', async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: LanguageCode.EN,
+      fallbackLocale: LanguageCode.EN,
+      messages: {
+        en: { feedbackForm: feedbackFormEn }
+      }
+    })
+    const wrapper = mountPanel()
+    const toast = mount(FeedbackToast, {
+      attachTo: document.body,
+      global: { plugins: [i18n] }
+    })
+    openFeedbackForm({ source: 'status-bar' })
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="feedback-form-panel"]').exists()).toBe(true)
+    )
+
+    await wrapper.get('[data-testid="feedback-form-kind-feature"]').trigger('click')
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue on LAN')
+    await wrapper
+      .get('[data-testid="feedback-form-feature-description"]')
+      .setValue('Read-only queue for registration desks.')
+    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
+
+    await vi.waitFor(() => expect(useFeedbackFormLauncher().isOpen.value).toBe(false))
+    expect(wrapper.find('[data-testid="feedback-form-panel"]').exists()).toBe(false)
+    expect(useFeedbackToast().toast.value?.kind).toBe('feature_saved')
+    await vi.waitFor(() =>
+      expect(toast.get('[data-testid="feedback-toast"]').text()).toContain(
+        feedbackFormEn.toastFeatureSaved
+      )
+    )
+
+    openFeedbackForm({
+      source: 'recovery',
+      fingerprint: 'fp-bug',
+      initialNotes: 'Mats jammed',
+      logExcerptRaw: '{"ok":true}'
+    })
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="feedback-form-panel"]').exists()).toBe(true)
+    )
+    expect(wrapper.get('[data-testid="feedback-form-panel-bug"]').isVisible()).toBe(true)
+    await vi.waitFor(() =>
+      expect(
+        (wrapper.get('[data-testid="feedback-form-prepare"]').element as HTMLButtonElement).disabled
+      ).toBe(false)
+    )
+    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="feedback-form-prepare-success"]').exists()).toBe(true)
+    )
+    expect(useFeedbackFormLauncher().isOpen.value).toBe(true)
+
+    toast.unmount()
     wrapper.unmount()
   })
 })

@@ -36,9 +36,6 @@ export type FeedbackDraftStatus = 'pending' | 'ready' | 'discarded'
 /** Intake kind stored on local feedback drafts. */
 export type FeedbackDraftKind = 'bug' | 'feature_request'
 
-/** Optional importance for feature-request drafts. */
-export type FeedbackDraftImportance = 'nice_to_have' | 'event_blocking'
-
 /** Input for inserting an error/report event. */
 export type NewErrorEvent = {
   id: string
@@ -107,11 +104,7 @@ export type FeedbackDraftWrite = {
   logExcerptJson?: string | null
   status: FeedbackDraftStatus
   title?: string | null
-  problem?: string | null
-  desiredOutcome?: string | null
-  useCase?: string | null
-  workaround?: string | null
-  importance?: FeedbackDraftImportance | null
+  description?: string | null
 }
 
 /** Stored feedback draft row. */
@@ -123,11 +116,7 @@ export type FeedbackDraft = {
   logExcerptJson: string | null
   status: FeedbackDraftStatus
   title: string | null
-  problem: string | null
-  desiredOutcome: string | null
-  useCase: string | null
-  workaround: string | null
-  importance: FeedbackDraftImportance | null
+  description: string | null
   createdAt: string
   updatedAt: string
 }
@@ -142,9 +131,6 @@ export type ReportUploadReportKind = 'crash' | 'error' | 'feedback'
 
 /** Stable intake kind on the shared upload pipe. */
 export type ReportUploadIntakeKind = 'bug' | 'feature_request'
-
-/** Optional feature-request importance. */
-export type ReportUploadFeatureImportance = 'nice_to_have' | 'event_blocking'
 
 /**
  * Host-facing report upload contract (camelCase over Tauri).
@@ -167,11 +153,7 @@ export type ReportUploadPayload = {
   /** Optional; host infers from excerpt when preparing; Edge uses it for severity. */
   reportKind?: ReportUploadReportKind | null
   title?: string | null
-  problem?: string | null
-  desiredOutcome?: string | null
-  useCase?: string | null
-  workaround?: string | null
-  importance?: ReportUploadFeatureImportance | null
+  description?: string | null
 }
 
 /** Why a gated upload was skipped (no HTTP POST). */

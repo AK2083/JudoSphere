@@ -9,7 +9,6 @@ import type {
   JsonValue,
   ReportWireBugPayload,
   ReportWireErrorCode,
-  ReportWireFeatureImportance,
   ReportWireFeatureRequestPayload,
   ReportWireKind,
   ReportWireOptionalNotesResult,
@@ -20,7 +19,6 @@ import type {
 } from './types.ts'
 import {
   REPORT_WIRE_CONTRACT_VERSION_MIN,
-  REPORT_WIRE_FEATURE_IMPORTANCE,
   REPORT_WIRE_FINGERPRINT_HEX_LENGTH,
   REPORT_WIRE_KINDS
 } from './types.ts'
@@ -131,36 +129,12 @@ function parseOptionalLogExcerpt(
 
 function parseRequiredFeatureText(
   raw: JsonValue | undefined,
-  field: 'title' | 'problem' | 'desired_outcome' | 'use_case',
+  field: 'title' | 'description',
   error: string
 ): { ok: true; value: string } | ReportWireValidationFailure {
   const value = parseNonEmptyString(raw)
   if (value === undefined) return fail(error, field)
   return { ok: true, value }
-}
-
-function parseOptionalFeatureText(
-  raw: JsonValue | undefined,
-  field: 'workaround',
-  error: string
-): { ok: true; value?: string } | ReportWireValidationFailure {
-  if (raw === undefined || raw === null) return { ok: true }
-  if (typeof raw !== 'string') return fail(error, field)
-  const trimmed = raw.trim()
-  return trimmed === '' ? { ok: true } : { ok: true, value: trimmed }
-}
-
-function parseOptionalImportance(
-  raw: JsonValue | undefined
-): { ok: true; value?: ReportWireFeatureImportance } | ReportWireValidationFailure {
-  if (raw === undefined || raw === null) return { ok: true }
-  if (typeof raw !== 'string') return fail('invalid_importance', 'importance')
-  const trimmed = raw.trim()
-  if (trimmed === '') return { ok: true }
-  if (!(REPORT_WIRE_FEATURE_IMPORTANCE as readonly string[]).includes(trimmed)) {
-    return fail('invalid_importance', 'importance')
-  }
-  return { ok: true, value: trimmed as ReportWireFeatureImportance }
 }
 
 function parseReportKindField(
@@ -220,21 +194,12 @@ function validateFeatureRequestPayload(
 
   const title = parseRequiredFeatureText(body.title, 'title', 'invalid_title')
   if (!title.ok) return title
-  const problem = parseRequiredFeatureText(body.problem, 'problem', 'invalid_problem')
-  if (!problem.ok) return problem
-  const desiredOutcome = parseRequiredFeatureText(
-    body.desired_outcome,
-    'desired_outcome',
-    'invalid_desired_outcome'
+  const description = parseRequiredFeatureText(
+    body.description,
+    'description',
+    'invalid_description'
   )
-  if (!desiredOutcome.ok) return desiredOutcome
-  const useCase = parseRequiredFeatureText(body.use_case, 'use_case', 'invalid_use_case')
-  if (!useCase.ok) return useCase
-
-  const workaround = parseOptionalFeatureText(body.workaround, 'workaround', 'invalid_workaround')
-  if (!workaround.ok) return workaround
-  const importance = parseOptionalImportance(body.importance)
-  if (!importance.ok) return importance
+  if (!description.ok) return description
 
   const fingerprint = parseOptionalFingerprint(body.fingerprint)
   if (!fingerprint.ok) return fingerprint
@@ -249,13 +214,9 @@ function validateFeatureRequestPayload(
     event_id: base.event_id,
     app_version: base.app_version,
     title: title.value,
-    problem: problem.value,
-    desired_outcome: desiredOutcome.value,
-    use_case: useCase.value
+    description: description.value
   }
   if (base.user_notes !== undefined) payload.user_notes = base.user_notes
-  if (workaround.value !== undefined) payload.workaround = workaround.value
-  if (importance.value !== undefined) payload.importance = importance.value
   if (fingerprint.value !== undefined) payload.fingerprint = fingerprint.value
   if (occurrence.value !== undefined) payload.occurrence = occurrence.value
   if (logExcerpt.value !== undefined) payload.log_excerpt = logExcerpt.value

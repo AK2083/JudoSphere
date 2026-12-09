@@ -84,31 +84,6 @@ impl FeedbackDraftKind {
     }
 }
 
-/// Optional importance for feature-request drafts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FeedbackDraftImportance {
-    NiceToHave,
-    EventBlocking,
-}
-
-impl FeedbackDraftImportance {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::NiceToHave => "nice_to_have",
-            Self::EventBlocking => "event_blocking",
-        }
-    }
-
-    pub fn parse(value: &str) -> Result<Self, String> {
-        match value.trim() {
-            "nice_to_have" => Ok(Self::NiceToHave),
-            "event_blocking" => Ok(Self::EventBlocking),
-            other => Err(format!("unknown feedback-draft importance: {other}")),
-        }
-    }
-}
-
 /// Input for inserting an error/report event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -193,15 +168,7 @@ pub struct FeedbackDraftWrite {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub problem: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub desired_outcome: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub use_case: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub workaround: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub importance: Option<FeedbackDraftImportance>,
+    pub description: Option<String>,
 }
 
 /// Stored feedback draft row.
@@ -218,15 +185,7 @@ pub struct FeedbackDraft {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub problem: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub desired_outcome: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub use_case: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub workaround: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub importance: Option<FeedbackDraftImportance>,
+    pub description: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -263,7 +222,7 @@ mod tests {
     }
 
     #[test]
-    fn draft_kind_and_importance_round_trips() {
+    fn draft_kind_round_trips() {
         assert_eq!(
             FeedbackDraftKind::parse(FeedbackDraftKind::Bug.as_str()).unwrap(),
             FeedbackDraftKind::Bug
@@ -274,16 +233,5 @@ mod tests {
         );
         assert_eq!(FeedbackDraftKind::parse("").unwrap(), FeedbackDraftKind::Bug);
         assert!(FeedbackDraftKind::parse("enhancement").is_err());
-
-        assert_eq!(
-            FeedbackDraftImportance::parse(FeedbackDraftImportance::NiceToHave.as_str()).unwrap(),
-            FeedbackDraftImportance::NiceToHave
-        );
-        assert_eq!(
-            FeedbackDraftImportance::parse(FeedbackDraftImportance::EventBlocking.as_str())
-                .unwrap(),
-            FeedbackDraftImportance::EventBlocking
-        );
-        assert!(FeedbackDraftImportance::parse("critical").is_err());
     }
 }

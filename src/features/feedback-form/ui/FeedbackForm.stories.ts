@@ -101,7 +101,7 @@ export const FeatureRequest: Story = {
       canvas.getByRole('tab', { name: feedbackFormEn.kindFeatureRequest })
     ).toHaveAttribute('aria-selected', 'true')
     await expect(canvas.getByLabelText(feedbackFormEn.titleLabel)).toBeInTheDocument()
-    await expect(canvas.getByLabelText(feedbackFormEn.problemLabel)).toBeInTheDocument()
+    await expect(canvas.getByLabelText(feedbackFormEn.featureDescriptionLabel)).toBeInTheDocument()
     await userEvent.type(canvas.getByLabelText(feedbackFormEn.titleLabel), 'Queue on LAN')
   }
 }

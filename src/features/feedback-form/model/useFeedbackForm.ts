@@ -1,11 +1,6 @@
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue'
 
-import type {
-  FeedbackDraftImportance,
-  FeedbackDraftKind,
-  KnownFingerprint,
-  KnownFingerprintStatus
-} from '@shared/api'
+import type { FeedbackDraftKind, KnownFingerprint, KnownFingerprintStatus } from '@shared/api'
 
 import { fetchKnownFingerprint } from '../api/fetchKnownFingerprint'
 import { sanitizeAttachedLogExtract } from '../api/sanitizeAttachedLogExtract'
@@ -102,11 +97,7 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
 
   const notes = ref(clampFeedbackNotes(options.initialNotes ?? ''))
   const title = ref('')
-  const problem = ref('')
-  const desiredOutcome = ref('')
-  const useCase = ref('')
-  const workaround = ref('')
-  const importance = ref<FeedbackDraftImportance | null>(null)
+  const description = ref('')
 
   const knownEntry = ref<KnownFingerprint | null>(null)
   const loadFailed = ref(false)
@@ -174,11 +165,7 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
   const hasNotes = computed(() => notes.value.trim().length > 0)
 
   const hasRequiredFeatureFields = computed(
-    () =>
-      title.value.trim().length > 0 &&
-      problem.value.trim().length > 0 &&
-      desiredOutcome.value.trim().length > 0 &&
-      useCase.value.trim().length > 0
+    () => title.value.trim().length > 0 && description.value.trim().length > 0
   )
 
   /** Save is allowed when the active kind’s required fields are present. */
@@ -285,11 +272,7 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
           logExcerptJson: null,
           status: 'ready',
           title: title.value.trim(),
-          problem: problem.value.trim(),
-          desiredOutcome: desiredOutcome.value.trim(),
-          useCase: useCase.value.trim(),
-          workaround: workaround.value.trim() || null,
-          importance: importance.value
+          description: description.value.trim()
         })
       }
       lastSavedDraftId.value = id
@@ -315,24 +298,8 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     title.value = clampFeatureText(value)
   }
 
-  function setProblem(value: string): void {
-    problem.value = clampFeatureText(value)
-  }
-
-  function setDesiredOutcome(value: string): void {
-    desiredOutcome.value = clampFeatureText(value)
-  }
-
-  function setUseCase(value: string): void {
-    useCase.value = clampFeatureText(value)
-  }
-
-  function setWorkaround(value: string): void {
-    workaround.value = clampFeatureText(value)
-  }
-
-  function setImportance(value: FeedbackDraftImportance | null): void {
-    importance.value = value
+  function setDescription(value: string): void {
+    description.value = clampFeatureText(value)
   }
 
   watch(
@@ -359,11 +326,7 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     notesMaxLength: FEEDBACK_NOTES_MAX_LENGTH,
     featureTextMaxLength: FEEDBACK_FEATURE_TEXT_MAX_LENGTH,
     title,
-    problem,
-    desiredOutcome,
-    useCase,
-    workaround,
-    importance,
+    description,
     fingerprint,
     openSource,
     knownEntry,
@@ -387,10 +350,6 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     setKind,
     setNotes,
     setTitle,
-    setProblem,
-    setDesiredOutcome,
-    setUseCase,
-    setWorkaround,
-    setImportance
+    setDescription
   }
 }

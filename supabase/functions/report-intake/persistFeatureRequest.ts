@@ -59,11 +59,7 @@ function buildFeatureRequestEventInsert(
     app_version: payload.app_version,
     user_notes: payload.user_notes ?? null,
     title: payload.title,
-    problem: payload.problem,
-    desired_outcome: payload.desired_outcome,
-    use_case: payload.use_case,
-    workaround: payload.workaround ?? null,
-    importance: payload.importance ?? null,
+    description: payload.description,
     remote_ref: null
   }
 }

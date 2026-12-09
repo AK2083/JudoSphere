@@ -5,10 +5,8 @@
 use rusqlite::Connection;
 
 use super::store;
-use super::types::{
-    FeedbackDraft, FeedbackDraftImportance, FeedbackDraftKind, FeedbackDraftStatus,
-};
-use super::upload_contract::{FeatureImportance, ReportUploadPayload};
+use super::types::{FeedbackDraft, FeedbackDraftKind, FeedbackDraftStatus};
+use super::upload_contract::ReportUploadPayload;
 
 /// Default log excerpt when a draft has none attached.
 const EMPTY_LOG_EXCERPT: &str = "{}";
@@ -16,13 +14,6 @@ const EMPTY_LOG_EXCERPT: &str = "{}";
 /// Host app version stamped onto prepared payloads (aligned with Cargo / package SemVer).
 pub fn host_app_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
-}
-
-fn map_importance(value: FeedbackDraftImportance) -> FeatureImportance {
-    match value {
-        FeedbackDraftImportance::NiceToHave => FeatureImportance::NiceToHave,
-        FeedbackDraftImportance::EventBlocking => FeatureImportance::EventBlocking,
-    }
 }
 
 fn required_feature_text<'a>(
@@ -37,8 +28,8 @@ fn required_feature_text<'a>(
 
 /// Maps one local draft (+ gate occurrence for bugs) into the upload contract.
 ///
-/// Bug drafts require a fingerprint. Feature-request drafts require title / problem /
-/// desired_outcome / use_case and omit fingerprint fold fields.
+/// Bug drafts require a fingerprint. Feature-request drafts require title and description
+/// and omit fingerprint fold fields.
 pub fn map_draft_to_upload_payload(
     draft: &FeedbackDraft,
     occurrence: i64,
@@ -71,16 +62,7 @@ pub fn map_draft_to_upload_payload(
         }
         FeedbackDraftKind::FeatureRequest => {
             let title = required_feature_text("title", draft.title.as_deref())?;
-            let problem = required_feature_text("problem", draft.problem.as_deref())?;
-            let desired_outcome =
-                required_feature_text("desired_outcome", draft.desired_outcome.as_deref())?;
-            let use_case = required_feature_text("use_case", draft.use_case.as_deref())?;
-            let workaround = draft
-                .workaround
-                .as_deref()
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .map(str::to_string);
+            let description = required_feature_text("description", draft.description.as_deref())?;
             let notes = {
                 let trimmed = draft.notes.trim();
                 if trimmed.is_empty() {
@@ -94,11 +76,7 @@ pub fn map_draft_to_upload_payload(
                 draft.id.clone(),
                 app_version,
                 title,
-                problem,
-                desired_outcome,
-                use_case,
-                workaround,
-                draft.importance.map(map_importance),
+                description,
                 notes,
             )
         }
@@ -185,7 +163,7 @@ mod tests {
         bump_fingerprint_occurrence, upsert_feedback_draft,
     };
     use crate::slices::error_report::types::FeedbackDraftWrite;
-    use crate::slices::error_report::upload_contract::{FeatureImportance, IntakeKind};
+    use crate::slices::error_report::upload_contract::{IntakeKind, ReportUploadPayload};
     use crate::slices::error_report::upload_send::{
         send_report_upload_payload, ReportUploadEndpointConfig, ReportUploadGate,
         ReportUploadHttpResponse, ReportUploadSendOutcome, ReportUploadSkipReason,
@@ -219,22 +197,13 @@ mod tests {
                 log_excerpt_json: excerpt.map(str::to_string),
                 status,
                 title: None,
-                problem: None,
-                desired_outcome: None,
-                use_case: None,
-                workaround: None,
-                importance: None,
+                description: None,
             },
         )
         .unwrap();
     }
 
-    fn seed_feature_draft(
-        conn: &Connection,
-        id: &str,
-        status: FeedbackDraftStatus,
-        importance: Option<FeedbackDraftImportance>,
-    ) {
+    fn seed_feature_draft(conn: &Connection, id: &str, status: FeedbackDraftStatus) {
         upsert_feedback_draft(
             conn,
             &FeedbackDraftWrite {
@@ -245,11 +214,7 @@ mod tests {
                 log_excerpt_json: None,
                 status,
                 title: Some("Queue on LAN".into()),
-                problem: Some("Staff leave the host".into()),
-                desired_outcome: Some("Read-only queue".into()),
-                use_case: Some("Weigh-in morning".into()),
-                workaround: Some("Paper".into()),
-                importance,
+                description: Some("Staff need a read-only queue view.".into()),
             },
         )
         .unwrap();
@@ -285,12 +250,7 @@ mod tests {
     #[test]
     fn prepares_and_serializes_feature_request_drafts() {
         let conn = open_db();
-        seed_feature_draft(
-            &conn,
-            "draft-fr",
-            FeedbackDraftStatus::Ready,
-            Some(FeedbackDraftImportance::EventBlocking),
-        );
+        seed_feature_draft(&conn, "draft-fr", FeedbackDraftStatus::Ready);
 
         let payload = prepare_upload_payload_for_draft(&conn, "draft-fr", "1.2.3")
             .unwrap()
@@ -298,11 +258,14 @@ mod tests {
         assert_eq!(payload.kind, IntakeKind::FeatureRequest);
         assert!(payload.fingerprint.is_none());
         assert_eq!(payload.title.as_deref(), Some("Queue on LAN"));
-        assert_eq!(payload.importance, Some(FeatureImportance::EventBlocking));
+        assert_eq!(
+            payload.description.as_deref(),
+            Some("Staff need a read-only queue view.")
+        );
 
         let wire = payload.to_wire_json().unwrap();
         assert!(wire.contains("\"kind\":\"feature_request\""));
-        assert!(wire.contains("\"desired_outcome\""));
+        assert!(wire.contains("\"description\""));
         assert!(!wire.contains("fingerprint"));
         assert!(!wire.to_lowercase().contains("service_role"));
         assert!(!wire.to_lowercase().contains("github"));
@@ -319,7 +282,7 @@ mod tests {
             "readyish",
             None,
         );
-        seed_feature_draft(&conn, "draft-fr", FeedbackDraftStatus::Pending, None);
+        seed_feature_draft(&conn, "draft-fr", FeedbackDraftStatus::Pending);
         seed_bug_draft(
             &conn,
             "draft-nofp",
@@ -407,11 +370,7 @@ mod tests {
             log_excerpt_json: None,
             status: FeedbackDraftStatus::Ready,
             title: None,
-            problem: None,
-            desired_outcome: None,
-            use_case: None,
-            workaround: None,
-            importance: None,
+            description: None,
             created_at: "t".into(),
             updated_at: "t".into(),
         };
@@ -429,40 +388,31 @@ mod tests {
             log_excerpt_json: None,
             status: FeedbackDraftStatus::Ready,
             title: Some("Title".into()),
-            problem: None,
-            desired_outcome: Some("Outcome".into()),
-            use_case: Some("Use".into()),
-            workaround: None,
-            importance: None,
+            description: None,
             created_at: "t".into(),
             updated_at: "t".into(),
         };
         let err = map_draft_to_upload_payload(&draft, 1, "0.0.0").unwrap_err();
-        assert!(err.contains("problem"));
+        assert!(err.contains("description"));
     }
 
     #[test]
-    fn maps_nice_to_have_and_omits_blank_notes() {
+    fn maps_feature_request_and_omits_blank_notes() {
         let draft = FeedbackDraft {
-            id: "d-nice".into(),
+            id: "d-fr".into(),
             kind: FeedbackDraftKind::FeatureRequest,
             fingerprint: None,
             notes: "   ".into(),
             log_excerpt_json: None,
             status: FeedbackDraftStatus::Ready,
             title: Some("Title".into()),
-            problem: Some("Problem".into()),
-            desired_outcome: Some("Outcome".into()),
-            use_case: Some("Use".into()),
-            workaround: Some("  ".into()),
-            importance: Some(FeedbackDraftImportance::NiceToHave),
+            description: Some("Details".into()),
             created_at: "t".into(),
             updated_at: "t".into(),
         };
         let payload = map_draft_to_upload_payload(&draft, 1, "0.0.0").unwrap();
-        assert_eq!(payload.importance, Some(FeatureImportance::NiceToHave));
+        assert_eq!(payload.description.as_deref(), Some("Details"));
         assert!(payload.user_notes.is_none());
-        assert!(payload.workaround.is_none());
     }
 
     #[test]
@@ -478,11 +428,7 @@ mod tests {
                 log_excerpt_json: None,
                 status: FeedbackDraftStatus::Discarded,
                 title: Some("Title".into()),
-                problem: Some("Problem".into()),
-                desired_outcome: Some("Outcome".into()),
-                use_case: Some("Use".into()),
-                workaround: None,
-                importance: None,
+                description: Some("Details".into()),
             },
         )
         .unwrap();
@@ -537,11 +483,7 @@ mod tests {
             "draft-fr",
             "0.0.0",
             "Title",
-            "Problem",
-            "Outcome",
-            "Use case",
-            None,
-            None,
+            "Description text",
             None,
         )
         .unwrap();

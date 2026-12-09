@@ -1,13 +1,8 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, toRef } from 'vue'
+import { computed, getCurrentInstance, ref, toRef } from 'vue'
 import { ArrowDownTrayIcon, PaperClipIcon } from '@heroicons/vue/24/outline'
 
-import {
-  type FeedbackDraftImportance,
-  type FeedbackDraftKind,
-  type KnownFingerprintStatus,
-  useTranslation
-} from '@shared/api'
+import { type FeedbackDraftKind, type KnownFingerprintStatus, useTranslation } from '@shared/api'
 
 import translationKeys from '../i18n/keys'
 import { formatAttachedExcerptPreview } from '../model/formatAttachedExcerptPreview'
@@ -40,6 +35,11 @@ const rawProps = getCurrentInstance()?.vnode.props
 const useKnownStatusOverride =
   rawProps != null && ('knownStatusOverride' in rawProps || 'known-status-override' in rawProps)
 
+const emit = defineEmits<{
+  /** Fired after a local draft was persisted; panel may close for feature requests. */
+  draftSaved: [payload: { kind: FeedbackDraftKind; draftId: string }]
+}>()
+
 const { t } = useTranslation()
 const {
   kind,
@@ -47,11 +47,7 @@ const {
   notesMaxLength,
   featureTextMaxLength,
   title,
-  problem,
-  desiredOutcome,
-  useCase,
-  workaround,
-  importance,
+  description,
   knownDisplay,
   knownRemoteRef,
   knownStatusMessageKey,
@@ -64,11 +60,7 @@ const {
   setKind,
   setNotes,
   setTitle,
-  setProblem,
-  setDesiredOutcome,
-  setUseCase,
-  setWorkaround,
-  setImportance,
+  setDescription,
   attachSanitizedLogExtract,
   prepareAndSaveDraft,
   refreshKnownStatus
@@ -122,6 +114,10 @@ const attachmentMessage = computed(() => {
 /** Captured on right mouse down so context-menu word selection can be undone. */
 let notesSelectionBeforeContextMenu: TextSelectionSnapshot | null = null
 
+const notesField = ref<HTMLTextAreaElement | null>(null)
+const titleField = ref<HTMLInputElement | null>(null)
+const descriptionField = ref<HTMLTextAreaElement | null>(null)
+
 function onNotesInput(event: Event): void {
   setNotes((event.target as HTMLTextAreaElement).value)
 }
@@ -151,29 +147,30 @@ function onTitleInput(event: Event): void {
   setTitle((event.target as HTMLInputElement).value)
 }
 
-function onProblemInput(event: Event): void {
-  setProblem((event.target as HTMLTextAreaElement).value)
+function onDescriptionInput(event: Event): void {
+  setDescription((event.target as HTMLTextAreaElement).value)
 }
 
-function onDesiredOutcomeInput(event: Event): void {
-  setDesiredOutcome((event.target as HTMLTextAreaElement).value)
-}
-
-function onUseCaseInput(event: Event): void {
-  setUseCase((event.target as HTMLTextAreaElement).value)
-}
-
-function onWorkaroundInput(event: Event): void {
-  setWorkaround((event.target as HTMLTextAreaElement).value)
-}
-
-function onImportanceChange(event: Event): void {
-  const value = (event.target as HTMLSelectElement).value
-  if (value === 'nice_to_have' || value === 'event_blocking') {
-    setImportance(value as FeedbackDraftImportance)
-    return
+/**
+ * Pulls current DOM field values into model state.
+ * Avoids the “first click only blurs / second click saves” trap when the last
+ * keystroke has not yet committed (IME / controlled-input lag) and a disabled
+ * Save button would swallow the click.
+ */
+function syncDraftFieldsFromDom(): void {
+  if (notesField.value) {
+    setNotes(notesField.value.value)
   }
-  setImportance(null)
+  if (titleField.value) {
+    setTitle(titleField.value.value)
+  }
+  if (descriptionField.value) {
+    setDescription(descriptionField.value.value)
+  }
+}
+
+function onPreparePointerDown(): void {
+  syncDraftFieldsFromDom()
 }
 
 async function onAttach(): Promise<void> {
@@ -181,7 +178,15 @@ async function onAttach(): Promise<void> {
 }
 
 async function onPrepareSave(): Promise<void> {
-  await prepareAndSaveDraft()
+  if (draftSaveFeedback.value === 'saving' || attachmentState.value === 'attaching') {
+    return
+  }
+  syncDraftFieldsFromDom()
+  const draftId = await prepareAndSaveDraft()
+  if (draftId == null) {
+    return
+  }
+  emit('draftSaved', { kind: kind.value, draftId })
 }
 
 /**
@@ -251,6 +256,7 @@ function onSubmit(): void {
           </p>
           <textarea
             id="feedback-form-notes"
+            ref="notesField"
             class="feedback-form__notes"
             rows="3"
             :value="notes"
@@ -356,6 +362,7 @@ function onSubmit(): void {
           </p>
           <input
             id="feedback-form-feature-title"
+            ref="titleField"
             class="feedback-form__text-input"
             type="text"
             :value="title"
@@ -368,106 +375,24 @@ function onSubmit(): void {
         </div>
 
         <div class="feedback-form__field">
-          <label class="feedback-form__label" for="feedback-form-feature-problem">
-            {{ t(translationKeys.problemLabel) }}
+          <label class="feedback-form__label" for="feedback-form-feature-description">
+            {{ t(translationKeys.featureDescriptionLabel) }}
           </label>
-          <p id="feedback-form-feature-problem-help" class="feedback-form__help">
-            {{ t(translationKeys.problemHelp) }}
+          <p id="feedback-form-feature-description-help" class="feedback-form__help">
+            {{ t(translationKeys.featureDescriptionHelp) }}
           </p>
           <textarea
-            id="feedback-form-feature-problem"
+            id="feedback-form-feature-description"
+            ref="descriptionField"
             class="feedback-form__notes"
-            rows="3"
-            :value="problem"
+            rows="5"
+            :value="description"
             :maxlength="featureTextMaxLength"
-            :placeholder="t(translationKeys.problemPlaceholder)"
-            aria-describedby="feedback-form-feature-problem-help"
-            data-testid="feedback-form-feature-problem"
-            @input="onProblemInput"
+            :placeholder="t(translationKeys.featureDescriptionPlaceholder)"
+            aria-describedby="feedback-form-feature-description-help"
+            data-testid="feedback-form-feature-description"
+            @input="onDescriptionInput"
           />
-        </div>
-
-        <div class="feedback-form__field">
-          <label class="feedback-form__label" for="feedback-form-feature-outcome">
-            {{ t(translationKeys.desiredOutcomeLabel) }}
-          </label>
-          <p id="feedback-form-feature-outcome-help" class="feedback-form__help">
-            {{ t(translationKeys.desiredOutcomeHelp) }}
-          </p>
-          <textarea
-            id="feedback-form-feature-outcome"
-            class="feedback-form__notes"
-            rows="3"
-            :value="desiredOutcome"
-            :maxlength="featureTextMaxLength"
-            :placeholder="t(translationKeys.desiredOutcomePlaceholder)"
-            aria-describedby="feedback-form-feature-outcome-help"
-            data-testid="feedback-form-feature-outcome"
-            @input="onDesiredOutcomeInput"
-          />
-        </div>
-
-        <div class="feedback-form__field">
-          <label class="feedback-form__label" for="feedback-form-feature-use-case">
-            {{ t(translationKeys.useCaseLabel) }}
-          </label>
-          <p id="feedback-form-feature-use-case-help" class="feedback-form__help">
-            {{ t(translationKeys.useCaseHelp) }}
-          </p>
-          <textarea
-            id="feedback-form-feature-use-case"
-            class="feedback-form__notes"
-            rows="3"
-            :value="useCase"
-            :maxlength="featureTextMaxLength"
-            :placeholder="t(translationKeys.useCasePlaceholder)"
-            aria-describedby="feedback-form-feature-use-case-help"
-            data-testid="feedback-form-feature-use-case"
-            @input="onUseCaseInput"
-          />
-        </div>
-
-        <div class="feedback-form__field">
-          <label class="feedback-form__label" for="feedback-form-feature-workaround">
-            {{ t(translationKeys.workaroundLabel) }}
-          </label>
-          <p id="feedback-form-feature-workaround-help" class="feedback-form__help">
-            {{ t(translationKeys.workaroundHelp) }}
-          </p>
-          <textarea
-            id="feedback-form-feature-workaround"
-            class="feedback-form__notes"
-            rows="2"
-            :value="workaround"
-            :maxlength="featureTextMaxLength"
-            :placeholder="t(translationKeys.workaroundPlaceholder)"
-            aria-describedby="feedback-form-feature-workaround-help"
-            data-testid="feedback-form-feature-workaround"
-            @input="onWorkaroundInput"
-          />
-        </div>
-
-        <div class="feedback-form__field">
-          <label class="feedback-form__label" for="feedback-form-feature-importance">
-            {{ t(translationKeys.importanceLabel) }}
-          </label>
-          <p id="feedback-form-feature-importance-help" class="feedback-form__help">
-            {{ t(translationKeys.importanceHelp) }}
-          </p>
-          <select
-            id="feedback-form-feature-importance"
-            class="feedback-form__select"
-            :value="importance ?? ''"
-            aria-describedby="feedback-form-feature-importance-help"
-            data-testid="feedback-form-feature-importance"
-            @change="onImportanceChange"
-          >
-            <option value="">{{ t(translationKeys.importanceNone) }}</option>
-            <option value="nice_to_have">{{ t(translationKeys.importanceNiceToHave) }}</option>
-            <option value="event_blocking">
-              {{ t(translationKeys.importanceEventBlocking) }}
-            </option>
-          </select>
         </div>
       </div>
 
@@ -476,9 +401,15 @@ function onSubmit(): void {
           type="button"
           class="feedback-form__button feedback-form__button--primary"
           data-testid="feedback-form-prepare"
-          :disabled="
+          :class="{ 'feedback-form__button--inert': !canPrepareSave }"
+          :disabled="attachmentState === 'attaching'"
+          :aria-busy="draftSaveFeedback === 'saving' ? 'true' : 'false'"
+          :aria-disabled="
             !canPrepareSave || draftSaveFeedback === 'saving' || attachmentState === 'attaching'
+              ? 'true'
+              : 'false'
           "
+          @pointerdown="onPreparePointerDown"
           @click="onPrepareSave"
         >
           <ArrowDownTrayIcon class="feedback-form__button-icon" aria-hidden="true" />
@@ -781,9 +712,13 @@ function onSubmit(): void {
   text-shadow: none;
 }
 
-.feedback-form__button:disabled {
+.feedback-form__button--inert {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.feedback-form__button:disabled {
+  opacity: 0.55;
 }
 
 .feedback-form__button:focus-visible {

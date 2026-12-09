@@ -17,12 +17,6 @@ export const REPORT_WIRE_KINDS = ['bug', 'feature_request'] as const
 /** One of {@link REPORT_WIRE_KINDS}. */
 export type ReportWireKind = (typeof REPORT_WIRE_KINDS)[number]
 
-/** Optional importance for feature-request payloads. */
-export const REPORT_WIRE_FEATURE_IMPORTANCE = ['nice_to_have', 'event_blocking'] as const
-
-/** One of {@link REPORT_WIRE_FEATURE_IMPORTANCE}. */
-export type ReportWireFeatureImportance = (typeof REPORT_WIRE_FEATURE_IMPORTANCE)[number]
-
 /** Stable error codes returned by the Edge Function validate path. */
 export const REPORT_WIRE_ERROR_CODES = [
   'method_not_allowed',
@@ -38,11 +32,7 @@ export const REPORT_WIRE_ERROR_CODES = [
   'invalid_report_kind',
   'invalid_kind',
   'invalid_title',
-  'invalid_problem',
-  'invalid_desired_outcome',
-  'invalid_use_case',
-  'invalid_workaround',
-  'invalid_importance'
+  'invalid_description'
 ] as const
 
 /** One of {@link REPORT_WIRE_ERROR_CODES}. */
@@ -73,11 +63,7 @@ export type ReportWireBugPayload = ReportWireCommonFields & {
 export type ReportWireFeatureRequestPayload = ReportWireCommonFields & {
   kind: 'feature_request'
   title: string
-  problem: string
-  desired_outcome: string
-  use_case: string
-  workaround?: string
-  importance?: ReportWireFeatureImportance
+  description: string
   fingerprint?: string
   occurrence?: number
   log_excerpt?: string

@@ -7,7 +7,6 @@ import {
   REPORT_WIRE_CONTRACT_VERSION_CURRENT,
   REPORT_WIRE_CONTRACT_VERSION_MIN,
   REPORT_WIRE_ERROR_CODES,
-  REPORT_WIRE_FEATURE_IMPORTANCE,
   REPORT_WIRE_FINGERPRINT_HEX_LENGTH,
   REPORT_WIRE_KINDS
 } from './reportWireTypes'
@@ -35,9 +34,7 @@ function validFeatureBody(overrides: JsonObject = {}): JsonObject {
     event_id: VALID_EVENT_ID,
     app_version: '0.0.0',
     title: 'Queue on LAN',
-    problem: 'Staff leave the host',
-    desired_outcome: 'Read-only queue view',
-    use_case: 'Weigh-in morning',
+    description: 'Staff leave the host; need a read-only queue.',
     ...overrides
   }
 }
@@ -238,8 +235,6 @@ describe('validateReportWireBody', () => {
   it('accepts feature_request payloads without fingerprint fields', () => {
     const result = validateReportWireBody(
       validFeatureBody({
-        workaround: '  paper  ',
-        importance: 'nice_to_have',
         user_notes: ' desk note '
       })
     )
@@ -252,11 +247,7 @@ describe('validateReportWireBody', () => {
       event_id: VALID_EVENT_ID,
       app_version: '0.0.0',
       title: 'Queue on LAN',
-      problem: 'Staff leave the host',
-      desired_outcome: 'Read-only queue view',
-      use_case: 'Weigh-in morning',
-      workaround: 'paper',
-      importance: 'nice_to_have',
+      description: 'Staff leave the host; need a read-only queue.',
       user_notes: 'desk note'
     })
   })
@@ -267,20 +258,15 @@ describe('validateReportWireBody', () => {
       error: 'invalid_title',
       field: 'title'
     })
-    expect(validateReportWireBody(validFeatureBody({ problem: null }))).toMatchObject({
+    expect(validateReportWireBody(validFeatureBody({ description: null }))).toMatchObject({
       ok: false,
-      error: 'invalid_problem',
-      field: 'problem'
+      error: 'invalid_description',
+      field: 'description'
     })
-    expect(validateReportWireBody(validFeatureBody({ desired_outcome: 1 }))).toMatchObject({
+    expect(validateReportWireBody(validFeatureBody({ description: '' }))).toMatchObject({
       ok: false,
-      error: 'invalid_desired_outcome',
-      field: 'desired_outcome'
-    })
-    expect(validateReportWireBody(validFeatureBody({ use_case: '' }))).toMatchObject({
-      ok: false,
-      error: 'invalid_use_case',
-      field: 'use_case'
+      error: 'invalid_description',
+      field: 'description'
     })
   })
 
@@ -289,21 +275,6 @@ describe('validateReportWireBody', () => {
       ok: false,
       error: 'invalid_report_kind',
       field: 'report_kind'
-    })
-    expect(validateReportWireBody(validFeatureBody({ workaround: 1 }))).toMatchObject({
-      ok: false,
-      error: 'invalid_workaround',
-      field: 'workaround'
-    })
-    expect(validateReportWireBody(validFeatureBody({ importance: 'critical' }))).toMatchObject({
-      ok: false,
-      error: 'invalid_importance',
-      field: 'importance'
-    })
-    expect(validateReportWireBody(validFeatureBody({ importance: 1 }))).toMatchObject({
-      ok: false,
-      error: 'invalid_importance',
-      field: 'importance'
     })
     expect(validateReportWireBody(validFeatureBody({ fingerprint: 'short' }))).toMatchObject({
       ok: false,
@@ -332,9 +303,7 @@ describe('validateReportWireBody', () => {
       validFeatureBody({
         fingerprint: ` ${VALID_FINGERPRINT.toUpperCase()} `,
         occurrence: 3,
-        log_excerpt: '{}',
-        workaround: '   ',
-        importance: '  '
+        log_excerpt: '{}'
       })
     )
     expect(result.ok).toBe(true)
@@ -342,8 +311,6 @@ describe('validateReportWireBody', () => {
     expect(result.payload.fingerprint).toBe(VALID_FINGERPRINT)
     expect(result.payload.occurrence).toBe(3)
     expect(result.payload.log_excerpt).toBe('{}')
-    expect(result.payload.workaround).toBeUndefined()
-    expect(result.payload.importance).toBeUndefined()
   })
 
   it('treats blank optional feature fields as omitted', () => {
@@ -351,9 +318,7 @@ describe('validateReportWireBody', () => {
       validFeatureBody({
         fingerprint: '   ',
         occurrence: null,
-        log_excerpt: null,
-        importance: null,
-        workaround: null
+        log_excerpt: null
       })
     )
     expect(result.ok).toBe(true)
@@ -369,10 +334,10 @@ describe('validateReportWireBody', () => {
     expect(REPORT_WIRE_CONTRACT_VERSION_CURRENT).toBe(2)
     expect(REPORT_WIRE_FINGERPRINT_HEX_LENGTH).toBe(64)
     expect(REPORT_WIRE_KINDS).toEqual(['bug', 'feature_request'])
-    expect(REPORT_WIRE_FEATURE_IMPORTANCE).toEqual(['nice_to_have', 'event_blocking'])
     expect(REPORT_WIRE_ERROR_CODES).toContain('invalid_json')
     expect(REPORT_WIRE_ERROR_CODES).toContain('invalid_kind')
     expect(REPORT_WIRE_ERROR_CODES).toContain('invalid_title')
+    expect(REPORT_WIRE_ERROR_CODES).toContain('invalid_description')
     expect(REPORT_WIRE_ERROR_CODES).toContain('method_not_allowed')
   })
 })

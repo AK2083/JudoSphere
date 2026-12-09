@@ -12,9 +12,7 @@ const PAYLOAD: ReportWireFeatureRequestPayload = {
   event_id: '550e8400-e29b-41d4-a716-446655440001',
   app_version: '0.0.0',
   title: 'Queue on LAN',
-  problem: 'Staff leave the host',
-  desired_outcome: 'Read-only queue',
-  use_case: 'Weigh-in morning'
+  description: 'Staff leave the host; need a read-only queue.'
 }
 
 describe('decideGitHubFeatureIssueMapping', () => {
@@ -23,6 +21,7 @@ describe('decideGitHubFeatureIssueMapping', () => {
     expect(create.action).toBe('create')
     if (create.action === 'create') {
       expect(create.draft.title).toContain('Feature:')
+      expect(create.draft.body).toContain(PAYLOAD.description)
     }
 
     const update = decideGitHubFeatureIssueMapping('99', PAYLOAD)

@@ -16,9 +16,7 @@ const PAYLOAD: ReportWireFeatureRequestPayload = {
   event_id: '550e8400-e29b-41d4-a716-446655440001',
   app_version: '0.0.0',
   title: 'Queue on LAN',
-  problem: 'Staff leave the host',
-  desired_outcome: 'Read-only queue',
-  use_case: 'Weigh-in morning'
+  description: 'Staff leave the host; need a read-only queue.'
 }
 
 const CONFIG = {
@@ -42,6 +40,7 @@ describe('createFeatureGitHubIssue', () => {
       expect(body.assignees).toEqual([GITHUB_ISSUE_DEFAULT_ASSIGNEE])
       expect(body.title).toBe('Feature: Queue on LAN')
       expect(body.issue_field_values).toBeUndefined()
+      expect(body.body).toContain(PAYLOAD.description)
       expect(body.body).not.toContain('service_role')
       return {
         ok: true,

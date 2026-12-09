@@ -46,6 +46,15 @@ export {
   resetFeedbackFormLauncher,
   useFeedbackFormLauncher
 } from './model/useFeedbackFormLauncher'
+export {
+  clearFeedbackToast,
+  type FeedbackToastKind,
+  type FeedbackToastState,
+  resetFeedbackToast,
+  showFeedbackToast,
+  useFeedbackToast
+} from './model/useFeedbackToast'
 export { default as FeedbackForm } from './ui/FeedbackForm.vue'
 export { default as FeedbackFormPanel } from './ui/FeedbackFormPanel.vue'
 export { default as FeedbackStatusBar } from './ui/FeedbackStatusBar.vue'
+export { default as FeedbackToast } from './ui/FeedbackToast.vue'

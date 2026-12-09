@@ -5,7 +5,9 @@ import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { useTranslation } from '@shared/api'
 
 import translationKeys from '../i18n/keys'
+import { resetStuckPointerCursor } from '../model/resetStuckPointerCursor'
 import { useFeedbackFormLauncher } from '../model/useFeedbackFormLauncher'
+import { showFeedbackToast } from '../model/useFeedbackToast'
 import FeedbackForm from './FeedbackForm.vue'
 
 const { t } = useTranslation()
@@ -50,6 +52,15 @@ function onKeydown(event: KeyboardEvent): void {
     closeFeedbackForm()
   }
 }
+
+/** Feature-request save is done — dismiss the dialog and toast; bug saves stay open. */
+function onDraftSaved(payload: { kind: string }): void {
+  if (payload.kind === 'feature_request') {
+    showFeedbackToast('feature_saved')
+    closeFeedbackForm()
+    resetStuckPointerCursor()
+  }
+}
 </script>
 
 <template>
@@ -84,6 +95,7 @@ function onKeydown(event: KeyboardEvent): void {
         <FeedbackForm
           :key="`${context.source}:${context.fingerprint ?? ''}:${context.initialNotes}`"
           v-bind="formBind"
+          @draft-saved="onDraftSaved"
         />
       </div>
     </div>

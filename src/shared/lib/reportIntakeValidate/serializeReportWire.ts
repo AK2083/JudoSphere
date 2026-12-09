@@ -36,11 +36,7 @@ export function serializeReportWirePayload(payload: ReportWirePayload): JsonObje
   }
 
   wire.title = payload.title
-  wire.problem = payload.problem
-  wire.desired_outcome = payload.desired_outcome
-  wire.use_case = payload.use_case
-  if (payload.workaround !== undefined) wire.workaround = payload.workaround
-  if (payload.importance !== undefined) wire.importance = payload.importance
+  wire.description = payload.description
   if (payload.fingerprint !== undefined) wire.fingerprint = payload.fingerprint
   if (payload.occurrence !== undefined) wire.occurrence = payload.occurrence
   if (payload.log_excerpt !== undefined) wire.log_excerpt = payload.log_excerpt

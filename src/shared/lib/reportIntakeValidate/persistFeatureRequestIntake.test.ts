@@ -13,11 +13,7 @@ const PAYLOAD: ReportWireFeatureRequestPayload = {
   event_id: '550e8400-e29b-41d4-a716-446655440001',
   app_version: '0.0.0',
   title: 'Queue on LAN',
-  problem: 'Staff leave the host',
-  desired_outcome: 'Read-only queue',
-  use_case: 'Weigh-in morning',
-  workaround: 'Paper',
-  importance: 'event_blocking',
+  description: 'Staff leave the host; need a read-only queue.',
   user_notes: 'desk'
 }
 
@@ -32,7 +28,7 @@ describe('featureRequestSyntheticFingerprint', () => {
 })
 
 describe('buildFeatureRequestEventInsert', () => {
-  it('maps feature fields without catalog fold keys', () => {
+  it('maps title and description only', () => {
     expect(buildFeatureRequestEventInsert(PAYLOAD)).toEqual({
       event_id: PAYLOAD.event_id,
       intake_kind: 'feature_request',
@@ -43,30 +39,21 @@ describe('buildFeatureRequestEventInsert', () => {
       app_version: '0.0.0',
       user_notes: 'desk',
       title: 'Queue on LAN',
-      problem: 'Staff leave the host',
-      desired_outcome: 'Read-only queue',
-      use_case: 'Weigh-in morning',
-      workaround: 'Paper',
-      importance: 'event_blocking',
+      description: 'Staff leave the host; need a read-only queue.',
       remote_ref: null
     })
   })
 
-  it('nulls optional feature fields when omitted', () => {
+  it('nulls optional notes when omitted', () => {
     const minimal: ReportWireFeatureRequestPayload = {
       kind: 'feature_request',
       contract_version: 2,
       event_id: PAYLOAD.event_id,
       app_version: '1.0.0',
       title: 'T',
-      problem: 'P',
-      desired_outcome: 'O',
-      use_case: 'U'
+      description: 'D'
     }
-    const row = buildFeatureRequestEventInsert(minimal)
-    expect(row.user_notes).toBeNull()
-    expect(row.workaround).toBeNull()
-    expect(row.importance).toBeNull()
+    expect(buildFeatureRequestEventInsert(minimal).user_notes).toBeNull()
   })
 })
 

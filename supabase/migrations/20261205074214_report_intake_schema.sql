@@ -27,14 +27,9 @@ create table public.report_intake_events (
   log_excerpt text not null default '{}',
   app_version text not null,
   user_notes text,
-  -- Feature-request wire fields (null for bug receipts).
+  -- Feature-request wire fields (null for bug receipts): title + description only.
   title text,
-  problem text,
-  desired_outcome text,
-  use_case text,
-  workaround text,
-  importance text
-    check (importance is null or importance in ('nice_to_have', 'event_blocking')),
+  description text,
   -- Per-receipt GitHub mapping for feature requests (bugs keep remote_ref on the fingerprint catalog).
   remote_ref text,
   received_at timestamptz not null default now(),
@@ -95,11 +90,7 @@ select
   e.app_version,
   e.user_notes,
   e.title,
-  e.problem,
-  e.desired_outcome,
-  e.use_case,
-  e.workaround,
-  e.importance,
+  e.description,
   e.remote_ref as event_remote_ref,
   e.received_at,
   a.status as catalog_status,

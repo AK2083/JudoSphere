@@ -1,5 +1,4 @@
 import {
-  type FeedbackDraftImportance,
   type FeedbackDraftKind,
   type FeedbackDraftStatus,
   type FeedbackDraftWrite,
@@ -17,11 +16,7 @@ export type SaveFeedbackDraftInput = {
   logExcerptJson?: string | null
   status?: FeedbackDraftStatus
   title?: string | null
-  problem?: string | null
-  desiredOutcome?: string | null
-  useCase?: string | null
-  workaround?: string | null
-  importance?: FeedbackDraftImportance | null
+  description?: string | null
 }
 
 /**
@@ -38,11 +33,7 @@ export async function saveFeedbackDraft(input: SaveFeedbackDraftInput): Promise<
     logExcerptJson: input.logExcerptJson ?? null,
     status: input.status ?? 'ready',
     title: input.title ?? null,
-    problem: input.problem ?? null,
-    desiredOutcome: input.desiredOutcome ?? null,
-    useCase: input.useCase ?? null,
-    workaround: input.workaround ?? null,
-    importance: input.importance ?? null
+    description: input.description ?? null
   }
   await upsertFeedbackDraft(draft)
 }

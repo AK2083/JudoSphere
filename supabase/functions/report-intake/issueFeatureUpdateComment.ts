@@ -4,7 +4,7 @@
 
 import type { ReportWireFeatureRequestPayload } from './types.ts'
 
-/** Max characters of optional notes in the update comment. */
+/** Max characters of the description in the update comment. */
 export const GITHUB_FEATURE_ISSUE_UPDATE_NOTES_MAX_CHARS = 400 as const
 
 function truncate(value: string, maxChars: number): { text: string; truncated: boolean } {
@@ -18,22 +18,20 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
 export function buildGitHubFeatureIssueUpdateComment(
   payload: ReportWireFeatureRequestPayload
 ): string {
-  const notesRaw = payload.user_notes?.trim() ?? ''
-  const notesLine =
-    notesRaw.length === 0
-      ? '- Notes: _none_'
-      : (() => {
-          const cut = truncate(notesRaw, GITHUB_FEATURE_ISSUE_UPDATE_NOTES_MAX_CHARS)
-          const text = cut.truncated ? `${cut.text}… _(truncated)_` : cut.text
-          return `- Notes: ${text}`
-        })()
+  const descriptionCut = truncate(
+    payload.description.trim(),
+    GITHUB_FEATURE_ISSUE_UPDATE_NOTES_MAX_CHARS
+  )
+  const descriptionLine = descriptionCut.truncated
+    ? `${descriptionCut.text}… _(truncated)_`
+    : descriptionCut.text
 
   return [
     '### Feature-request intake (idempotent re-send)',
     '',
     `- Title: ${payload.title.trim()}`,
+    `- Description: ${descriptionLine}`,
     `- App version: \`${payload.app_version}\``,
-    notesLine,
     '',
     '_Same `event_id` — no second Feature issue opened. Crash fingerprint catalog was not updated._'
   ].join('\n')

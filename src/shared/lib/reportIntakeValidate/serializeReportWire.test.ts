@@ -21,11 +21,7 @@ const FEATURE: ReportWireFeatureRequestPayload = {
   event_id: '550e8400-e29b-41d4-a716-446655440001',
   app_version: '0.0.0',
   title: 'Queue on LAN',
-  problem: 'Staff leave the host',
-  desired_outcome: 'Read-only queue',
-  use_case: 'Weigh-in morning',
-  workaround: 'Paper list',
-  importance: 'event_blocking'
+  description: 'Staff leave the host; need a read-only queue.'
 }
 
 describe('serializeReportWirePayload', () => {
@@ -60,14 +56,15 @@ describe('serializeReportWirePayload', () => {
     })
   })
 
-  it('serializes feature-request fields and omits fingerprint by default', () => {
+  it('serializes feature-request title and description only', () => {
     const wire = serializeReportWirePayload(FEATURE)
     expect(wire.kind).toBe('feature_request')
     expect(wire.title).toBe('Queue on LAN')
-    expect(wire.desired_outcome).toBe('Read-only queue')
-    expect(wire.importance).toBe('event_blocking')
+    expect(wire.description).toBe('Staff leave the host; need a read-only queue.')
     expect(wire).not.toHaveProperty('fingerprint')
     expect(wire).not.toHaveProperty('report_kind')
+    expect(wire).not.toHaveProperty('problem')
+    expect(wire).not.toHaveProperty('desired_outcome')
     const json = serializeReportWirePayloadJson(FEATURE)
     expect(json).toContain('"kind":"feature_request"')
     expect(json.toLowerCase()).not.toContain('service_role')
@@ -81,13 +78,10 @@ describe('serializeReportWirePayload', () => {
       event_id: FEATURE.event_id,
       app_version: '0.0.0',
       title: 'Title',
-      problem: 'Problem',
-      desired_outcome: 'Outcome',
-      use_case: 'Use case'
+      description: 'Description'
     })
-    expect(wire).not.toHaveProperty('workaround')
-    expect(wire).not.toHaveProperty('importance')
     expect(wire).not.toHaveProperty('user_notes')
+    expect(wire).not.toHaveProperty('fingerprint')
   })
 
   it('includes optional fingerprint fields on feature requests when present', () => {

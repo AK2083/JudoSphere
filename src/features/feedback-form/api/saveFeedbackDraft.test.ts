@@ -34,11 +34,7 @@ describe('saveFeedbackDraft', () => {
       logExcerptJson: '{"kind":"x"}',
       status: 'ready',
       title: null,
-      problem: null,
-      desiredOutcome: null,
-      useCase: null,
-      workaround: null,
-      importance: null
+      description: null
     })
   })
 
@@ -57,11 +53,7 @@ describe('saveFeedbackDraft', () => {
       logExcerptJson: null,
       status: 'pending',
       title: null,
-      problem: null,
-      desiredOutcome: null,
-      useCase: null,
-      workaround: null,
-      importance: null
+      description: null
     })
   })
 
@@ -72,11 +64,7 @@ describe('saveFeedbackDraft', () => {
       notes: 'desk',
       status: 'pending',
       title: 'Queue on LAN',
-      problem: 'Staff leave the host',
-      desiredOutcome: 'Read-only queue',
-      useCase: 'Weigh-in morning',
-      workaround: 'Paper',
-      importance: 'event_blocking'
+      description: 'Staff need a read-only queue on desk clients.'
     })
 
     expect(upsertFeedbackDraft).toHaveBeenCalledWith({
@@ -87,11 +75,7 @@ describe('saveFeedbackDraft', () => {
       logExcerptJson: null,
       status: 'pending',
       title: 'Queue on LAN',
-      problem: 'Staff leave the host',
-      desiredOutcome: 'Read-only queue',
-      useCase: 'Weigh-in morning',
-      workaround: 'Paper',
-      importance: 'event_blocking'
+      description: 'Staff need a read-only queue on desk clients.'
     })
   })
 })
