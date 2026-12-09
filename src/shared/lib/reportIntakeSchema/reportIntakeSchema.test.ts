@@ -8,9 +8,11 @@ import {
   REPORT_FINGERPRINT_AGGREGATE_COLUMNS,
   REPORT_FINGERPRINT_AGGREGATE_TABLE,
   REPORT_FINGERPRINT_STATUSES,
+  REPORT_INTAKE_CATALOG_READABLE_VIEW,
   REPORT_INTAKE_EVENT_COLUMNS,
   REPORT_INTAKE_EVENT_TABLE,
   REPORT_INTAKE_MIGRATION_SUFFIX,
+  REPORT_INTAKE_RECEIPTS_READABLE_VIEW,
   validateReportIntakeMigrationSql
 } from './reportIntakeSchema'
 
@@ -32,6 +34,8 @@ describe('reportIntakeSchema', () => {
   it('exposes privacy-minimized table and column contracts', () => {
     expect(REPORT_INTAKE_EVENT_TABLE).toBe('report_intake_events')
     expect(REPORT_FINGERPRINT_AGGREGATE_TABLE).toBe('report_fingerprint_aggregates')
+    expect(REPORT_INTAKE_RECEIPTS_READABLE_VIEW).toBe('report_intake_receipts_readable')
+    expect(REPORT_INTAKE_CATALOG_READABLE_VIEW).toBe('report_intake_catalog_readable')
     expect(REPORT_INTAKE_EVENT_COLUMNS).toContain('event_id')
     expect(REPORT_INTAKE_EVENT_COLUMNS).toContain('log_excerpt')
     expect(REPORT_FINGERPRINT_AGGREGATE_COLUMNS).toEqual(
@@ -58,7 +62,7 @@ describe('reportIntakeSchema', () => {
     ])
   })
 
-  it('reports missing tables, columns, statuses, RLS, and forbidden identifiers', () => {
+  it('reports missing tables, columns, statuses, RLS, views, and forbidden identifiers', () => {
     const issues = validateReportIntakeMigrationSql(`
       create table public.unrelated (id int);
       email text
@@ -69,6 +73,7 @@ describe('reportIntakeSchema', () => {
     expect(codes).toContain('missing_aggregate_column')
     expect(codes).toContain('missing_status_value')
     expect(codes).toContain('missing_rls')
+    expect(codes).toContain('missing_view')
     expect(codes).toContain('forbidden_column')
   })
 })

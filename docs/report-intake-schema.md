@@ -2,7 +2,7 @@
 
 Maintainer-facing description of the cloud intake tables for crash/feedback reports (Feature **#135**). Local SQLite on the hall host remains the offline source of truth; this schema is only for optional online intake.
 
-Persona: cross-cutting maintainer/ops — not a competition-day organizer UI.
+Persona: **Maintainer** — operator-side triage and docs; not a competition-day hall UI.
 
 ## Write model
 
@@ -81,6 +81,64 @@ Fingerprint → GitHub Issue mapping (Feature **#138**) uses the existing `remot
 
 Module path: `supabase/functions/report-intake/githubClient.ts` (+ shared Vitest twins under `src/shared/lib/reportIntakeValidate/`). The hall host already rejects values that look like `ghp_` / `github_pat_` in local upload overrides; the GitHub token must never appear in Tauri or Vue bundles.
 
+## Maintainer readability path
+
+**Chosen path:** documented SQL **views** (not a desktop admin screen, not a Supabase dashboard product for hall staff).
+
+Maintainers read parsed intake with the **service role** (SQL editor, `psql`, or any operator tooling that uses the server secret). Hall organizers never need these views to complete a send — uploads still go only through the Edge Function with the public anon key.
+
+| View                              | Purpose                                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `report_intake_receipts_readable` | One row per accepted receipt with `log_excerpt`, notes, and joined catalog `status` / `remote_ref` |
+| `report_intake_catalog_readable`  | One row per fingerprint with counts, status, `remote_ref`, and `last_received_at`                  |
+
+Columns are ordinary typed fields (`text`, `integer`, `timestamptz`, …). You do **not** need to hand-decode opaque blobs to triage: `fingerprint`, `occurrence` / `occurrence_count`, `log_excerpt`, `user_notes`, `status`, and `remote_ref` appear as columns. `log_excerpt` is already the compact sanitized JSON string from the host (readable as text / JSON in the SQL client).
+
+### Example queries (service role)
+
+Recent receipts (newest first):
+
+```sql
+select
+  received_at,
+  fingerprint,
+  occurrence,
+  catalog_status,
+  remote_ref,
+  app_version,
+  user_notes,
+  log_excerpt
+from public.report_intake_receipts_readable
+order by received_at desc
+limit 50;
+```
+
+Bug catalog with last cloud activity:
+
+```sql
+select
+  fingerprint,
+  status,
+  occurrence_count,
+  first_seen,
+  last_received_at,
+  remote_ref
+from public.report_intake_catalog_readable
+order by last_received_at desc nulls last
+limit 50;
+```
+
+Receipts for one fingerprint:
+
+```sql
+select received_at, event_id, occurrence, user_notes, log_excerpt
+from public.report_intake_receipts_readable
+where fingerprint = '<sha256-hex>'
+order by received_at desc;
+```
+
+**Access:** `anon` / `authenticated` have no grants on these views (same revoke model as the base tables). Only `service_role` may `SELECT`. Do not ship the service role key in the desktop app.
+
 ## Privacy minimization
 
 - Columns match the upload contract only: fingerprint, occurrence, log excerpt, app version, optional free-text notes.
@@ -105,7 +163,8 @@ Module path: `supabase/functions/report-intake/githubClient.ts` (+ shared Vitest
 After `supabase db reset` (or applying the migration on a remote):
 
 1. Tables `report_intake_events` and `report_fingerprint_aggregates` exist with the columns above.
-2. RLS is enabled; `anon` cannot insert via the Data API.
-3. Service-role SQL / Edge Function path can insert. Direct `anon` / `authenticated` Data API writes stay revoked — only the Edge Function’s `SUPABASE_SERVICE_ROLE_KEY` path writes receipts and folds aggregates (`event_id` idempotent).
-4. Automated fixtures for validate / fold / reject live in `src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts` (Vitest). Deno is not required locally; boundary markers assert the Edge entry + persist twins stay aligned.
-5. No Storage bucket is required for intake today.
+2. Views `report_intake_receipts_readable` and `report_intake_catalog_readable` exist; service-role `SELECT` works; `anon` cannot select them.
+3. RLS is enabled; `anon` cannot insert via the Data API.
+4. Service-role SQL / Edge Function path can insert. Direct `anon` / `authenticated` Data API writes stay revoked — only the Edge Function’s `SUPABASE_SERVICE_ROLE_KEY` path writes receipts and folds aggregates (`event_id` idempotent).
+5. Automated fixtures for validate / fold / reject live in `src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts` (Vitest). Deno is not required locally; boundary markers assert the Edge entry + persist twins stay aligned.
+6. No Storage bucket is required for intake today.

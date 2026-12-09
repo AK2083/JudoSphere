@@ -58,7 +58,7 @@ describe('reportIntakeRls', () => {
     ])
   })
 
-  it('reports missing revokes, grants, RLS, anon policies, and auth.uid requirements', () => {
+  it('reports missing revokes, grants, RLS, anon policies, views, and auth.uid requirements', () => {
     const issues = validateReportIntakeRlsMigrationSql(`
       create policy "anon can write" on public.report_intake_events
         for insert to anon with check (auth.uid() is not null);
@@ -67,6 +67,8 @@ describe('reportIntakeRls', () => {
     expect(codes).toContain('missing_rls')
     expect(codes).toContain('missing_revoke')
     expect(codes).toContain('missing_service_role_grant')
+    expect(codes).toContain('missing_view_revoke')
+    expect(codes).toContain('missing_view_service_role_grant')
     expect(codes).toContain('anon_policy')
     expect(codes).toContain('organizer_auth_required')
     expect(codes).toContain('missing_write_front_door_note')
