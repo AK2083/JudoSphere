@@ -15,13 +15,18 @@ export const REPORT_UPLOAD_CONTRACT_DOC_PATH = 'docs/report-upload-contract.md'
  */
 export const REPORT_INTAKE_STORAGE_DEFERRED = true as const
 
-/** Heading / phrases the schema doc must contain for Task #147 / #170 acceptance. */
+/** Heading / phrases the schema doc must contain for Task #147 / #170 / #171 acceptance. */
 export const REPORT_INTAKE_SCHEMA_DOC_REQUIRED_PHRASES = [
   'report_intake_events',
   'report_fingerprint_aggregates',
   'report_intake_receipts_readable',
   'report_intake_catalog_readable',
   'Maintainer readability path',
+  'Failure & retry visibility',
+  'scope: "report-intake"',
+  'rate_limited',
+  'Pending locally vs accepted in cloud',
+  'accepted in cloud',
   'service role',
   'Edge Function',
   'deferred',

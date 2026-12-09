@@ -139,6 +139,48 @@ order by received_at desc;
 
 **Access:** `anon` / `authenticated` have no grants on these views (same revoke model as the base tables). Only `service_role` may `SELECT`. Do not ship the service role key in the desktop app.
 
+## Failure & retry visibility
+
+**Chosen path:** Edge Function **logs** + stable HTTP **error** bodies + the receipt/catalog views above. No separate monitoring product and no hall-facing Supabase dashboard.
+
+Persona: **Maintainer** / operator-side only. Organizers keep sending with the public anon key; they do not open Supabase to diagnose cloud failures.
+
+### What the Edge Function exposes
+
+Every rejected or failed request logs one JSON line on `console.error` with `scope: "report-intake"`, `level: "error"`, `error`, HTTP `status`, optional `field`, and `at` (UTC ISO). Read these in the Supabase Function logs (or your log drain) — not on the hall PC.
+
+| HTTP | Typical `error`                         | Meaning                                                                     |
+| ---- | --------------------------------------- | --------------------------------------------------------------------------- |
+| 405  | `method_not_allowed`                    | Non-POST call                                                               |
+| 400  | `invalid_json`, `invalid_*` field codes | Wire validation failed (see [upload contract](./report-upload-contract.md)) |
+| 429  | `rate_limited`                          | Fingerprint upload rate gate; response may include `Retry-After` seconds    |
+| 503  | `service_role_missing`                  | Server misconfigured (service role env missing)                             |
+| 500  | `persist_failed`                        | Unexpected persist/database failure                                         |
+
+Success is HTTP **200** with the host-cache JSON (`status`, optional `remote_ref`, …). An **idempotent replay** of the same `event_id` still returns success and does **not** insert a second receipt row.
+
+GitHub create/update/severity soft-failures inside persist are also logged as JSON `console.error` lines (stable `error` codes such as missing token / create failed / rate gate). Intake can still succeed for the host when the GitHub side soft-skips — check Function logs if a fingerprint lacks `remote_ref` longer than expected.
+
+### Pending locally vs accepted in cloud
+
+| Signal                                                                           | Interpretation                                                                                |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Host still has a local draft / pending queue item for `event_id`                 | Not yet accepted, or send never completed (offline, explicit send not pressed, network error) |
+| No row in `report_intake_receipts_readable` for that `event_id`                  | Cloud never accepted this upload (validation/rate/persist failure or never POSTed)            |
+| Row exists for `event_id`                                                        | Cloud accepted (first insert or idempotent replay) — treat as **accepted in cloud**           |
+| Same `fingerprint` appears with rising `occurrence` / `catalog_occurrence_count` | Retries or repeated local sightings folded as designed                                        |
+
+Check acceptance by draft id (service role):
+
+```sql
+select event_id, received_at, fingerprint, catalog_status, remote_ref
+from public.report_intake_receipts_readable
+where event_id = '<draft-uuid>';
+-- 0 rows → not accepted in cloud; 1 row → accepted (idempotent retries stay one row)
+```
+
+Hall staff do **not** need this query to send; it is maintainer triage only.
+
 ## Privacy minimization
 
 - Columns match the upload contract only: fingerprint, occurrence, log excerpt, app version, optional free-text notes.

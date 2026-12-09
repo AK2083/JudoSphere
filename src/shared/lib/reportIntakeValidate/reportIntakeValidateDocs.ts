@@ -244,6 +244,28 @@ function collectMissingServiceRoleWriteIssues(
   return issues
 }
 
+/**
+ * Ensures Edge entry logs structured failures for maintainer ops visibility (Task #171).
+ * @param entrySource - Contents of `supabase/functions/report-intake/index.ts`
+ * @returns Issues when failure `console.error` / `report-intake` scope markers are missing
+ */
+function collectMissingFailureLogIssues(entrySource: string): ReportIntakeValidateDocsIssue[] {
+  const issues: ReportIntakeValidateDocsIssue[] = []
+  if (!entrySource.includes('console.error')) {
+    issues.push({
+      code: 'missing_failure_console_error',
+      detail: 'Edge Function entry must console.error failed uploads / Function errors'
+    })
+  }
+  if (!entrySource.includes('report-intake')) {
+    issues.push({
+      code: 'missing_failure_log_scope',
+      detail: 'Edge Function failure logs must include scope report-intake'
+    })
+  }
+  return issues
+}
+
 function collectForbiddenUnknownTypeIssues(
   source: string,
   label: string
@@ -285,6 +307,7 @@ export function validateReportIntakeDenoSources(
     ...collectMissingRateGateImportIssues(entry),
     ...collectMissingHostCacheImportIssues(entry),
     ...collectMissingServiceRoleWriteIssues(persist, entry),
+    ...collectMissingFailureLogIssues(entry),
     ...collectForbiddenUnknownTypeIssues(types, 'Deno types.ts'),
     ...collectForbiddenUnknownTypeIssues(validate, 'Deno validate.ts'),
     ...collectForbiddenUnknownTypeIssues(persist, 'Deno persist.ts'),

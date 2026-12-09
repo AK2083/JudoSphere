@@ -35,7 +35,7 @@ function readRepo(relativePath: string): string {
 }
 
 function entryWith(note: string): string {
-  return `import './validate.ts'\nimport './persist.ts'\nimport './rateGate.ts'\nimport './hostCache.ts'\n// ${note}`
+  return `import './validate.ts'\nimport './persist.ts'\nimport './rateGate.ts'\nimport './hostCache.ts'\nconsole.error(JSON.stringify({ scope: 'report-intake' }))\n// ${note}`
 }
 
 function fullErrorCodeSource(quote: '"' | "'" = "'"): string {
@@ -181,7 +181,7 @@ describe('reportIntakeValidateDocs', () => {
     ).toEqual([{ code: 'empty_entry', detail: 'Deno index.ts is empty' }])
   })
 
-  it('aggregates missing codes, imports, and service-role notes', () => {
+  it('aggregates missing codes, imports, service-role notes, and failure logs', () => {
     const issues = validateReportIntakeDenoSources({
       types: "export const REPORT_WIRE_ERROR_CODES = ['method_not_allowed']",
       validate: 'export function validateReportWireBody() {}',
@@ -201,7 +201,9 @@ describe('reportIntakeValidateDocs', () => {
         'missing_service_role_persist',
         'missing_service_role_entry',
         'missing_events_table',
-        'missing_aggregates_table'
+        'missing_aggregates_table',
+        'missing_failure_console_error',
+        'missing_failure_log_scope'
       ])
     )
   })

@@ -69,3 +69,7 @@ Local stub: `supabase/functions/report-intake`.
 ## Idempotency
 
 Retries must reuse the same `event_id` (draft UUID) and `fingerprint` so the server can fold duplicates instead of creating spam rows/issues. The host may POST the same prepared payload again safely. Cloud intake stores `event_id` as Postgres `uuid`.
+
+## Failure & retry visibility (maintainer)
+
+Operator diagnosis of failed uploads / Function errors (HTTP error bodies, Function `console.error` JSON with `scope: "report-intake"`, and “pending locally vs accepted in cloud” via `event_id` on the readable views) is documented in [report-intake-schema.md](./report-intake-schema.md#failure--retry-visibility). Hall hosts do not need a Supabase dashboard to send.
