@@ -105,12 +105,36 @@ export type ReportFingerprintStatus = (typeof REPORT_FINGERPRINT_STATUSES)[numbe
 
 export type ReportIntakeEventInsert = {
   event_id: string
+  intake_kind: 'bug'
   fingerprint: string
   occurrence: number
   contract_version: number
   log_excerpt: string
   app_version: string
   user_notes: string | null
+}
+
+export type ReportFeatureRequestEventInsert = {
+  event_id: string
+  intake_kind: 'feature_request'
+  fingerprint: string
+  occurrence: number
+  contract_version: number
+  log_excerpt: string
+  app_version: string
+  user_notes: string | null
+  title: string
+  problem: string
+  desired_outcome: string
+  use_case: string
+  workaround: string | null
+  importance: string | null
+  remote_ref: string | null
+}
+
+export type GitHubFeatureIssueDraft = {
+  title: string
+  body: string
 }
 
 export type ReportFingerprintAggregateExisting = {

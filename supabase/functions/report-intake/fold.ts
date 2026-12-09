@@ -22,6 +22,7 @@ export function foldOccurrenceCount(
 export function buildReportIntakeEventInsert(payload: ReportWireBugPayload): ReportIntakeEventInsert {
   return {
     event_id: payload.event_id,
+    intake_kind: 'bug',
     fingerprint: payload.fingerprint,
     occurrence: payload.occurrence,
     contract_version: payload.contract_version,

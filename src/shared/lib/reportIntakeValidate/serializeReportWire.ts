@@ -14,7 +14,7 @@ import type { ReportWirePayload } from './reportWireTypes'
  * @returns Wire object suitable for `JSON.stringify` / Edge POST body
  */
 export function serializeReportWirePayload(payload: ReportWirePayload): JsonObject {
-  const wire: JsonObject = {
+  const wire: Record<string, JsonObject[string]> = {
     contract_version: payload.contract_version,
     event_id: payload.event_id,
     app_version: payload.app_version,

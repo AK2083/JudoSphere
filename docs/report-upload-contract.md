@@ -116,7 +116,8 @@ Shared pure helpers (Vitest / Deno alignment): `validateReportWireBody`, `serial
 - Optional local overrides: `supabaseUrl` + `anonKey` (still rejected if they look like `service_role` / `ghp_` / `github_pat_`).
 - The host never holds a GitHub token. Issue create/update (Feature #138) runs only inside the Edge Function with server env `GITHUB_TOKEN` + `GITHUB_REPOSITORY`.
 - Issue **creation** is burst-gated server-side (separate from the upload fingerprint rate gate); comment updates on mapped issues are not counted toward that create budget.
-- Feature-request → GitHub **Feature** / enhancement routing is owned by Feature #143 Task #178; until then the Edge Function may respond `501 unsupported_kind` after a valid feature-request body.
+- **`kind=bug`:** fingerprint rate gate + catalog fold; GitHub issues use type **Bug** (severity field). Mapping lives on `report_fingerprint_aggregates.remote_ref`.
+- **`kind=feature_request`:** no fingerprint rate gate / catalog fold; GitHub issues use type **Feature** (template `feature.yml`). Mapping lives on `report_intake_events.remote_ref` keyed by `event_id`.
 
 Local stub: `supabase/functions/report-intake`.
 

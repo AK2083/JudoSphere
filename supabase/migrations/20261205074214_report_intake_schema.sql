@@ -16,13 +16,27 @@ create table public.report_intake_events (
   id uuid primary key default gen_random_uuid(),
   -- Idempotent upload key = local feedback draft id (host uses crypto.randomUUID()).
   event_id uuid not null,
+  -- Intake kind on the shared upload pipe (bug fold vs feature-request Feature issues).
+  intake_kind text not null default 'bug'
+    check (intake_kind in ('bug', 'feature_request')),
   fingerprint text not null,
   occurrence integer not null check (occurrence >= 1),
   contract_version integer not null check (contract_version >= 1),
   -- Compact log excerpt; host must sanitize before upload (contract guarantee, not a second raw field).
+  -- Feature requests store '{}' (no crash excerpt).
   log_excerpt text not null default '{}',
   app_version text not null,
   user_notes text,
+  -- Feature-request wire fields (null for bug receipts).
+  title text,
+  problem text,
+  desired_outcome text,
+  use_case text,
+  workaround text,
+  importance text
+    check (importance is null or importance in ('nice_to_have', 'event_blocking')),
+  -- Per-receipt GitHub mapping for feature requests (bugs keep remote_ref on the fingerprint catalog).
+  remote_ref text,
   received_at timestamptz not null default now(),
   constraint report_intake_events_event_id_key unique (event_id)
 );
@@ -60,7 +74,7 @@ grant select, insert, update, delete on table public.report_intake_events to ser
 grant select, insert, update, delete on table public.report_fingerprint_aggregates to service_role;
 
 comment on table public.report_intake_events is
-  'Receipt log: one row per accepted upload (payload + when). Linked to the catalog by fingerprint. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
+  'Receipt log: one row per accepted upload (bug or feature_request). Bugs link to the fingerprint catalog; feature requests keep GitHub remote_ref on the receipt. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
 
 comment on table public.report_fingerprint_aggregates is
   'Bug catalog: one folded row per fingerprint (status, counts, optional remote_ref for host sync). Excerpts live on report_intake_events. Direct anon/authenticated Data API access revoked; writes via Edge Function + service role.';
@@ -73,20 +87,29 @@ with (security_invoker = true) as
 select
   e.id,
   e.event_id,
+  e.intake_kind,
   e.fingerprint,
   e.occurrence,
   e.contract_version,
   e.log_excerpt,
   e.app_version,
   e.user_notes,
+  e.title,
+  e.problem,
+  e.desired_outcome,
+  e.use_case,
+  e.workaround,
+  e.importance,
+  e.remote_ref as event_remote_ref,
   e.received_at,
   a.status as catalog_status,
-  a.remote_ref,
+  a.remote_ref as catalog_remote_ref,
   a.occurrence_count as catalog_occurrence_count,
   a.first_seen as catalog_first_seen
 from public.report_intake_events e
 left join public.report_fingerprint_aggregates a
-  on a.fingerprint = e.fingerprint;
+  on a.fingerprint = e.fingerprint
+  and e.intake_kind = 'bug';
 
 create or replace view public.report_intake_catalog_readable
 with (security_invoker = true) as

@@ -11,9 +11,24 @@ export {
   resolveGitHubSeverityFieldConfig
 } from './applyGitHubIssueSeverityField'
 export {
+  decideGitHubFeatureIssueMapping,
+  eventFieldsAfterGitHubFeatureIssueCreate,
+  type GitHubFeatureIssueMappingDecision
+} from './attachGitHubFeatureIssueMapping'
+export {
   catalogFieldsAfterGitHubIssueCreate,
   decideGitHubIssueMapping
 } from './attachGitHubIssueMapping'
+export {
+  buildGitHubFeatureIssueDraft,
+  GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS,
+  GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS,
+  type GitHubFeatureIssueDraft
+} from './buildGitHubFeatureIssueDraft'
+export {
+  buildGitHubFeatureIssueUpdateComment,
+  GITHUB_FEATURE_ISSUE_UPDATE_NOTES_MAX_CHARS
+} from './buildGitHubFeatureIssueUpdateComment'
 export {
   buildGitHubIssueDraft,
   GITHUB_ISSUE_EXCERPT_MAX_CHARS,
@@ -27,6 +42,7 @@ export {
 } from './buildGitHubIssueUpdateComment'
 export type { ReportIntakeHostCacheStatus } from './buildHostCacheStatus'
 export { buildHostCacheStatus } from './buildHostCacheStatus'
+export { createFeatureGitHubIssue, GITHUB_ISSUE_TYPE_FEATURE } from './createFeatureGitHubIssue'
 export {
   createFingerprintGitHubIssue,
   GITHUB_ISSUE_CREATE_ERROR_CODES,
@@ -73,6 +89,12 @@ export {
   severityForReportKind
 } from './gitHubIssueSeverity'
 export type { JsonObject, JsonPrimitive, JsonValue } from './jsonValue'
+export {
+  buildFeatureRequestEventInsert,
+  featureRequestHostCacheSuccess,
+  featureRequestSyntheticFingerprint,
+  type ReportFeatureRequestEventInsert
+} from './persistFeatureRequestIntake'
 export {
   buildFingerprintAggregateUpsert,
   buildReportIntakeEventInsert,
@@ -128,11 +150,15 @@ export {
   type ReportIntakeRateGateDeny
 } from './reportIntakeRateGateTypes'
 export {
+  REPORT_INTAKE_FEATURE_PERSIST_DENO_PATH,
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
   REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH,
   REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_FEATURE_ATTACH_DENO_PATH,
+  REPORT_INTAKE_GITHUB_FEATURE_CREATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_FEATURE_DRAFT_DENO_PATH,
   REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
   REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,

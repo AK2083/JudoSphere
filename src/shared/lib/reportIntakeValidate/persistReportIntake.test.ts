@@ -34,6 +34,7 @@ describe('buildReportIntakeEventInsert', () => {
   it('maps wire fields and nulls omitted notes', () => {
     expect(buildReportIntakeEventInsert(PAYLOAD)).toEqual({
       event_id: PAYLOAD.event_id,
+      intake_kind: 'bug',
       fingerprint: PAYLOAD.fingerprint,
       occurrence: 2,
       contract_version: 1,

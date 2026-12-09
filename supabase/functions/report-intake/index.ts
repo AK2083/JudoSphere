@@ -1,8 +1,9 @@
 /// <reference path="./deno.d.ts" />
 /**
- * Report intake Edge Function — validate, rate-gate, service-role persist (Feature #136 / Task #152).
- * Anon-key gateway: validates the upload contract, applies a per-fingerprint rate gate,
- * then writes with SUPABASE_SERVICE_ROLE_KEY. Hosts never receive or hold the service role.
+ * Report intake Edge Function — validate, rate-gate, service-role persist.
+ * Anon-key gateway: validates the upload contract, applies a per-fingerprint rate gate for bugs,
+ * then writes with SUPABASE_SERVICE_ROLE_KEY. Feature requests skip fingerprint fold/rate-gate
+ * and open GitHub Feature issues (Task #178). Hosts never receive or hold the service role.
  * Success body carries host known-fingerprint cache fields. No organizer Supabase Auth.
  *
  * Uses built-in `Deno.serve` (no deno.land std import — avoids Node/IDE module resolution errors).
@@ -11,6 +12,7 @@
 
 import { buildHostCacheStatus } from './hostCache.ts'
 import { persistReportIntake } from './persist.ts'
+import { persistFeatureRequestIntake } from './persistFeatureRequest.ts'
 import { applyFingerprintRateGate } from './rateGate.ts'
 import type { JsonValue } from './types.ts'
 import { isReportWireBugPayload } from './types.ts'
@@ -52,9 +54,16 @@ Deno.serve(async (req) => {
     return failResponse(400, result.error, result.field)
   }
 
-  // Feature-request persist + enhancement GitHub routing lands in Feature #143 / Task #178.
   if (!isReportWireBugPayload(result.payload)) {
-    return failResponse(501, 'unsupported_kind', 'kind')
+    const persisted = await persistFeatureRequestIntake(result.payload)
+    if (!persisted.ok) {
+      const status = persisted.error === 'service_role_missing' ? 503 : 500
+      return failResponse(status, persisted.error)
+    }
+    return new Response(JSON.stringify(buildHostCacheStatus(persisted)), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    })
   }
 
   const payload = result.payload

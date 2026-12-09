@@ -30,6 +30,7 @@ function mountForm(
     initialNotes?: string
     logExcerptRaw?: string | null
     knownStatusOverride?: 'new' | 'known' | 'in_progress' | null
+    initialKind?: 'bug' | 'feature_request'
   } = {},
   locale: LanguageCode = LanguageCode.EN
 ) {
