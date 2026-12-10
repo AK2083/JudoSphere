@@ -21,9 +21,9 @@ describe('useFeedbackToast', () => {
   it('shows a toast, increments id on repeat, and auto-dismisses', () => {
     const { toast, visible } = useFeedbackToast()
 
-    showFeedbackToast('feature_saved', 1000)
+    showFeedbackToast('feature_sent', 1000)
     expect(visible.value).toBe(true)
-    expect(toast.value).toEqual({ kind: 'feature_saved', id: 1 })
+    expect(toast.value).toEqual({ kind: 'feature_sent', id: 1 })
 
     showFeedbackToast('feature_sent', 1000)
     expect(toast.value).toEqual({ kind: 'feature_sent', id: 2 })

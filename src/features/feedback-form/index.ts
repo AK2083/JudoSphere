@@ -1,6 +1,7 @@
 export { fetchKnownFingerprint } from './api/fetchKnownFingerprint'
 export { sanitizeAttachedLogExtract } from './api/sanitizeAttachedLogExtract'
 export { saveFeedbackDraft, type SaveFeedbackDraftInput } from './api/saveFeedbackDraft'
+export { sendFeedbackDraft } from './api/sendFeedbackDraft'
 export {
   feedbackFormDe,
   feedbackFormEn,
@@ -28,10 +29,12 @@ export {
   type AttachmentErrorReason,
   type AttachmentState,
   type DraftSaveFeedback,
+  type DraftSendFeedback,
   FEEDBACK_FEATURE_TEXT_MAX_LENGTH,
   type LoadKnownFingerprint,
   type SanitizeLogExtractFn,
   type SaveFeedbackDraftFn,
+  type SendFeedbackDraftFn,
   useFeedbackForm,
   type UseFeedbackFormOptions
 } from './model/useFeedbackForm'

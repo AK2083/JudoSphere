@@ -42,19 +42,20 @@ describe('FeedbackToast', () => {
   it('renders nothing until a toast is shown', () => {
     const wrapper = mountToast()
     expect(wrapper.find('[data-testid="feedback-toast"]').exists()).toBe(false)
+    expect(wrapper.vm.messageKey).toBeNull()
     wrapper.unmount()
   })
 
-  it('shows feature-saved copy and dismisses on click', async () => {
+  it('shows feature-sent copy and dismisses on click', async () => {
     const wrapper = mountToast()
-    showFeedbackToast('feature_saved', 0)
+    showFeedbackToast('feature_sent', 0)
     await vi.waitFor(() =>
       expect(wrapper.find('[data-testid="feedback-toast"]').exists()).toBe(true)
     )
     expect(wrapper.get('[data-testid="feedback-toast"]').attributes('data-toast-kind')).toBe(
-      'feature_saved'
+      'feature_sent'
     )
-    expect(wrapper.text()).toContain(feedbackFormEn.toastFeatureSaved)
+    expect(wrapper.text()).toContain(feedbackFormEn.toastFeatureSent)
     const dismiss = wrapper.get('[data-testid="feedback-toast-dismiss"]')
     expect(dismiss.attributes('aria-label')).toBe(feedbackFormEn.toastDismiss)
     expect(dismiss.find('svg').exists()).toBe(true)

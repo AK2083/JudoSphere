@@ -11,6 +11,7 @@ import FeedbackForm from './FeedbackForm.vue'
 const fetchKnownFingerprint = vi.hoisted(() => vi.fn())
 const sanitizeAttachedLogExtract = vi.hoisted(() => vi.fn())
 const saveFeedbackDraft = vi.hoisted(() => vi.fn())
+const sendFeedbackDraft = vi.hoisted(() => vi.fn())
 
 vi.mock('../api/fetchKnownFingerprint', () => ({
   fetchKnownFingerprint
@@ -24,6 +25,10 @@ vi.mock('../api/saveFeedbackDraft', () => ({
   saveFeedbackDraft
 }))
 
+vi.mock('../api/sendFeedbackDraft', () => ({
+  sendFeedbackDraft
+}))
+
 function mountForm(
   props: {
     fingerprint?: string | null
@@ -31,6 +36,7 @@ function mountForm(
     logExcerptRaw?: string | null
     knownStatusOverride?: 'new' | 'known' | 'in_progress' | null
     initialKind?: 'bug' | 'feature_request'
+    online?: boolean
   } = {},
   locale: LanguageCode = LanguageCode.EN
 ) {
@@ -45,7 +51,7 @@ function mountForm(
   })
 
   return mount(FeedbackForm, {
-    props,
+    props: { online: true, ...props },
     global: {
       plugins: [i18n]
     }
@@ -266,21 +272,21 @@ describe('FeedbackForm', () => {
     wrapper.unmount()
   })
 
-  it('keeps prepare inert until notes and an attached extract exist', async () => {
+  it('keeps send inert until notes and an attached extract exist', async () => {
     sanitizeAttachedLogExtract.mockReset()
     sanitizeAttachedLogExtract.mockResolvedValue('{"ok":true}')
 
     const wrapper = mountForm({ knownStatusOverride: null })
 
-    expect(wrapper.get('[data-testid="feedback-form-prepare"]').classes()).toContain(
+    expect(wrapper.get('[data-testid="feedback-form-send"]').classes()).toContain(
       'feedback-form__button--inert'
     )
-    expect(wrapper.get('[data-testid="feedback-form-prepare"]').attributes('aria-disabled')).toBe(
+    expect(wrapper.get('[data-testid="feedback-form-send"]').attributes('aria-disabled')).toBe(
       'true'
     )
 
     await wrapper.get('#feedback-form-notes').setValue('pool sheet')
-    expect(wrapper.get('[data-testid="feedback-form-prepare"]').classes()).toContain(
+    expect(wrapper.get('[data-testid="feedback-form-send"]').classes()).toContain(
       'feedback-form__button--inert'
     )
 
@@ -293,78 +299,124 @@ describe('FeedbackForm', () => {
     })
 
     await vi.waitFor(() =>
-      expect(ready.get('[data-testid="feedback-form-prepare"]').classes()).not.toContain(
+      expect(ready.get('[data-testid="feedback-form-send"]').classes()).not.toContain(
         'feedback-form__button--inert'
       )
     )
-    expect(ready.get('[data-testid="feedback-form-prepare"]').attributes('aria-disabled')).toBe(
+    expect(ready.get('[data-testid="feedback-form-send"]').attributes('aria-disabled')).toBe(
       'false'
     )
 
     ready.unmount()
   })
 
-  it('prepares and saves a local draft without cloud upload', async () => {
-    sanitizeAttachedLogExtract.mockReset()
-    sanitizeAttachedLogExtract.mockResolvedValue('{"ok":true}')
-    saveFeedbackDraft.mockReset()
-    saveFeedbackDraft.mockResolvedValue(undefined)
-
+  it('disables send while offline even when fields are ready', async () => {
     const wrapper = mountForm({
-      fingerprint: 'fp-a',
-      knownStatusOverride: 'new',
-      initialNotes: 'pool sheet',
-      logExcerptRaw: '{"secret":"x"}'
+      knownStatusOverride: null,
+      initialKind: 'feature_request',
+      online: false
     })
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue')
+    await wrapper.get('[data-testid="feedback-form-feature-description"]').setValue('Desc')
 
-    await vi.waitFor(() =>
-      expect(
-        (wrapper.get('[data-testid="feedback-form-prepare"]').element as HTMLButtonElement).disabled
-      ).toBe(false)
-    )
-    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
-
-    await vi.waitFor(() =>
-      expect(wrapper.get('[data-testid="feedback-form-prepare-success"]').text()).toBe(
-        feedbackFormEn.prepareSuccess
-      )
-    )
-    expect(saveFeedbackDraft).toHaveBeenCalledWith(
-      expect.objectContaining({
-        notes: 'pool sheet',
-        fingerprint: 'fp-a',
-        logExcerptJson: '{"ok":true}',
-        status: 'ready'
-      })
+    expect(
+      (wrapper.get('[data-testid="feedback-form-send"]').element as HTMLButtonElement).disabled
+    ).toBe(true)
+    expect(wrapper.get('[data-testid="feedback-form-send-offline"]').text()).toBe(
+      feedbackFormEn.sendUnavailableOffline
     )
 
     wrapper.unmount()
   })
 
-  it('shows prepare error when draft save fails', async () => {
-    sanitizeAttachedLogExtract.mockReset()
-    sanitizeAttachedLogExtract.mockResolvedValue('{"ok":true}')
-    saveFeedbackDraft.mockReset()
-    saveFeedbackDraft.mockRejectedValue(new Error('db'))
+  it('tracks browser online/offline when no online prop is passed', async () => {
+    const onlineSpy = vi.spyOn(navigator, 'onLine', 'get')
+    onlineSpy.mockReturnValue(true)
 
-    const wrapper = mountForm({
-      knownStatusOverride: null,
-      initialNotes: 'pool sheet',
-      logExcerptRaw: '{"secret":"x"}'
+    const i18n = createI18n({
+      legacy: false,
+      locale: LanguageCode.EN,
+      fallbackLocale: LanguageCode.EN,
+      messages: {
+        de: { feedbackForm: feedbackFormDe },
+        en: { feedbackForm: feedbackFormEn }
+      }
+    })
+    const wrapper = mount(FeedbackForm, {
+      props: { knownStatusOverride: null, initialKind: 'feature_request' },
+      global: { plugins: [i18n] }
     })
 
-    await vi.waitFor(() =>
-      expect(
-        (wrapper.get('[data-testid="feedback-form-prepare"]').element as HTMLButtonElement).disabled
-      ).toBe(false)
-    )
-    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue')
+    await wrapper.get('[data-testid="feedback-form-feature-description"]').setValue('Desc')
+    expect(wrapper.find('[data-testid="feedback-form-send-offline"]').exists()).toBe(false)
 
+    onlineSpy.mockReturnValue(false)
+    window.dispatchEvent(new Event('offline'))
     await vi.waitFor(() =>
-      expect(wrapper.get('[data-testid="feedback-form-prepare-error"]').text()).toBe(
-        feedbackFormEn.prepareError
+      expect(wrapper.find('[data-testid="feedback-form-send-offline"]').exists()).toBe(true)
+    )
+
+    onlineSpy.mockReturnValue(true)
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="feedback-form-send-offline"]').exists()).toBe(false)
+    )
+
+    wrapper.unmount()
+    onlineSpy.mockRestore()
+  })
+
+  it('ignores send clicks while fields are incomplete or attaching', async () => {
+    sendFeedbackDraft.mockReset()
+    const wrapper = mountForm({
+      knownStatusOverride: null,
+      initialKind: 'feature_request'
+    })
+
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+    expect(sendFeedbackDraft).not.toHaveBeenCalled()
+
+    let resolveSanitize: ((value: string) => void) | undefined
+    sanitizeAttachedLogExtract.mockReset()
+    sanitizeAttachedLogExtract.mockImplementation(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveSanitize = resolve
+        })
+    )
+
+    const bug = mountForm({
+      knownStatusOverride: null,
+      initialNotes: 'pool',
+      logExcerptRaw: '{"pending":true}'
+    })
+    await vi.waitFor(() =>
+      expect(bug.get('[data-attachment-state]').attributes('data-attachment-state')).toBe(
+        'attaching'
       )
     )
+    await bug.get('[data-testid="feedback-form-send"]').trigger('click')
+    expect(sendFeedbackDraft).not.toHaveBeenCalled()
+    resolveSanitize?.('{"ok":true}')
+    bug.unmount()
+    wrapper.unmount()
+  })
+
+  it('switches back to the bug tab from feature request', async () => {
+    const wrapper = mountForm({
+      knownStatusOverride: null,
+      initialKind: 'feature_request'
+    })
+    expect(
+      wrapper.get('[data-testid="feedback-form-kind-feature"]').attributes('aria-selected')
+    ).toBe('true')
+
+    await wrapper.get('[data-testid="feedback-form-kind-bug"]').trigger('click')
+    expect(wrapper.get('[data-testid="feedback-form-kind-bug"]').attributes('aria-selected')).toBe(
+      'true'
+    )
+    expect(wrapper.get('[data-testid="feedback-form-panel-bug"]').isVisible()).toBe(true)
 
     wrapper.unmount()
   })
@@ -424,15 +476,23 @@ describe('FeedbackForm', () => {
     wrapper.unmount()
   })
 
-  it('switches to feature-request fields and validates before save', async () => {
+  it('switches to feature-request fields and validates before send', async () => {
     saveFeedbackDraft.mockReset()
     saveFeedbackDraft.mockResolvedValue(undefined)
+    sendFeedbackDraft.mockReset()
+    sendFeedbackDraft.mockResolvedValue({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: '',
+      cacheStatus: 'new',
+      remoteRef: null
+    })
 
     const wrapper = mountForm({ knownStatusOverride: null, initialKind: 'bug' })
 
     await wrapper.get('[data-testid="feedback-form-kind-feature"]').trigger('click')
     expect(wrapper.get('[data-testid="feedback-form-panel-feature"]').isVisible()).toBe(true)
-    expect(wrapper.get('[data-testid="feedback-form-prepare"]').classes()).toContain(
+    expect(wrapper.get('[data-testid="feedback-form-send"]').classes()).toContain(
       'feedback-form__button--inert'
     )
 
@@ -441,12 +501,12 @@ describe('FeedbackForm', () => {
       .get('[data-testid="feedback-form-feature-description"]')
       .setValue('Read-only queue view on registration-desk clients.')
 
-    expect(wrapper.get('[data-testid="feedback-form-prepare"]').classes()).not.toContain(
+    expect(wrapper.get('[data-testid="feedback-form-send"]').classes()).not.toContain(
       'feedback-form__button--inert'
     )
-    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
 
-    await vi.waitFor(() => expect(saveFeedbackDraft).toHaveBeenCalled())
+    await vi.waitFor(() => expect(sendFeedbackDraft).toHaveBeenCalled())
     expect(saveFeedbackDraft).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'feature_request',
@@ -456,20 +516,104 @@ describe('FeedbackForm', () => {
       })
     )
     await vi.waitFor(() =>
-      expect(wrapper.emitted('draftSaved')?.[0]?.[0]).toEqual(
+      expect(wrapper.emitted('draftSent')?.[0]?.[0]).toEqual(
         expect.objectContaining({ kind: 'feature_request', draftId: expect.any(String) })
       )
     )
 
-    await wrapper.get('[data-testid="feedback-form-kind-bug"]').trigger('click')
-    expect(wrapper.get('[data-testid="feedback-form-panel-bug"]').isVisible()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('sends a feature request and emits draftSent on success', async () => {
+    saveFeedbackDraft.mockReset()
+    saveFeedbackDraft.mockResolvedValue(undefined)
+    sendFeedbackDraft.mockReset()
+    sendFeedbackDraft.mockResolvedValue({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: '',
+      cacheStatus: 'new',
+      remoteRef: '9'
+    })
+
+    const wrapper = mountForm({ knownStatusOverride: null, initialKind: 'feature_request' })
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue')
+    await wrapper
+      .get('[data-testid="feedback-form-feature-description"]')
+      .setValue('LAN registration queue')
+
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+
+    await vi.waitFor(() => expect(sendFeedbackDraft).toHaveBeenCalled())
+    expect(saveFeedbackDraft).toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(wrapper.emitted('draftSent')?.[0]?.[0]).toEqual(
+        expect.objectContaining({ kind: 'feature_request', draftId: expect.any(String) })
+      )
+    )
 
     wrapper.unmount()
   })
 
-  it('saves after syncing DOM values on pointerdown when Vue state lagged the last keystroke', async () => {
+  it('shows offline skip copy when send is skipped', async () => {
     saveFeedbackDraft.mockReset()
     saveFeedbackDraft.mockResolvedValue(undefined)
+    sendFeedbackDraft.mockReset()
+    sendFeedbackDraft.mockResolvedValue({ status: 'skipped', reason: 'offline' })
+
+    const wrapper = mountForm({ knownStatusOverride: null, initialKind: 'feature_request' })
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue')
+    await wrapper.get('[data-testid="feedback-form-feature-description"]').setValue('Desc')
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="feedback-form-send-skipped-offline"]').text()).toBe(
+        feedbackFormEn.sendSkippedOffline
+      )
+    )
+    expect(wrapper.emitted('draftSent')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('shows not-allowed and error copy for failed sends', async () => {
+    saveFeedbackDraft.mockReset()
+    saveFeedbackDraft.mockResolvedValue(undefined)
+    sendFeedbackDraft.mockReset()
+    sendFeedbackDraft.mockResolvedValueOnce({ status: 'skipped', reason: 'send_not_allowed' })
+
+    const wrapper = mountForm({ knownStatusOverride: null, initialKind: 'feature_request' })
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue')
+    await wrapper.get('[data-testid="feedback-form-feature-description"]').setValue('Desc')
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="feedback-form-send-skipped-not-allowed"]').text()).toBe(
+        feedbackFormEn.sendSkippedNotAllowed
+      )
+    )
+
+    sendFeedbackDraft.mockRejectedValueOnce(new Error('boom'))
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="feedback-form-send-error"]').text()).toBe(
+        feedbackFormEn.sendError
+      )
+    )
+
+    wrapper.unmount()
+  })
+
+  it('sends after syncing DOM values on pointerdown when Vue state lagged the last keystroke', async () => {
+    saveFeedbackDraft.mockReset()
+    saveFeedbackDraft.mockResolvedValue(undefined)
+    sendFeedbackDraft.mockReset()
+    sendFeedbackDraft.mockResolvedValue({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: '',
+      cacheStatus: 'new',
+      remoteRef: null
+    })
 
     const wrapper = mountForm({ knownStatusOverride: null, initialKind: 'feature_request' })
     await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue on LAN')
@@ -478,14 +622,14 @@ describe('FeedbackForm', () => {
       .element as HTMLTextAreaElement
     description.value = 'Read-only queue for registration desks.'
 
-    expect(wrapper.get('[data-testid="feedback-form-prepare"]').classes()).toContain(
+    expect(wrapper.get('[data-testid="feedback-form-send"]').classes()).toContain(
       'feedback-form__button--inert'
     )
 
-    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('pointerdown')
-    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('pointerdown')
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
 
-    await vi.waitFor(() => expect(saveFeedbackDraft).toHaveBeenCalled())
+    await vi.waitFor(() => expect(sendFeedbackDraft).toHaveBeenCalled())
     expect(saveFeedbackDraft).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'feature_request',

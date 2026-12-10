@@ -36,7 +36,7 @@ export function resetFeedbackFormLauncher(): void {
 
 /**
  * Opens the shared feedback form (status bar, recovery, or other callers).
- * Does not upload — callers only prepare a local draft through the form.
+ * Opens the form for an explicit Send when the host is online.
  * @param next - Open context; defaults to a status-bar entry with empty fields.
  */
 export function openFeedbackForm(next: FeedbackFormOpenContext = { source: 'status-bar' }): void {

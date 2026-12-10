@@ -1,10 +1,16 @@
-import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue'
+import { computed, type MaybeRefOrGetter, onMounted, onUnmounted, ref, toValue, watch } from 'vue'
 
-import type { FeedbackDraftKind, KnownFingerprint, KnownFingerprintStatus } from '@shared/api'
+import type {
+  FeedbackDraftKind,
+  KnownFingerprint,
+  KnownFingerprintStatus,
+  ReportUploadSendResult
+} from '@shared/api'
 
 import { fetchKnownFingerprint } from '../api/fetchKnownFingerprint'
 import { sanitizeAttachedLogExtract } from '../api/sanitizeAttachedLogExtract'
 import { saveFeedbackDraft, type SaveFeedbackDraftInput } from '../api/saveFeedbackDraft'
+import { sendFeedbackDraft } from '../api/sendFeedbackDraft'
 import { buildLogExcerptPayload } from './buildLogExcerptPayload'
 import { clampFeedbackNotes, FEEDBACK_NOTES_MAX_LENGTH } from './notesLimits'
 import {
@@ -36,11 +42,18 @@ export type SaveFeedbackDraftFn = (input: SaveFeedbackDraftInput) => Promise<voi
 /** Visible outcome after an explicit prepare/save attempt. */
 export type DraftSaveFeedback = 'idle' | 'saving' | 'success' | 'error'
 
+/** Visible outcome after an explicit send attempt (never silent upload). */
+export type DraftSendFeedback =
+  'idle' | 'sending' | 'sent' | 'skipped_offline' | 'skipped_not_allowed' | 'error'
+
 /** How the sanitized attachment is currently represented in the form. */
 export type AttachmentState = 'idle' | 'attaching' | 'attached' | 'error'
 
 /** Why the last attach attempt failed (when `attachmentState` is `error`). */
 export type AttachmentErrorReason = 'missing' | 'sanitize'
+
+/** Explicit send path (prepare + gated upload); injectable for tests. */
+export type SendFeedbackDraftFn = (draftId: string) => Promise<ReportUploadSendResult>
 
 function clampFeatureText(value: string): string {
   if (value.length <= FEEDBACK_FEATURE_TEXT_MAX_LENGTH) {
@@ -74,15 +87,22 @@ export type UseFeedbackFormOptions = {
   sanitizeLogExtract?: SanitizeLogExtractFn
   /** Optional draft saver override (defaults to the feature `api/` wrapper). */
   saveFeedbackDraft?: SaveFeedbackDraftFn
+  /** Optional explicit send override (defaults to the feature `api/` wrapper). */
+  sendFeedbackDraft?: SendFeedbackDraftFn
   /** Optional id factory for new drafts (defaults to `crypto.randomUUID`). */
   createDraftId?: () => string
+  /**
+   * Optional online override (tests / Storybook). When omitted, tracks `navigator.onLine`.
+   * Send stays disabled while offline.
+   */
+  online?: MaybeRefOrGetter<boolean>
 }
 
 /**
- * Feedback form state: kind tabs, notes / feature fields, known-status, attach, local draft save.
- * Explicit prepare/save only — no silent cloud upload.
+ * Feedback form state: kind tabs, notes / feature fields, known-status, attach, explicit send.
+ * Send persists locally then posts only when online with explicit host gating — no separate Save.
  * @param options - Fingerprint binding, excerpt, overrides, and injectable host wrappers.
- * @returns Reactive form state, attachment/save feedback, and actions.
+ * @returns Reactive form state, attachment/send feedback, and actions.
  */
 export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
   const openSource = computed(() => toValue(options.openSource) ?? null)
@@ -107,11 +127,13 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
   const attachmentState = ref<AttachmentState>('idle')
   const attachmentErrorReason = ref<AttachmentErrorReason | null>(null)
   const draftSaveFeedback = ref<DraftSaveFeedback>('idle')
+  const draftSendFeedback = ref<DraftSendFeedback>('idle')
   const lastSavedDraftId = ref<string | null>(null)
 
   const load = options.loadKnownFingerprint ?? fetchKnownFingerprint
   const sanitize = options.sanitizeLogExtract ?? sanitizeAttachedLogExtract
   const persistDraft = options.saveFeedbackDraft ?? saveFeedbackDraft
+  const sendDraft = options.sendFeedbackDraft ?? sendFeedbackDraft
   const createDraftId = options.createDraftId ?? (() => crypto.randomUUID())
 
   const fingerprint = computed(() => {
@@ -168,10 +190,41 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     () => title.value.trim().length > 0 && description.value.trim().length > 0
   )
 
-  /** Save is allowed when the active kind’s required fields are present. */
+  /** Required fields for the active kind are present. */
   const canPrepareSave = computed(() =>
     kind.value === 'bug' ? hasNotes.value && hasAttachment.value : hasRequiredFeatureFields.value
   )
+
+  const onlineOverrideProvided = options.online !== undefined
+  const browserOnline = ref(Boolean(navigator.onLine))
+
+  function syncBrowserOnline(): void {
+    browserOnline.value = Boolean(navigator.onLine)
+  }
+
+  onMounted(() => {
+    if (onlineOverrideProvided) {
+      return
+    }
+    window.addEventListener('online', syncBrowserOnline)
+    window.addEventListener('offline', syncBrowserOnline)
+  })
+
+  onUnmounted(() => {
+    if (onlineOverrideProvided) {
+      return
+    }
+    window.removeEventListener('online', syncBrowserOnline)
+    window.removeEventListener('offline', syncBrowserOnline)
+  })
+
+  /** Host appears online (override or `navigator.onLine`). */
+  const isOnline = computed(() =>
+    onlineOverrideProvided ? Boolean(toValue(options.online)) : browserOnline.value
+  )
+
+  /** Send is allowed when fields are ready and the host is online. */
+  const canSend = computed(() => canPrepareSave.value && isOnline.value)
 
   /**
    * Reloads known-status from the **local** host cache only.
@@ -241,46 +294,91 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
   }
 
   /**
+   * Caller must ensure required fields are present (`canPrepareSave`).
+   * @returns New local draft id after SQLite persist
+   */
+  async function persistReadyDraft(): Promise<string> {
+    const id = createDraftId()
+    if (kind.value === 'bug') {
+      await persistDraft({
+        id,
+        kind: 'bug',
+        notes: notes.value,
+        fingerprint: fingerprint.value,
+        logExcerptJson: attachedExcerpt.value,
+        status: 'ready'
+      })
+    } else {
+      await persistDraft({
+        id,
+        kind: 'feature_request',
+        notes: notes.value,
+        fingerprint: null,
+        logExcerptJson: null,
+        status: 'ready',
+        title: title.value.trim(),
+        description: description.value.trim()
+      })
+    }
+    lastSavedDraftId.value = id
+    return id
+  }
+
+  /**
    * Explicit prepare/save: persist a local SQLite draft for the active kind.
    * Never uploads to the cloud; does not invent a log extract during save.
    * @returns Saved draft id when successful, otherwise `null`.
    */
   async function prepareAndSaveDraft(): Promise<string | null> {
-    if (!canPrepareSave.value) {
+    if (!canPrepareSave.value || draftSaveFeedback.value === 'saving') {
       return null
     }
 
     draftSaveFeedback.value = 'saving'
+    draftSendFeedback.value = 'idle'
 
-    const id = createDraftId()
     try {
-      if (kind.value === 'bug') {
-        await persistDraft({
-          id,
-          kind: 'bug',
-          notes: notes.value,
-          fingerprint: fingerprint.value,
-          logExcerptJson: attachedExcerpt.value,
-          status: 'ready'
-        })
-      } else {
-        await persistDraft({
-          id,
-          kind: 'feature_request',
-          notes: notes.value,
-          fingerprint: null,
-          logExcerptJson: null,
-          status: 'ready',
-          title: title.value.trim(),
-          description: description.value.trim()
-        })
-      }
-      lastSavedDraftId.value = id
+      const id = await persistReadyDraft()
       draftSaveFeedback.value = 'success'
       return id
     } catch {
       draftSaveFeedback.value = 'error'
       return null
+    }
+  }
+
+  /**
+   * Explicit send: persist a ready draft, prepare the upload contract, then gated POST.
+   * @returns `sent` / `skipped` / `error`, or `null` when the form is not ready.
+   */
+  async function sendPreparedDraft(): Promise<'sent' | 'skipped' | 'error' | null> {
+    if (!canSend.value || draftSendFeedback.value === 'sending') {
+      return null
+    }
+
+    draftSendFeedback.value = 'sending'
+    draftSaveFeedback.value = 'idle'
+
+    let draftId: string
+    try {
+      draftId = await persistReadyDraft()
+    } catch {
+      draftSendFeedback.value = 'error'
+      return 'error'
+    }
+
+    try {
+      const result = await sendDraft(draftId)
+      if (result.status === 'sent') {
+        draftSendFeedback.value = 'sent'
+        return 'sent'
+      }
+      draftSendFeedback.value =
+        result.reason === 'offline' ? 'skipped_offline' : 'skipped_not_allowed'
+      return 'skipped'
+    } catch {
+      draftSendFeedback.value = 'error'
+      return 'error'
     }
   }
 
@@ -292,6 +390,7 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     kind.value = next
     rememberFeedbackKindChoice(next, openSource.value ?? 'status-bar')
     draftSaveFeedback.value = 'idle'
+    draftSendFeedback.value = 'idle'
   }
 
   function setTitle(value: string): void {
@@ -342,11 +441,15 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     hasNotes,
     hasRequiredFeatureFields,
     canPrepareSave,
+    canSend,
+    isOnline,
     draftSaveFeedback,
+    draftSendFeedback,
     lastSavedDraftId,
     refreshKnownStatus,
     attachSanitizedLogExtract,
     prepareAndSaveDraft,
+    sendPreparedDraft,
     setKind,
     setNotes,
     setTitle,

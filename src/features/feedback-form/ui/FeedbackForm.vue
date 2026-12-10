@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, ref, toRef } from 'vue'
-import { ArrowDownTrayIcon, PaperClipIcon } from '@heroicons/vue/24/outline'
+import { PaperAirplaneIcon, PaperClipIcon } from '@heroicons/vue/24/outline'
 
 import { type FeedbackDraftKind, type KnownFingerprintStatus, useTranslation } from '@shared/api'
 
@@ -11,6 +11,7 @@ import {
   restoreCollapsedSelectionAfterContextMenu,
   type TextSelectionSnapshot
 } from '../model/preserveCollapsedTextSelection'
+import { syncDraftFieldsFromDom } from '../model/syncDraftFieldsFromDom'
 import { type FeedbackFormOpenSource, useFeedbackForm } from '../model/useFeedbackForm'
 
 const props = defineProps<{
@@ -29,15 +30,18 @@ const props = defineProps<{
    * Used by Storybook and tests for deterministic known-status states.
    */
   knownStatusOverride?: KnownFingerprintStatus | null
+  /** Optional online override for tests / Storybook (defaults to `navigator.onLine`). */
+  online?: boolean
 }>()
 
 const rawProps = getCurrentInstance()?.vnode.props
 const useKnownStatusOverride =
   rawProps != null && ('knownStatusOverride' in rawProps || 'known-status-override' in rawProps)
+const useOnlineOverride = rawProps != null && 'online' in rawProps
 
 const emit = defineEmits<{
-  /** Fired after a local draft was persisted; panel may close for feature requests. */
-  draftSaved: [payload: { kind: FeedbackDraftKind; draftId: string }]
+  /** Fired after an explicit send succeeded; panel should close and toast. */
+  draftSent: [payload: { kind: FeedbackDraftKind; draftId: string }]
 }>()
 
 const { t } = useTranslation()
@@ -55,14 +59,16 @@ const {
   attachedExcerpt,
   attachmentState,
   attachmentErrorReason,
-  canPrepareSave,
-  draftSaveFeedback,
+  canSend,
+  isOnline,
+  draftSendFeedback,
+  lastSavedDraftId,
   setKind,
   setNotes,
   setTitle,
   setDescription,
   attachSanitizedLogExtract,
-  prepareAndSaveDraft,
+  sendPreparedDraft,
   refreshKnownStatus
 } = useFeedbackForm({
   fingerprint: toRef(props, 'fingerprint'),
@@ -71,7 +77,8 @@ const {
   openSource: toRef(props, 'openSource'),
   initialKind: props.initialKind,
   useKnownStatusOverride,
-  knownStatusOverride: toRef(props, 'knownStatusOverride')
+  knownStatusOverride: toRef(props, 'knownStatusOverride'),
+  ...(useOnlineOverride ? { online: toRef(props, 'online') } : {})
 })
 
 defineExpose({
@@ -153,45 +160,48 @@ function onDescriptionInput(event: Event): void {
 
 /**
  * Pulls current DOM field values into model state.
- * Avoids the “first click only blurs / second click saves” trap when the last
- * keystroke has not yet committed (IME / controlled-input lag) and a disabled
- * Save button would swallow the click.
+ * Avoids the “first click only blurs / second click sends” trap when the last
+ * keystroke has not yet committed (IME / controlled-input lag).
  */
-function syncDraftFieldsFromDom(): void {
-  if (notesField.value) {
-    setNotes(notesField.value.value)
-  }
-  if (titleField.value) {
-    setTitle(titleField.value.value)
-  }
-  if (descriptionField.value) {
-    setDescription(descriptionField.value.value)
-  }
-}
-
 function onPreparePointerDown(): void {
-  syncDraftFieldsFromDom()
+  syncDraftFieldsFromDom({
+    notesEl: notesField.value,
+    titleEl: titleField.value,
+    descriptionEl: descriptionField.value,
+    setNotes,
+    setTitle,
+    setDescription
+  })
 }
 
 async function onAttach(): Promise<void> {
   await attachSanitizedLogExtract()
 }
 
-async function onPrepareSave(): Promise<void> {
-  if (draftSaveFeedback.value === 'saving' || attachmentState.value === 'attaching') {
+async function onSend(): Promise<void> {
+  if (
+    !canSend.value ||
+    draftSendFeedback.value === 'sending' ||
+    attachmentState.value === 'attaching'
+  ) {
     return
   }
-  syncDraftFieldsFromDom()
-  const draftId = await prepareAndSaveDraft()
-  if (draftId == null) {
+  syncDraftFieldsFromDom({
+    notesEl: notesField.value,
+    titleEl: titleField.value,
+    descriptionEl: descriptionField.value,
+    setNotes,
+    setTitle,
+    setDescription
+  })
+  const outcome = await sendPreparedDraft()
+  if (outcome !== 'sent' || lastSavedDraftId.value == null) {
     return
   }
-  emit('draftSaved', { kind: kind.value, draftId })
+  emit('draftSent', { kind: kind.value, draftId: lastSavedDraftId.value })
 }
 
-/**
- * Blocks native form submit; explicit prepare uses the draft action instead.
- */
+/** Blocks native form submit; sending uses the explicit Send action. */
 function onSubmit(): void {
   return
 }
@@ -329,7 +339,7 @@ function onSubmit(): void {
             <button
               type="button"
               class="feedback-form__button feedback-form__button--secondary feedback-form__attachment-upload"
-              :disabled="attachmentState === 'attaching' || draftSaveFeedback === 'saving'"
+              :disabled="attachmentState === 'attaching' || draftSendFeedback === 'sending'"
               :aria-label="t(translationKeys.attachAction)"
               :title="t(translationKeys.attachAction)"
               @click="onAttach"
@@ -400,39 +410,65 @@ function onSubmit(): void {
         <button
           type="button"
           class="feedback-form__button feedback-form__button--primary"
-          data-testid="feedback-form-prepare"
-          :class="{ 'feedback-form__button--inert': !canPrepareSave }"
-          :disabled="attachmentState === 'attaching'"
-          :aria-busy="draftSaveFeedback === 'saving' ? 'true' : 'false'"
+          data-testid="feedback-form-send"
+          :class="{ 'feedback-form__button--inert': !canSend }"
+          :disabled="
+            !isOnline || attachmentState === 'attaching' || draftSendFeedback === 'sending'
+          "
+          :aria-busy="draftSendFeedback === 'sending' ? 'true' : 'false'"
           :aria-disabled="
-            !canPrepareSave || draftSaveFeedback === 'saving' || attachmentState === 'attaching'
+            !canSend || attachmentState === 'attaching' || draftSendFeedback === 'sending'
               ? 'true'
               : 'false'
           "
           @pointerdown="onPreparePointerDown"
-          @click="onPrepareSave"
+          @click="onSend"
         >
-          <ArrowDownTrayIcon class="feedback-form__button-icon" aria-hidden="true" />
-          <span>{{ t(translationKeys.prepareAction) }}</span>
+          <PaperAirplaneIcon class="feedback-form__button-icon" aria-hidden="true" />
+          <span>
+            {{
+              draftSendFeedback === 'sending'
+                ? t(translationKeys.sendSending)
+                : t(translationKeys.sendAction)
+            }}
+          </span>
         </button>
 
         <p
-          v-if="draftSaveFeedback === 'success'"
-          class="feedback-form__save-feedback feedback-form__save-feedback--success"
+          v-if="!isOnline"
+          class="feedback-form__save-feedback feedback-form__save-feedback--error"
           role="status"
           aria-live="polite"
-          data-testid="feedback-form-prepare-success"
+          data-testid="feedback-form-send-offline"
         >
-          {{ t(translationKeys.prepareSuccess) }}
+          {{ t(translationKeys.sendUnavailableOffline) }}
         </p>
         <p
-          v-else-if="draftSaveFeedback === 'error'"
+          v-else-if="draftSendFeedback === 'skipped_offline'"
+          class="feedback-form__save-feedback feedback-form__save-feedback--error"
+          role="status"
+          aria-live="polite"
+          data-testid="feedback-form-send-skipped-offline"
+        >
+          {{ t(translationKeys.sendSkippedOffline) }}
+        </p>
+        <p
+          v-else-if="draftSendFeedback === 'skipped_not_allowed'"
+          class="feedback-form__save-feedback feedback-form__save-feedback--error"
+          role="status"
+          aria-live="polite"
+          data-testid="feedback-form-send-skipped-not-allowed"
+        >
+          {{ t(translationKeys.sendSkippedNotAllowed) }}
+        </p>
+        <p
+          v-else-if="draftSendFeedback === 'error'"
           class="feedback-form__save-feedback feedback-form__save-feedback--error"
           role="alert"
           aria-live="assertive"
-          data-testid="feedback-form-prepare-error"
+          data-testid="feedback-form-send-error"
         >
-          {{ t(translationKeys.prepareError) }}
+          {{ t(translationKeys.sendError) }}
         </p>
       </div>
     </form>
@@ -745,11 +781,6 @@ function onSubmit(): void {
   font-size: 0.85rem;
   line-height: 1.3;
   overflow: hidden;
-}
-
-.feedback-form__save-feedback--success {
-  background: color-mix(in srgb, #1f7a3f 14%, var(--js-color-surface, #ffffff));
-  border-color: color-mix(in srgb, #1f7a3f 45%, var(--feedback-border));
 }
 
 .feedback-form__save-feedback--error {

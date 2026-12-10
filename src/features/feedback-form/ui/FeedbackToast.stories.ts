@@ -18,7 +18,7 @@ const meta = {
   decorators: [
     () => {
       resetFeedbackToast()
-      showFeedbackToast('feature_saved', 0)
+      showFeedbackToast('feature_sent', 0)
       return {
         template: '<div style="min-height:40vh;background:inherit"><story /></div>'
       }
@@ -29,22 +29,22 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const FeatureSaved: Story = {
+export const FeatureSent: Story = {
   globals: { locale: LanguageCode.EN, viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByTestId('feedback-toast')).toHaveTextContent(
-      feedbackFormEn.toastFeatureSaved
+      feedbackFormEn.toastFeatureSent
     )
   }
 }
 
-export const FeatureSent: Story = {
+export const BugSent: Story = {
   globals: { locale: LanguageCode.EN, viewport: { value: 'desktop', isRotated: false } },
   decorators: [
     () => {
       resetFeedbackToast()
-      showFeedbackToast('feature_sent', 0)
+      showFeedbackToast('bug_sent', 0)
       return {
         template: '<div style="min-height:40vh;background:inherit"><story /></div>'
       }
@@ -54,7 +54,7 @@ export const FeatureSent: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByTestId('feedback-toast')).toHaveAttribute(
       'data-toast-kind',
-      'feature_sent'
+      'bug_sent'
     )
   }
 }

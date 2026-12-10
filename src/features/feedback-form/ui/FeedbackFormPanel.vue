@@ -53,13 +53,11 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-/** Feature-request save is done — dismiss the dialog and toast; bug saves stay open. */
-function onDraftSaved(payload: { kind: string }): void {
-  if (payload.kind === 'feature_request') {
-    showFeedbackToast('feature_saved')
-    closeFeedbackForm()
-    resetStuckPointerCursor()
-  }
+/** Explicit send succeeded — dismiss and toast for both kinds. */
+function onDraftSent(payload: { kind: string }): void {
+  showFeedbackToast(payload.kind === 'feature_request' ? 'feature_sent' : 'bug_sent')
+  closeFeedbackForm()
+  resetStuckPointerCursor()
 }
 </script>
 
@@ -95,7 +93,7 @@ function onDraftSaved(payload: { kind: string }): void {
         <FeedbackForm
           :key="`${context.source}:${context.fingerprint ?? ''}:${context.initialNotes}`"
           v-bind="formBind"
-          @draft-saved="onDraftSaved"
+          @draft-sent="onDraftSent"
         />
       </div>
     </div>

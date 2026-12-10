@@ -1,7 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 
-/** Outcomes announced after the feedback dialog closes (or after a later send). */
-export type FeedbackToastKind = 'feature_saved' | 'feature_sent' | 'bug_sent'
+/** Outcomes announced after a successful feedback send. */
+export type FeedbackToastKind = 'feature_sent' | 'bug_sent'
 
 /**
  *
@@ -44,7 +44,7 @@ export function resetFeedbackToast(): void {
 
 /**
  * Shows a short confirmation toast (auto-dismisses).
- * @param kind - Saved or sent outcome to announce
+ * @param kind - Sent outcome to announce
  * @param dismissMs - Optional auto-dismiss delay (default ~4.5s)
  */
 export function showFeedbackToast(

@@ -26,6 +26,20 @@ vi.mock('../api/saveFeedbackDraft', () => ({
   saveFeedbackDraft: vi.fn().mockResolvedValue(undefined)
 }))
 
+const sendFeedbackDraft = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({
+    status: 'sent',
+    httpStatus: 200,
+    fingerprint: '',
+    cacheStatus: 'new',
+    remoteRef: '3'
+  })
+)
+
+vi.mock('../api/sendFeedbackDraft', () => ({
+  sendFeedbackDraft
+}))
+
 function mountPanel() {
   const i18n = createI18n({
     legacy: false,
@@ -127,7 +141,8 @@ describe('FeedbackFormPanel', () => {
     wrapper.unmount()
   })
 
-  it('closes after a successful feature-request save and stays open for bug saves', async () => {
+  it('closes and toasts after a successful send for feature requests', async () => {
+    sendFeedbackDraft.mockClear()
     const i18n = createI18n({
       legacy: false,
       locale: LanguageCode.EN,
@@ -147,21 +162,44 @@ describe('FeedbackFormPanel', () => {
     )
 
     await wrapper.get('[data-testid="feedback-form-kind-feature"]').trigger('click')
-    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue on LAN')
-    await wrapper
-      .get('[data-testid="feedback-form-feature-description"]')
-      .setValue('Read-only queue for registration desks.')
-    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
+    await wrapper.get('[data-testid="feedback-form-feature-title"]').setValue('Queue')
+    await wrapper.get('[data-testid="feedback-form-feature-description"]').setValue('LAN desk')
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
 
     await vi.waitFor(() => expect(useFeedbackFormLauncher().isOpen.value).toBe(false))
-    expect(wrapper.find('[data-testid="feedback-form-panel"]').exists()).toBe(false)
-    expect(useFeedbackToast().toast.value?.kind).toBe('feature_saved')
+    expect(useFeedbackToast().toast.value?.kind).toBe('feature_sent')
     await vi.waitFor(() =>
       expect(toast.get('[data-testid="feedback-toast"]').text()).toContain(
-        feedbackFormEn.toastFeatureSaved
+        feedbackFormEn.toastFeatureSent
       )
     )
 
+    toast.unmount()
+    wrapper.unmount()
+  })
+
+  it('closes with bug_sent toast after sending a bug draft', async () => {
+    sendFeedbackDraft.mockClear()
+    sendFeedbackDraft.mockResolvedValue({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: 'fp-bug',
+      cacheStatus: 'new',
+      remoteRef: null
+    })
+    const i18n = createI18n({
+      legacy: false,
+      locale: LanguageCode.EN,
+      fallbackLocale: LanguageCode.EN,
+      messages: {
+        en: { feedbackForm: feedbackFormEn }
+      }
+    })
+    const wrapper = mountPanel()
+    const toast = mount(FeedbackToast, {
+      attachTo: document.body,
+      global: { plugins: [i18n] }
+    })
     openFeedbackForm({
       source: 'recovery',
       fingerprint: 'fp-bug',
@@ -171,17 +209,14 @@ describe('FeedbackFormPanel', () => {
     await vi.waitFor(() =>
       expect(wrapper.find('[data-testid="feedback-form-panel"]').exists()).toBe(true)
     )
-    expect(wrapper.get('[data-testid="feedback-form-panel-bug"]').isVisible()).toBe(true)
     await vi.waitFor(() =>
-      expect(
-        (wrapper.get('[data-testid="feedback-form-prepare"]').element as HTMLButtonElement).disabled
-      ).toBe(false)
+      expect(wrapper.get('[data-testid="feedback-form-send"]').attributes('aria-disabled')).toBe(
+        'false'
+      )
     )
-    await wrapper.get('[data-testid="feedback-form-prepare"]').trigger('click')
-    await vi.waitFor(() =>
-      expect(wrapper.find('[data-testid="feedback-form-prepare-success"]').exists()).toBe(true)
-    )
-    expect(useFeedbackFormLauncher().isOpen.value).toBe(true)
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+    await vi.waitFor(() => expect(useFeedbackFormLauncher().isOpen.value).toBe(false))
+    expect(useFeedbackToast().toast.value?.kind).toBe('bug_sent')
 
     toast.unmount()
     wrapper.unmount()

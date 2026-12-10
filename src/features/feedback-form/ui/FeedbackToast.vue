@@ -14,24 +14,18 @@ import {
 const { t } = useTranslation()
 const { toast } = useFeedbackToast()
 
-const messageKey = computed(() => {
-  const kind = toast.value?.kind
-  if (kind == null) {
-    return null
-  }
-  return toastMessageKey(kind)
-})
+const messageKey = computed(() => (toast.value == null ? null : toastMessageKey(toast.value.kind)))
 
 function toastMessageKey(kind: FeedbackToastKind): string {
   switch (kind) {
-    case 'feature_saved':
-      return translationKeys.toastFeatureSaved
     case 'feature_sent':
       return translationKeys.toastFeatureSent
     case 'bug_sent':
       return translationKeys.toastBugSent
   }
 }
+
+defineExpose({ messageKey })
 </script>
 
 <template>

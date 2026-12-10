@@ -52,7 +52,8 @@ export const KnownStatus: Story = {
     fingerprint: 'fp-demo-known',
     knownStatusOverride: 'known',
     initialNotes: 'Scoreboard froze while updating the pool sheet.',
-    logExcerptRaw: '{"message":"pool sheet freeze","token":"should-redact"}'
+    logExcerptRaw: '{"message":"pool sheet freeze","token":"should-redact"}',
+    online: true
   },
   globals: {
     locale: LanguageCode.EN,
@@ -61,7 +62,7 @@ export const KnownStatus: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(feedbackFormEn.knownStatusKnown)).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: feedbackFormEn.prepareAction })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: feedbackFormEn.sendAction })).toBeEnabled()
   }
 }
 
@@ -103,5 +104,34 @@ export const FeatureRequest: Story = {
     await expect(canvas.getByLabelText(feedbackFormEn.titleLabel)).toBeInTheDocument()
     await expect(canvas.getByLabelText(feedbackFormEn.featureDescriptionLabel)).toBeInTheDocument()
     await userEvent.type(canvas.getByLabelText(feedbackFormEn.titleLabel), 'Queue on LAN')
+    await expect(
+      canvas.getByRole('button', { name: feedbackFormEn.sendAction })
+    ).toBeInTheDocument()
+  }
+}
+
+/** Feature-request fields filled — Send ready while online. */
+export const FeatureRequestSendReady: Story = {
+  args: {
+    knownStatusOverride: null,
+    initialKind: 'feature_request',
+    openSource: 'status-bar',
+    online: true
+  },
+  globals: {
+    locale: LanguageCode.EN,
+    viewport: { value: 'desktop', isRotated: false }
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.type(canvas.getByLabelText(feedbackFormEn.titleLabel), 'Queue on LAN')
+    await userEvent.type(
+      canvas.getByLabelText(feedbackFormEn.featureDescriptionLabel),
+      'Read-only queue on registration-desk clients.'
+    )
+    await expect(canvas.getByRole('button', { name: feedbackFormEn.sendAction })).toHaveAttribute(
+      'aria-disabled',
+      'false'
+    )
   }
 }
