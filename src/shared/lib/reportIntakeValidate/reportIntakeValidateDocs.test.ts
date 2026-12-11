@@ -98,23 +98,31 @@ describe('reportIntakeValidateDocs', () => {
       'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
+      'src/shared/lib/reportIntakeValidate/reportIntakeStage.ts',
       'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
+      'src/shared/lib/reportIntakeValidate/persistFeatureRequestIntake.ts',
       'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
       'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
       'src/shared/lib/reportIntakeValidate/fingerprintRemoteRef.ts',
       'src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts',
       'src/shared/lib/reportIntakeValidate/buildGitHubIssueDraft.ts',
+      'src/shared/lib/reportIntakeValidate/buildGitHubFeatureIssueDraft.ts',
       'src/shared/lib/reportIntakeValidate/createFingerprintGitHubIssue.ts',
+      'src/shared/lib/reportIntakeValidate/createFeatureGitHubIssue.ts',
       'src/shared/lib/reportIntakeValidate/attachGitHubIssueMapping.ts',
+      'src/shared/lib/reportIntakeValidate/attachGitHubFeatureIssueMapping.ts',
       'src/shared/lib/reportIntakeValidate/buildGitHubIssueUpdateComment.ts',
+      'src/shared/lib/reportIntakeValidate/buildGitHubFeatureIssueUpdateComment.ts',
       'src/shared/lib/reportIntakeValidate/updateFingerprintGitHubIssue.ts',
       'src/shared/lib/reportIntakeValidate/gitHubIssueCreateRateGateTypes.ts',
       'src/shared/lib/reportIntakeValidate/evaluateGitHubIssueCreateRateGate.ts',
       'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
       'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
       'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
+      'src/shared/lib/reportIntakeValidate/applyFeatureRequestPlanningStatus.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
-      'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
+      'src/shared/lib/reportIntakeValidate/validateReportWire.ts',
+      'src/shared/lib/reportIntakeValidate/serializeReportWire.ts'
     ])
   })
 

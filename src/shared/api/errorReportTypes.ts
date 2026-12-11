@@ -33,6 +33,9 @@ export type PreprocessResult = {
 /** Local-only feedback draft lifecycle (no upload in this milestone). */
 export type FeedbackDraftStatus = 'pending' | 'ready' | 'discarded'
 
+/** Intake kind stored on local feedback drafts. */
+export type FeedbackDraftKind = 'bug' | 'feature_request'
+
 /** Input for inserting an error/report event. */
 export type NewErrorEvent = {
   id: string
@@ -94,19 +97,26 @@ export type KnownFingerprint = {
 /** Upsert payload for a local feedback draft. */
 export type FeedbackDraftWrite = {
   id: string
+  /** Defaults to `bug` on the host when omitted. */
+  kind?: FeedbackDraftKind
   fingerprint?: string | null
   notes: string
   logExcerptJson?: string | null
   status: FeedbackDraftStatus
+  title?: string | null
+  description?: string | null
 }
 
 /** Stored feedback draft row. */
 export type FeedbackDraft = {
   id: string
+  kind: FeedbackDraftKind
   fingerprint: string | null
   notes: string
   logExcerptJson: string | null
   status: FeedbackDraftStatus
+  title: string | null
+  description: string | null
   createdAt: string
   updatedAt: string
 }
@@ -119,21 +129,31 @@ export type FeedbackDraft = {
 /** Optional intake classification for GitHub Bug severity. */
 export type ReportUploadReportKind = 'crash' | 'error' | 'feedback'
 
+/** Stable intake kind on the shared upload pipe. */
+export type ReportUploadIntakeKind = 'bug' | 'feature_request'
+
 /**
- *
+ * Host-facing report upload contract (camelCase over Tauri).
+ * `kind` defaults to bug on the host; feature-request fields are optional until prepared.
  */
 export type ReportUploadPayload = {
   contractVersion: number
   /** Idempotent send key (stable feedback draft id). */
   eventId: string
-  fingerprint: string
-  occurrence: number
+  /** Intake kind; omitted/`bug` for crash feedback, `feature_request` for ideas. */
+  kind?: ReportUploadIntakeKind
+  /** Required for bugs; optional/omitted for feature requests. */
+  fingerprint?: string | null
+  /** Required for bugs; optional/omitted for feature requests. */
+  occurrence?: number | null
   /** Compact log excerpt; must already be sanitized on the host. */
-  logExcerpt: string
+  logExcerpt?: string | null
   appVersion: string
   userNotes: string | null
   /** Optional; host infers from excerpt when preparing; Edge uses it for severity. */
   reportKind?: ReportUploadReportKind | null
+  title?: string | null
+  description?: string | null
 }
 
 /** Why a gated upload was skipped (no HTTP POST). */

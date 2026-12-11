@@ -1,10 +1,11 @@
 import { nextTick, ref } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { KnownFingerprint } from '@shared/api'
 
 import translationKeys from '../i18n/keys'
 import { FEEDBACK_NOTES_MAX_LENGTH } from './notesLimits'
+import { resetLastFeedbackKindChoice } from './resolveDefaultFeedbackKind'
 import { useFeedbackForm } from './useFeedbackForm'
 
 function knownRow(status: KnownFingerprint['status'], fingerprint = 'fp-a'): KnownFingerprint {
@@ -19,6 +20,10 @@ function knownRow(status: KnownFingerprint['status'], fingerprint = 'fp-a'): Kno
 }
 
 describe('useFeedbackForm', () => {
+  beforeEach(() => {
+    resetLastFeedbackKindChoice()
+  })
+
   it('keeps notes editable and seeds initialNotes', () => {
     const form = useFeedbackForm({ initialNotes: 'mat assignment' })
 
@@ -320,6 +325,7 @@ describe('useFeedbackForm', () => {
 
     expect(persist).toHaveBeenCalledWith({
       id: 'draft-1',
+      kind: 'bug',
       notes: 'mats',
       fingerprint: 'fp-a',
       logExcerptJson: '{"ok":true}',
@@ -327,6 +333,69 @@ describe('useFeedbackForm', () => {
     })
     expect(form.draftSaveFeedback.value).toBe('success')
     expect(form.lastSavedDraftId.value).toBe('draft-1')
+  })
+
+  it('defaults to bug for recovery and allows feature-request validation', async () => {
+    const persist = vi.fn().mockResolvedValue(undefined)
+    const form = useFeedbackForm({
+      openSource: 'recovery',
+      fingerprint: 'fp-a',
+      saveFeedbackDraft: persist,
+      loadKnownFingerprint: vi.fn().mockResolvedValue(null),
+      createDraftId: () => 'draft-fr'
+    })
+
+    expect(form.kind.value).toBe('bug')
+    form.setKind('feature_request')
+    expect(form.canPrepareSave.value).toBe(false)
+
+    form.setTitle('Queue on LAN')
+    form.setDescription('Read-only queue on desk clients.')
+    expect(form.canPrepareSave.value).toBe(true)
+
+    await expect(form.prepareAndSaveDraft()).resolves.toBe('draft-fr')
+    expect(persist).toHaveBeenCalledWith({
+      id: 'draft-fr',
+      kind: 'feature_request',
+      notes: '',
+      fingerprint: null,
+      logExcerptJson: null,
+      status: 'ready',
+      title: 'Queue on LAN',
+      description: 'Read-only queue on desk clients.'
+    })
+  })
+
+  it('clamps feature text fields and remembers status-bar kind choice', () => {
+    const form = useFeedbackForm({ openSource: 'status-bar', initialKind: 'bug' })
+    const oversized = 'x'.repeat(600)
+    form.setTitle(oversized)
+    form.setDescription(oversized)
+    expect(form.title.value).toHaveLength(500)
+    expect(form.description.value).toHaveLength(500)
+    form.setKind('feature_request')
+    const again = useFeedbackForm({ openSource: 'status-bar' })
+    expect(again.kind.value).toBe('feature_request')
+  })
+
+  it('saves feature-request drafts with title and description only', async () => {
+    const persist = vi.fn().mockResolvedValue(undefined)
+    const form = useFeedbackForm({
+      initialKind: 'feature_request',
+      saveFeedbackDraft: persist,
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-fr-2'
+    })
+    form.setTitle('T')
+    form.setDescription('Full description.')
+    await expect(form.prepareAndSaveDraft()).resolves.toBe('draft-fr-2')
+    expect(persist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'feature_request',
+        title: 'T',
+        description: 'Full description.'
+      })
+    )
   })
 
   it('reuses an already attached excerpt when preparing a draft', async () => {
@@ -348,6 +417,7 @@ describe('useFeedbackForm', () => {
     expect(persist).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'draft-2',
+        kind: 'bug',
         notes: 'desk',
         logExcerptJson: '{"once":true}',
         status: 'ready'
@@ -368,5 +438,169 @@ describe('useFeedbackForm', () => {
     await vi.waitFor(() => expect(form.canPrepareSave.value).toBe(true))
     await expect(form.prepareAndSaveDraft()).resolves.toBeNull()
     expect(form.draftSaveFeedback.value).toBe('error')
+  })
+
+  it('sends a prepared feature-request draft with explicit upload', async () => {
+    const persist = vi.fn().mockResolvedValue(undefined)
+    const send = vi.fn().mockResolvedValue({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: '',
+      cacheStatus: 'new',
+      remoteRef: '12'
+    })
+    const form = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: persist,
+      sendFeedbackDraft: send,
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-send'
+    })
+    form.setTitle('Queue')
+    form.setDescription('LAN desk view')
+
+    await expect(form.sendPreparedDraft()).resolves.toBe('sent')
+    expect(persist).toHaveBeenCalled()
+    expect(send).toHaveBeenCalledWith('draft-send')
+    expect(form.draftSendFeedback.value).toBe('sent')
+  })
+
+  it('maps offline and not-allowed skips without throwing', async () => {
+    const persist = vi.fn().mockResolvedValue(undefined)
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'skipped', reason: 'offline' })
+      .mockResolvedValueOnce({ status: 'skipped', reason: 'send_not_allowed' })
+    const form = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: persist,
+      sendFeedbackDraft: send,
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-skip'
+    })
+    form.setTitle('A')
+    form.setDescription('B')
+
+    await expect(form.sendPreparedDraft()).resolves.toBe('skipped')
+    expect(form.draftSendFeedback.value).toBe('skipped_offline')
+
+    form.setKind('feature_request')
+    form.setTitle('A')
+    form.setDescription('B')
+    await expect(form.sendPreparedDraft()).resolves.toBe('skipped')
+    expect(form.draftSendFeedback.value).toBe('skipped_not_allowed')
+  })
+
+  it('blocks send while offline even when fields are ready', async () => {
+    const form = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: false,
+      saveFeedbackDraft: vi.fn(),
+      sendFeedbackDraft: vi.fn(),
+      loadKnownFingerprint: vi.fn()
+    })
+    form.setTitle('A')
+    form.setDescription('B')
+    expect(form.canPrepareSave.value).toBe(true)
+    expect(form.canSend.value).toBe(false)
+    await expect(form.sendPreparedDraft()).resolves.toBeNull()
+  })
+
+  it('sets send error when prepare/send fails and rejects empty send', async () => {
+    const formEmpty = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: vi.fn(),
+      sendFeedbackDraft: vi.fn(),
+      loadKnownFingerprint: vi.fn()
+    })
+    await expect(formEmpty.sendPreparedDraft()).resolves.toBeNull()
+
+    const formPersistFail = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: vi.fn().mockRejectedValue(new Error('db')),
+      sendFeedbackDraft: vi.fn(),
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-persist-fail'
+    })
+    formPersistFail.setTitle('A')
+    formPersistFail.setDescription('B')
+    await expect(formPersistFail.sendPreparedDraft()).resolves.toBe('error')
+    expect(formPersistFail.draftSendFeedback.value).toBe('error')
+
+    const form = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: vi.fn().mockResolvedValue(undefined),
+      sendFeedbackDraft: vi.fn().mockRejectedValue(new Error('network')),
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-err'
+    })
+    form.setTitle('A')
+    form.setDescription('B')
+    await expect(form.sendPreparedDraft()).resolves.toBe('error')
+    expect(form.draftSendFeedback.value).toBe('error_network')
+
+    const formConfig = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: vi.fn().mockResolvedValue(undefined),
+      sendFeedbackDraft: vi
+        .fn()
+        .mockRejectedValue(new Error('JUDOSPHERE_SUPABASE_ANON_KEY is not set')),
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-cfg'
+    })
+    formConfig.setTitle('A')
+    formConfig.setDescription('B')
+    await expect(formConfig.sendPreparedDraft()).resolves.toBe('error')
+    expect(formConfig.draftSendFeedback.value).toBe('error_config')
+  })
+
+  it('ignores a second send while the first is in flight', async () => {
+    let resolveSend: (value: {
+      status: 'sent'
+      httpStatus: number
+      fingerprint: string
+      cacheStatus: 'new'
+      remoteRef: string | null
+    }) => void = () => undefined
+    const send = vi.fn(
+      () =>
+        new Promise<{
+          status: 'sent'
+          httpStatus: number
+          fingerprint: string
+          cacheStatus: 'new'
+          remoteRef: string | null
+        }>((resolve) => {
+          resolveSend = resolve
+        })
+    )
+    const form = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: vi.fn().mockResolvedValue(undefined),
+      sendFeedbackDraft: send,
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-dup'
+    })
+    form.setTitle('A')
+    form.setDescription('B')
+
+    const first = form.sendPreparedDraft()
+    await vi.waitFor(() => expect(form.draftSendFeedback.value).toBe('sending'))
+    await expect(form.sendPreparedDraft()).resolves.toBeNull()
+    resolveSend({
+      status: 'sent',
+      httpStatus: 200,
+      fingerprint: '',
+      cacheStatus: 'new',
+      remoteRef: null
+    })
+    await expect(first).resolves.toBe('sent')
   })
 })

@@ -4,7 +4,7 @@
  */
 
 import { resolveGitHubIssueSeverity } from './issueSeverity.ts'
-import type { GitHubIssueDraft, ReportWirePayload } from './types.ts'
+import type { GitHubIssueDraft, ReportWireBugPayload } from './types.ts'
 
 /** Max characters of optional notes included in Actual Behavior. */
 export const GITHUB_ISSUE_NOTES_MAX_CHARS = 500 as const
@@ -26,7 +26,7 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
 }
 
 /** Builds a GitHub issue draft from a validated intake payload. */
-export function buildGitHubIssueDraft(payload: ReportWirePayload): GitHubIssueDraft {
+export function buildGitHubIssueDraft(payload: ReportWireBugPayload): GitHubIssueDraft {
   const prefix = payload.fingerprint.slice(0, GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN)
   const title = `Bug: user report ${prefix}`
 

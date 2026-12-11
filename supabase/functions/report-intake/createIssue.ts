@@ -8,6 +8,7 @@ import {
   buildIssueFieldValuesForSeverity,
   resolveGitHubSeverityFieldConfigFromEnv
 } from './applySeverityField.ts'
+import { githubIssueLabelsForStage } from './reportIntakeStage.ts'
 import type { GitHubGateConfig, GitHubIssueCreateErrorCode, GitHubIssueDraft } from './types.ts'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './githubClient.ts'
 
@@ -51,11 +52,15 @@ export async function createFingerprintGitHubIssue(
 ): Promise<GitHubIssueCreateResult> {
   const fieldConfig = resolveGitHubSeverityFieldConfigFromEnv()
   const issueFieldValues = buildIssueFieldValuesForSeverity(draft.severity, fieldConfig)
+  const labels = githubIssueLabelsForStage(config.stage)
   const createBody: Record<string, unknown> = {
     title: draft.title,
     body: draft.body,
     assignees: [GITHUB_ISSUE_DEFAULT_ASSIGNEE],
     type: GITHUB_ISSUE_TYPE_BUG
+  }
+  if (labels.length > 0) {
+    createBody.labels = labels
   }
   if (issueFieldValues.length > 0) {
     createBody.issue_field_values = issueFieldValues

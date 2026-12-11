@@ -23,6 +23,7 @@ export type {
   ErrorEvent,
   ErrorFingerprintInput,
   FeedbackDraft,
+  FeedbackDraftKind,
   FeedbackDraftStatus,
   FeedbackDraftWrite,
   FingerprintGate,
@@ -37,7 +38,9 @@ export type {
   PreprocessOptions,
   PreprocessResult,
   RefreshKnownFingerprintOptions,
+  ReportUploadIntakeKind,
   ReportUploadPayload,
+  ReportUploadReportKind,
   ReportUploadSendResult,
   ReportUploadSkipReason,
   SendReportUploadOptions

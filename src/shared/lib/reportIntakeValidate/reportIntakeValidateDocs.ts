@@ -15,6 +15,26 @@ export const REPORT_INTAKE_VALIDATE_DENO_PATH = 'supabase/functions/report-intak
 /** Repo-relative path to the Deno persist twin. */
 export const REPORT_INTAKE_PERSIST_DENO_PATH = 'supabase/functions/report-intake/persist.ts'
 
+/** Repo-relative path to the Deno feature-request persist twin (Task #178). */
+export const REPORT_INTAKE_FEATURE_PERSIST_DENO_PATH =
+  'supabase/functions/report-intake/persistFeatureRequest.ts'
+
+/** Repo-relative path to the Deno Feature issue create twin. */
+export const REPORT_INTAKE_GITHUB_FEATURE_CREATE_DENO_PATH =
+  'supabase/functions/report-intake/createFeatureIssue.ts'
+
+/** Repo-relative path to the Deno Feature issue-draft twin. */
+export const REPORT_INTAKE_GITHUB_FEATURE_DRAFT_DENO_PATH =
+  'supabase/functions/report-intake/issueFeatureDraft.ts'
+
+/** Repo-relative path to the Deno Feature attach-mapping twin. */
+export const REPORT_INTAKE_GITHUB_FEATURE_ATTACH_DENO_PATH =
+  'supabase/functions/report-intake/attachGitHubFeatureIssue.ts'
+
+/** Repo-relative path to the Deno Feature Planning Status twin (Task #180). */
+export const REPORT_INTAKE_GITHUB_FEATURE_PLANNING_STATUS_DENO_PATH =
+  'supabase/functions/report-intake/applyFeatureRequestPlanningStatus.ts'
+
 /** Repo-relative path to the Deno rate-gate twin. */
 export const REPORT_INTAKE_RATE_GATE_DENO_PATH = 'supabase/functions/report-intake/rateGate.ts'
 
@@ -63,23 +83,31 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
+  'src/shared/lib/reportIntakeValidate/reportIntakeStage.ts',
   'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
+  'src/shared/lib/reportIntakeValidate/persistFeatureRequestIntake.ts',
   'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',
   'src/shared/lib/reportIntakeValidate/buildHostCacheStatus.ts',
   'src/shared/lib/reportIntakeValidate/fingerprintRemoteRef.ts',
   'src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts',
   'src/shared/lib/reportIntakeValidate/buildGitHubIssueDraft.ts',
+  'src/shared/lib/reportIntakeValidate/buildGitHubFeatureIssueDraft.ts',
   'src/shared/lib/reportIntakeValidate/createFingerprintGitHubIssue.ts',
+  'src/shared/lib/reportIntakeValidate/createFeatureGitHubIssue.ts',
   'src/shared/lib/reportIntakeValidate/attachGitHubIssueMapping.ts',
+  'src/shared/lib/reportIntakeValidate/attachGitHubFeatureIssueMapping.ts',
   'src/shared/lib/reportIntakeValidate/buildGitHubIssueUpdateComment.ts',
+  'src/shared/lib/reportIntakeValidate/buildGitHubFeatureIssueUpdateComment.ts',
   'src/shared/lib/reportIntakeValidate/updateFingerprintGitHubIssue.ts',
   'src/shared/lib/reportIntakeValidate/gitHubIssueCreateRateGateTypes.ts',
   'src/shared/lib/reportIntakeValidate/evaluateGitHubIssueCreateRateGate.ts',
   'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
   'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
   'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
+  'src/shared/lib/reportIntakeValidate/applyFeatureRequestPlanningStatus.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
-  'src/shared/lib/reportIntakeValidate/validateReportWire.ts'
+  'src/shared/lib/reportIntakeValidate/validateReportWire.ts',
+  'src/shared/lib/reportIntakeValidate/serializeReportWire.ts'
 ] as const
 
 /** One Deno-source alignment finding. */

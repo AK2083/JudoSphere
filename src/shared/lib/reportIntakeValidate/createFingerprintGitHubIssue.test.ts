@@ -12,9 +12,11 @@ import {
   type GitHubFetch
 } from './createFingerprintGitHubIssue'
 import { GITHUB_GATE_DEFAULT_API_BASE_URL } from './reportIntakeGitHubTypes'
-import type { ReportWirePayload } from './reportWireTypes'
+import { GITHUB_ISSUE_ENV_TEST_LABEL } from './reportIntakeStage'
+import type { ReportWireBugPayload } from './reportWireTypes'
 
-const PAYLOAD: ReportWirePayload = {
+const PAYLOAD: ReportWireBugPayload = {
+  kind: 'bug',
   contract_version: 1,
   event_id: '550e8400-e29b-41d4-a716-446655440000',
   fingerprint: 'a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988',
@@ -27,7 +29,8 @@ const CONFIG = {
   token: 'secret-token',
   owner: 'AK2083',
   repo: 'JudoSphere',
-  apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL
+  apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL,
+  stage: 'production' as const
 }
 
 describe('createFingerprintGitHubIssue', () => {
@@ -82,6 +85,25 @@ describe('createFingerprintGitHubIssue', () => {
     })
     expect(fetchImpl.mock.calls.length).toBeGreaterThanOrEqual(1)
     expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('/repos/AK2083/JudoSphere/issues')
+  })
+
+  it('adds env:test label when the gate stage is test', async () => {
+    const fetchImpl = vi.fn<GitHubFetch>(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { labels?: string[] }
+      expect(body.labels).toEqual([GITHUB_ISSUE_ENV_TEST_LABEL])
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({ number: 7, html_url: null })
+      }
+    })
+    await expect(
+      createFingerprintGitHubIssue(
+        { ...CONFIG, stage: 'test' },
+        buildGitHubIssueDraft(PAYLOAD),
+        fetchImpl
+      )
+    ).resolves.toEqual({ ok: true, issueNumber: 7, htmlUrl: null })
   })
 
   it('maps HTTP and parse failures to typed errors without leaking the token', async () => {

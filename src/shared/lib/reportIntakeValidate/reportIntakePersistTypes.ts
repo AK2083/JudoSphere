@@ -8,9 +8,10 @@ export const REPORT_FINGERPRINT_STATUSES = ['new', 'known', 'in_progress'] as co
 /** One catalog status string. */
 export type ReportFingerprintStatus = (typeof REPORT_FINGERPRINT_STATUSES)[number]
 
-/** Row shape written to `report_intake_events` (no server-generated columns). */
+/** Row shape written to `report_intake_events` for bug receipts (no server-generated columns). */
 export type ReportIntakeEventInsert = {
   event_id: string
+  intake_kind: 'bug'
   fingerprint: string
   occurrence: number
   contract_version: number

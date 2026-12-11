@@ -26,23 +26,35 @@ They are linked by `fingerprint`, not by a foreign key: many receipts can share 
 
 **Timestamps:** all time columns use Postgres `timestamptz`. Postgres stores them as an absolute UTC instant (no hall locale, no winter/summer time on the server). Defaults such as `now()` are likewise UTC wall-clock on the database. Wire/examples use ISO-8601 with a `Z` suffix. Local display (CET/CEST, organizer timezone, etc.) is a client concern only — never rewrite stored rows for DST.
 
+### Kind routing (bug vs feature_request)
+
+| Wire `kind`       | Rate gate                     | Catalog fold (`report_fingerprint_aggregates`) | GitHub issue type | Where `remote_ref` is stored                             |
+| ----------------- | ----------------------------- | ---------------------------------------------- | ----------------- | -------------------------------------------------------- |
+| `bug` (default)   | Per-fingerprint burst gate    | Yes                                            | **Bug**           | Catalog row (`report_fingerprint_aggregates.remote_ref`) |
+| `feature_request` | Skipped (no fingerprint fold) | No                                             | **Feature**       | Receipt row (`report_intake_events.remote_ref`)          |
+
+Feature receipts still store a **synthetic** fingerprint (`fe…` hex derived from `event_id`) so the host-cache JSON shape and `fingerprint NOT NULL` stay stable — that value is **not** used for crash dedupe.
+
 ### `report_intake_events` — receipt log
 
 **Purpose:** Store each successful upload as an immutable-enough intake record. This is the audit trail and the place where the concrete payload lives (`log_excerpt`, notes, app version). Retries of the same local feedback draft must not create a second receipt: `event_id` is unique and equals the host draft id.
 
 **Not for:** maintainer workflow state (`new` / `known` / …). That lives only in the aggregates table.
 
-| Column             | Type        | Description                                                                                                                    | Example                                                            |
-| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `id`               | uuid        | Server primary key for this receipt (`gen_random_uuid()` / UUID v4 by default; the Edge Function may insert a UUIDv7 instead). | `0193f0a2-7c3d-7b8e-9f1a-2b3c4d5e6f70`                             |
-| `event_id`         | uuid        | Idempotent key = local feedback draft id from the hall host; same value on retry folds into one row (`UNIQUE`).                | `550e8400-e29b-41d4-a716-446655440000`                             |
-| `fingerprint`      | text        | Stable, non-PII SHA-256 hex digest of the crash or feedback as prepared on the host; points at the catalog row.                | `a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988` |
-| `occurrence`       | integer     | How often this fingerprint had been seen locally when this report was prepared; must be at least `1`.                          | `2`                                                                |
-| `contract_version` | integer     | Version of the [upload contract](./report-upload-contract.md) this payload followed; must be at least `1`.                     | `1`                                                                |
-| `log_excerpt`      | text        | Compact JSON log extract from the host; already sanitized before upload (no separate raw-excerpt column).                      | `{"lines":["boom"]}`                                               |
-| `app_version`      | text        | SemVer of the hall host that prepared the report.                                                                              | `0.0.0`                                                            |
-| `user_notes`       | text        | Optional organizer free-text; null when the wire payload omitted blank notes.                                                  | `mat 2 crashed after weigh-in`                                     |
-| `received_at`      | timestamptz | Absolute UTC instant when intake accepted this receipt (defaults to `now()`).                                                  | `2026-12-05T14:22:00Z`                                             |
+| Column                  | Type        | Description                                                                                                                    | Example                                                            |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `id`                    | uuid        | Server primary key for this receipt (`gen_random_uuid()` / UUID v4 by default; the Edge Function may insert a UUIDv7 instead). | `0193f0a2-7c3d-7b8e-9f1a-2b3c4d5e6f70`                             |
+| `event_id`              | uuid        | Idempotent key = local feedback draft id from the hall host; same value on retry folds into one row (`UNIQUE`).                | `550e8400-e29b-41d4-a716-446655440000`                             |
+| `intake_kind`           | text        | `bug` \| `feature_request` (default `bug`).                                                                                    | `feature_request`                                                  |
+| `fingerprint`           | text        | Bugs: host SHA-256 hex. Features: synthetic `fe…` hex from `event_id` (not catalog-folded).                                    | `a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988` |
+| `occurrence`            | integer     | Bugs: local gate count (`>= 1`). Features: always `1`.                                                                         | `2`                                                                |
+| `contract_version`      | integer     | Version of the [upload contract](./report-upload-contract.md) this payload followed; must be at least `1`.                     | `1`                                                                |
+| `log_excerpt`           | text        | Compact JSON log extract from the host; already sanitized before upload (no separate raw-excerpt column).                      | `{"lines":["boom"]}`                                               |
+| `app_version`           | text        | SemVer of the hall host that prepared the report.                                                                              | `0.0.0`                                                            |
+| `user_notes`            | text        | Optional organizer free-text; null when the wire payload omitted blank notes.                                                  | `mat 2 crashed after weigh-in`                                     |
+| `title` / `description` | text        | Feature-request fields only (`title` + `description` required on wire; null on bug receipts).                                  | `Weigh-in queue on LAN client`                                     |
+| `remote_ref`            | text        | Feature-request → GitHub Feature issue number string; bugs leave this null and use the catalog instead.                        | `178`                                                              |
+| `received_at`           | timestamptz | Absolute UTC instant when intake accepted this receipt (defaults to `now()`).                                                  | `2026-12-05T14:22:00Z`                                             |
 
 **Constraints:** primary key on `id`; unique on `event_id`; `occurrence >= 1`; `contract_version >= 1`; several columns `NOT NULL` as in the migration.
 
@@ -69,15 +81,30 @@ They are linked by `fingerprint`, not by a foreign key: many receipts can share 
 
 ## GitHub issue gate (server secrets)
 
-Fingerprint → GitHub Issue mapping (Feature **#138**) uses the existing `remote_ref` column — no extra mapping table. Unmapped fingerprints open exactly one GitHub issue (`createIssue.ts`); mapped fingerprints get a comment update only (`updateIssue.ts`) — never a second ticket. A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only; comment updates are not counted toward that budget.
+Fingerprint → GitHub **Bug** mapping (Feature **#138**) uses catalog `remote_ref` — no extra mapping table. Unmapped fingerprints open exactly one Bug issue (`createIssue.ts`); mapped fingerprints get a comment update only (`updateIssue.ts`) — never a second ticket.
+
+Feature-request → GitHub **Feature** mapping (Feature **#143** / Tasks **#178**, **#180**) uses receipt `remote_ref` on `report_intake_events` (`createFeatureIssue.ts`). New issues use type **Feature**, assignee **AK2083**, label **`user request`**, a blank-style title/description body, and soft-add to **JudoSphere Planning** with Status **Todo** (board backlog column; other Planning fields stay empty). Idempotent re-sends comment on the same Feature issue; crash fingerprint catalog rows are not created.
+
+A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only; comment updates are not counted toward that budget.
 
 **Server-only Edge Function env (never ship in the desktop app or anon key path):**
 
-| Env                   | Purpose                                                            |
-| --------------------- | ------------------------------------------------------------------ |
-| `GITHUB_TOKEN`        | Bot / PAT / App installation token for the GitHub REST API         |
-| `GITHUB_REPOSITORY`   | Target `owner/repo` (example: `AK2083/JudoSphere`)                 |
-| `GITHUB_API_BASE_URL` | Optional override (tests / GHES); default `https://api.github.com` |
+| Env                   | Purpose                                                                                                                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REPORT_INTAKE_STAGE` | Intake stage: `develop` \| `test` \| `production`. Missing/invalid → **`develop`**. Only `test` and `production` create/update GitHub issues; `develop` soft-skips even when `GITHUB_TOKEN` is set. |
+| `GITHUB_TOKEN`        | Bot / PAT / App installation token for the GitHub REST API                                                                                                                                          |
+| `GITHUB_REPOSITORY`   | Target `owner/repo`. **Same env name on every stage** — set the value per Edge deployment (e.g. `AK2083/JudoSphere-test` on test, `AK2083/JudoSphere` on production).                               |
+| `GITHUB_API_BASE_URL` | Optional override (tests / GHES); default `https://api.github.com`                                                                                                                                  |
+
+**Stage → GitHub behavior:**
+
+| Stage        | Typical `GITHUB_REPOSITORY` value | GitHub create/update | Labels on new issues                                     |
+| ------------ | --------------------------------- | -------------------- | -------------------------------------------------------- |
+| `develop`    | (ignored)                         | Soft-skip (no API)   | —                                                        |
+| `test`       | e.g. `AK2083/JudoSphere-test`     | Enabled              | Bugs: `env:test`. Features: `user request` + `env:test`. |
+| `production` | e.g. `AK2083/JudoSphere`          | Enabled              | Bugs: none. Features: `user request` only.               |
+
+On each Supabase project set `REPORT_INTAKE_STAGE` and point `GITHUB_REPOSITORY` at that stage’s GitHub repo. Local `supabase functions serve` defaults to soft-skip unless you export `REPORT_INTAKE_STAGE=test` (and a test `GITHUB_REPOSITORY`).
 
 Module path: `supabase/functions/report-intake/githubClient.ts` (+ shared Vitest twins under `src/shared/lib/reportIntakeValidate/`). The hall host already rejects values that look like `ghp_` / `github_pat_` in local upload overrides; the GitHub token must never appear in Tauri or Vue bundles.
 
@@ -87,10 +114,10 @@ Module path: `supabase/functions/report-intake/githubClient.ts` (+ shared Vitest
 
 Maintainers read parsed intake with the **service role** (SQL editor, `psql`, or any operator tooling that uses the server secret). Hall organizers never need these views to complete a send — uploads still go only through the Edge Function with the public anon key.
 
-| View                              | Purpose                                                                                            |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `report_intake_receipts_readable` | One row per accepted receipt with `log_excerpt`, notes, and joined catalog `status` / `remote_ref` |
-| `report_intake_catalog_readable`  | One row per fingerprint with counts, status, `remote_ref`, and `last_received_at`                  |
+| View                              | Purpose                                                                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `report_intake_receipts_readable` | One row per accepted receipt with kind/feature fields, `event_remote_ref`, and joined catalog status / `catalog_remote_ref` (bugs only) |
+| `report_intake_catalog_readable`  | One row per fingerprint with counts, status, `remote_ref`, and `last_received_at`                                                       |
 
 Columns are ordinary typed fields (`text`, `integer`, `timestamptz`, …). You do **not** need to hand-decode opaque blobs to triage: `fingerprint`, `occurrence` / `occurrence_count`, `log_excerpt`, `user_notes`, `status`, and `remote_ref` appear as columns. `log_excerpt` is already the compact sanitized JSON string from the host (readable as text / JSON in the SQL client).
 
@@ -101,10 +128,12 @@ Recent receipts (newest first):
 ```sql
 select
   received_at,
+  intake_kind,
   fingerprint,
   occurrence,
   catalog_status,
-  remote_ref,
+  catalog_remote_ref,
+  event_remote_ref,
   app_version,
   user_notes,
   log_excerpt
@@ -173,7 +202,7 @@ GitHub create/update/severity soft-failures inside persist are also logged as JS
 Check acceptance by draft id (service role):
 
 ```sql
-select event_id, received_at, fingerprint, catalog_status, remote_ref
+select event_id, received_at, fingerprint, catalog_status, catalog_remote_ref, event_remote_ref
 from public.report_intake_receipts_readable
 where event_id = '<draft-uuid>';
 -- 0 rows → not accepted in cloud; 1 row → accepted (idempotent retries stay one row)
