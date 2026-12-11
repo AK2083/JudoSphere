@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { GITHUB_PLANNING_STATUS_TODO_OPTION_ID_DEFAULT } from './applyFeatureRequestPlanningStatus'
 import { buildGitHubFeatureIssueDraft } from './buildGitHubFeatureIssueDraft'
 import {
   createFeatureGitHubIssue,
+  GITHUB_FEATURE_REQUEST_LABEL,
   GITHUB_ISSUE_DEFAULT_ASSIGNEE,
   GITHUB_ISSUE_TYPE_FEATURE,
   type GitHubFetch
@@ -27,27 +29,55 @@ const CONFIG = {
 }
 
 describe('createFeatureGitHubIssue', () => {
-  it('POSTs a Feature-typed issue without severity fields', async () => {
-    const fetchImpl = vi.fn<GitHubFetch>(async (_url, init) => {
+  it('POSTs a Feature issue with user-request label and soft-applies Planning Todo', async () => {
+    const fetchImpl = vi.fn<GitHubFetch>(async (url, init) => {
+      if (String(url).includes('/graphql')) {
+        const body = JSON.parse(String(init?.body)) as {
+          query: string
+          variables: Record<string, string>
+        }
+        if (body.query.includes('addProjectV2ItemById')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: { addProjectV2ItemById: { item: { id: 'PVTI_feature' } } }
+            })
+          }
+        }
+        expect(body.variables.optionId).toBe(GITHUB_PLANNING_STATUS_TODO_OPTION_ID_DEFAULT)
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: { updateProjectV2ItemFieldValue: { projectV2Item: { id: 'PVTI_feature' } } }
+          })
+        }
+      }
+
       const body = JSON.parse(String(init?.body)) as {
         title: string
         body: string
         assignees: string[]
+        labels: string[]
         type: string
         issue_field_values?: string[]
       }
       expect(body.type).toBe(GITHUB_ISSUE_TYPE_FEATURE)
       expect(body.assignees).toEqual([GITHUB_ISSUE_DEFAULT_ASSIGNEE])
-      expect(body.title).toBe('Feature: Queue on LAN')
+      expect(body.labels).toEqual([GITHUB_FEATURE_REQUEST_LABEL])
+      expect(body.title).toBe('Queue on LAN')
       expect(body.issue_field_values).toBeUndefined()
       expect(body.body).toContain(PAYLOAD.description)
+      expect(body.body).not.toContain('## User Story')
       expect(body.body).not.toContain('service_role')
       return {
         ok: true,
         status: 201,
         json: async () => ({
           number: 178,
-          html_url: 'https://github.com/AK2083/JudoSphere/issues/178'
+          html_url: 'https://github.com/AK2083/JudoSphere/issues/178',
+          node_id: 'I_feature'
         })
       }
     })
@@ -62,6 +92,7 @@ describe('createFeatureGitHubIssue', () => {
       issueNumber: 178,
       htmlUrl: 'https://github.com/AK2083/JudoSphere/issues/178'
     })
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
   })
 
   it('returns typed failures for transport and invalid responses', async () => {
@@ -128,5 +159,19 @@ describe('createFeatureGitHubIssue', () => {
         json: async () => ({ number: 7 })
       }))
     ).resolves.toEqual({ ok: true, issueNumber: 7, htmlUrl: null })
+
+    const softSkip = vi.fn<GitHubFetch>(async (url) => {
+      if (String(url).includes('/graphql')) {
+        throw new Error('planning boom')
+      }
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({ number: 9, node_id: 'I_soft', html_url: null })
+      }
+    })
+    await expect(
+      createFeatureGitHubIssue(CONFIG, buildGitHubFeatureIssueDraft(PAYLOAD), softSkip)
+    ).resolves.toEqual({ ok: true, issueNumber: 9, htmlUrl: null })
   })
 })

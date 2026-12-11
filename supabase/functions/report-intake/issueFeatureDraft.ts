@@ -1,5 +1,5 @@
 /**
- * Privacy-minimized GitHub Feature issue draft (mirrors buildGitHubFeatureIssueDraft.ts).
+ * Privacy-minimized blank-style GitHub Feature issue draft (mirrors buildGitHubFeatureIssueDraft.ts).
  */
 
 import type { GitHubFeatureIssueDraft, ReportWireFeatureRequestPayload } from './types.ts'
@@ -19,12 +19,12 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
   return { text: value.slice(0, maxChars), truncated: true }
 }
 
-/** Builds a GitHub Feature issue draft from a validated feature-request payload. */
+/** Builds a blank-style GitHub Feature issue draft from a validated feature-request payload. */
 export function buildGitHubFeatureIssueDraft(
   payload: ReportWireFeatureRequestPayload
 ): GitHubFeatureIssueDraft {
   const titleCut = truncate(payload.title.trim(), GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS)
-  const title = `Feature: ${titleCut.truncated ? `${titleCut.text}…` : titleCut.text}`
+  const title = titleCut.truncated ? `${titleCut.text}…` : titleCut.text
 
   const descriptionCut = truncate(payload.description.trim(), GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS)
   const descriptionBlock = descriptionCut.truncated
@@ -32,23 +32,10 @@ export function buildGitHubFeatureIssueDraft(
     : descriptionCut.text
 
   const body = [
-    '## Description',
-    '',
     descriptionBlock,
     '',
-    '## User Story',
-    '',
-    '_To be filled by maintainers from the description above._',
-    '',
-    '## Acceptance Criteria',
-    '',
-    '- [ ]',
-    '',
-    '## Additional Information',
-    '',
-    `- App version: \`${payload.app_version}\``,
-    `- Contract version: ${payload.contract_version}`,
-    '- Source: JudoSphere report-intake GitHub Feature gate (server-side; no GitHub token on the hall host)'
+    '---',
+    `App version: \`${payload.app_version}\` · Source: JudoSphere report-intake`
   ].join('\n')
 
   return { title, body }

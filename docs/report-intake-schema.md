@@ -83,7 +83,7 @@ Feature receipts still store a **synthetic** fingerprint (`fe…` hex derived fr
 
 Fingerprint → GitHub **Bug** mapping (Feature **#138**) uses catalog `remote_ref` — no extra mapping table. Unmapped fingerprints open exactly one Bug issue (`createIssue.ts`); mapped fingerprints get a comment update only (`updateIssue.ts`) — never a second ticket.
 
-Feature-request → GitHub **Feature** mapping (Feature **#143** / Task **#178**) uses receipt `remote_ref` on `report_intake_events` (`createFeatureIssue.ts` / Feature issue type). Idempotent re-sends comment on the same Feature issue; crash fingerprint catalog rows are not created.
+Feature-request → GitHub **Feature** mapping (Feature **#143** / Tasks **#178**, **#180**) uses receipt `remote_ref` on `report_intake_events` (`createFeatureIssue.ts`). New issues use type **Feature**, assignee **AK2083**, label **`user request`**, a blank-style title/description body, and soft-add to **JudoSphere Planning** with Status **Todo** (board backlog column; other Planning fields stay empty). Idempotent re-sends comment on the same Feature issue; crash fingerprint catalog rows are not created.
 
 A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only; comment updates are not counted toward that budget.
 

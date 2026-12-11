@@ -1,7 +1,7 @@
 export default {
   title: 'Feedback',
   description:
-    'Beschreiben Sie, was Sie gerade getan haben, und senden Sie, wenn dieser Host online ist.',
+    'Beschreiben Sie kurz Ihr Anliegen. Zum Senden braucht dieser PC eine Internetverbindung.',
   kindTabsLabel: 'Feedback-Art',
   kindBug: 'Bug / Fehler',
   kindFeatureRequest: 'Feature-Wunsch',
@@ -34,12 +34,21 @@ export default {
   attachAction: 'Bereinigten Auszug anhängen',
   sendAction: 'Senden',
   sendSending: 'Senden…',
-  sendUnavailableOffline: 'Senden braucht eine Netzwerkverbindung auf diesem Host.',
-  sendSkippedOffline: 'Senden nicht möglich — dieser Host scheint offline.',
-  sendSkippedNotAllowed: 'Senden nicht möglich — Upload ist auf diesem Host derzeit nicht erlaubt.',
-  sendError: 'Bericht konnte nicht gesendet werden.',
-  toastFeatureSent: 'Feature-Wunsch erfolgreich versendet.',
-  toastBugSent: 'Fehlerbericht erfolgreich versendet.',
+  sendUnavailableOffline:
+    'Keine Internetverbindung. Bitte verbinden Sie den PC mit dem Netz und tippen Sie erneut auf Senden.',
+  sendSkippedOffline:
+    'Keine Internetverbindung. Bitte Kabel oder WLAN prüfen und erneut auf Senden tippen.',
+  sendSkippedNotAllowed:
+    'Senden geht gerade nicht. Bitte später noch einmal versuchen. Als Administrator: die Verbindungseinstellungen dieses PCs prüfen.',
+  sendError:
+    'Das Senden hat nicht geklappt. Bitte noch einmal versuchen. Wenn es weiter scheitert, prüfen Sie die Internetverbindung.',
+  sendErrorNetwork:
+    'Keine Verbindung zum Versand. Bitte Internet prüfen und erneut auf Senden tippen.',
+  sendErrorConfig:
+    'Auf diesem PC ist der Versand noch nicht eingerichtet. Als Administrator: Verbindungsdaten hinterlegen und JudoSphere neu starten.',
+  sendErrorPrepare: 'Bitte alle Pflichtfelder ausfüllen und erneut auf Senden tippen.',
+  toastFeatureSent: 'Feature-Wunsch wurde gesendet.',
+  toastBugSent: 'Fehlerbericht wurde gesendet.',
   toastDismiss: 'Schließen',
   statusBarOpen: 'Feedback',
   panelClose: 'Feedback schließen',

@@ -17,15 +17,14 @@ const PAYLOAD: ReportWireFeatureRequestPayload = {
 }
 
 describe('buildGitHubFeatureIssueDraft', () => {
-  it('builds a Feature title and description body with AC placeholders', () => {
+  it('builds a blank-style title and description body', () => {
     const draft = buildGitHubFeatureIssueDraft(PAYLOAD)
-    expect(draft.title).toBe('Feature: Queue on LAN')
-    expect(draft.body).toContain('## Description')
+    expect(draft.title).toBe('Queue on LAN')
     expect(draft.body).toContain(PAYLOAD.description)
-    expect(draft.body).toContain('## Acceptance Criteria')
-    expect(draft.body).toContain('- [ ]')
+    expect(draft.body).toContain('App version: `0.0.0`')
+    expect(draft.body).not.toContain('## User Story')
+    expect(draft.body).not.toContain('## Acceptance Criteria')
     expect(draft.body).not.toContain('Importance:')
-    expect(draft.body).not.toContain('## Problem')
     expect(draft.body).not.toContain('service_role')
     expect(draft.body).not.toContain('ghp_')
   })
@@ -38,8 +37,8 @@ describe('buildGitHubFeatureIssueDraft', () => {
       title: longTitle,
       description: longDescription
     })
-    expect(draft.title.startsWith('Feature: ')).toBe(true)
     expect(draft.title.endsWith('…')).toBe(true)
+    expect(draft.title.startsWith('Feature:')).toBe(false)
     expect(draft.body).toContain('… _(truncated)_')
   })
 })

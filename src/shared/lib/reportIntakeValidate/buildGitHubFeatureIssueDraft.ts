@@ -1,6 +1,6 @@
 /**
- * Privacy-minimized GitHub Feature issue title/body for feature-request intake.
- * Only title + description from the hall host; template AC stays a placeholder.
+ * Privacy-minimized blank-style GitHub Feature issue title/body for feature-request intake.
+ * Title + description only — no Feature-template User Story / AC fill-in (Task #180).
  */
 
 import type { ReportWireFeatureRequestPayload } from './reportWireTypes'
@@ -25,16 +25,16 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
 }
 
 /**
- * Builds a GitHub Feature issue draft from a validated feature-request payload.
+ * Builds a blank-style GitHub Feature issue draft from a validated feature-request payload.
  *
  * @param payload - Validated `kind=feature_request` upload-contract payload
- * @returns Title + markdown body with description and empty AC stubs
+ * @returns Title + markdown body with description and a minimal non-PII footer
  */
 export function buildGitHubFeatureIssueDraft(
   payload: ReportWireFeatureRequestPayload
 ): GitHubFeatureIssueDraft {
   const titleCut = truncate(payload.title.trim(), GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS)
-  const title = `Feature: ${titleCut.truncated ? `${titleCut.text}…` : titleCut.text}`
+  const title = titleCut.truncated ? `${titleCut.text}…` : titleCut.text
 
   const descriptionCut = truncate(payload.description.trim(), GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS)
   const descriptionBlock = descriptionCut.truncated
@@ -42,23 +42,10 @@ export function buildGitHubFeatureIssueDraft(
     : descriptionCut.text
 
   const body = [
-    '## Description',
-    '',
     descriptionBlock,
     '',
-    '## User Story',
-    '',
-    '_To be filled by maintainers from the description above._',
-    '',
-    '## Acceptance Criteria',
-    '',
-    '- [ ]',
-    '',
-    '## Additional Information',
-    '',
-    `- App version: \`${payload.app_version}\``,
-    `- Contract version: ${payload.contract_version}`,
-    '- Source: JudoSphere report-intake GitHub Feature gate (server-side; no GitHub token on the hall host)'
+    '---',
+    `App version: \`${payload.app_version}\` · Source: JudoSphere report-intake`
   ].join('\n')
 
   return { title, body }

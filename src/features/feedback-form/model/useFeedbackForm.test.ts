@@ -542,7 +542,22 @@ describe('useFeedbackForm', () => {
     form.setTitle('A')
     form.setDescription('B')
     await expect(form.sendPreparedDraft()).resolves.toBe('error')
-    expect(form.draftSendFeedback.value).toBe('error')
+    expect(form.draftSendFeedback.value).toBe('error_network')
+
+    const formConfig = useFeedbackForm({
+      initialKind: 'feature_request',
+      online: true,
+      saveFeedbackDraft: vi.fn().mockResolvedValue(undefined),
+      sendFeedbackDraft: vi
+        .fn()
+        .mockRejectedValue(new Error('JUDOSPHERE_SUPABASE_ANON_KEY is not set')),
+      loadKnownFingerprint: vi.fn(),
+      createDraftId: () => 'draft-cfg'
+    })
+    formConfig.setTitle('A')
+    formConfig.setDescription('B')
+    await expect(formConfig.sendPreparedDraft()).resolves.toBe('error')
+    expect(formConfig.draftSendFeedback.value).toBe('error_config')
   })
 
   it('ignores a second send while the first is in flight', async () => {

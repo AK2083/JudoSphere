@@ -12,6 +12,7 @@ import { sanitizeAttachedLogExtract } from '../api/sanitizeAttachedLogExtract'
 import { saveFeedbackDraft, type SaveFeedbackDraftInput } from '../api/saveFeedbackDraft'
 import { sendFeedbackDraft } from '../api/sendFeedbackDraft'
 import { buildLogExcerptPayload } from './buildLogExcerptPayload'
+import { classifySendFailure, type DraftSendFeedback } from './classifySendFailure'
 import { clampFeedbackNotes, FEEDBACK_NOTES_MAX_LENGTH } from './notesLimits'
 import {
   type FeedbackFormOpenSource,
@@ -42,9 +43,7 @@ export type SaveFeedbackDraftFn = (input: SaveFeedbackDraftInput) => Promise<voi
 /** Visible outcome after an explicit prepare/save attempt. */
 export type DraftSaveFeedback = 'idle' | 'saving' | 'success' | 'error'
 
-/** Visible outcome after an explicit send attempt (never silent upload). */
-export type DraftSendFeedback =
-  'idle' | 'sending' | 'sent' | 'skipped_offline' | 'skipped_not_allowed' | 'error'
+export type { DraftSendFeedback }
 
 /** How the sanitized attachment is currently represented in the form. */
 export type AttachmentState = 'idle' | 'attaching' | 'attached' | 'error'
@@ -362,8 +361,8 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
     let draftId: string
     try {
       draftId = await persistReadyDraft()
-    } catch {
-      draftSendFeedback.value = 'error'
+    } catch (error) {
+      draftSendFeedback.value = classifySendFailure(error)
       return 'error'
     }
 
@@ -376,8 +375,8 @@ export function useFeedbackForm(options: UseFeedbackFormOptions = {}) {
       draftSendFeedback.value =
         result.reason === 'offline' ? 'skipped_offline' : 'skipped_not_allowed'
       return 'skipped'
-    } catch {
-      draftSendFeedback.value = 'error'
+    } catch (error) {
+      draftSendFeedback.value = classifySendFailure(error)
       return 'error'
     }
   }

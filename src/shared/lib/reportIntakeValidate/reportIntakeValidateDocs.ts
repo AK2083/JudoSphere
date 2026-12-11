@@ -31,6 +31,10 @@ export const REPORT_INTAKE_GITHUB_FEATURE_DRAFT_DENO_PATH =
 export const REPORT_INTAKE_GITHUB_FEATURE_ATTACH_DENO_PATH =
   'supabase/functions/report-intake/attachGitHubFeatureIssue.ts'
 
+/** Repo-relative path to the Deno Feature Planning Status twin (Task #180). */
+export const REPORT_INTAKE_GITHUB_FEATURE_PLANNING_STATUS_DENO_PATH =
+  'supabase/functions/report-intake/applyFeatureRequestPlanningStatus.ts'
+
 /** Repo-relative path to the Deno rate-gate twin. */
 export const REPORT_INTAKE_RATE_GATE_DENO_PATH = 'supabase/functions/report-intake/rateGate.ts'
 
@@ -99,6 +103,7 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/gitHubIssueGateFixtures.ts',
   'src/shared/lib/reportIntakeValidate/gitHubIssueSeverity.ts',
   'src/shared/lib/reportIntakeValidate/applyGitHubIssueSeverityField.ts',
+  'src/shared/lib/reportIntakeValidate/applyFeatureRequestPlanningStatus.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeApiFixtures.ts',
   'src/shared/lib/reportIntakeValidate/validateReportWire.ts',
   'src/shared/lib/reportIntakeValidate/serializeReportWire.ts'

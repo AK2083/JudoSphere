@@ -1,8 +1,13 @@
 /**
- * Creates a GitHub Feature issue for an unmapped feature-request (Task #178).
- * Uses issue type `Feature` — no Bug severity / Planning severity field.
+ * Creates a GitHub Feature issue for an unmapped feature-request (Task #178 / #180).
+ * Uses issue type `Feature`, label `user request`, assignee AK2083, Planning Status Todo.
  */
 
+import {
+  applyFeatureRequestPlanningTodoStatus,
+  type GitHubFeatureRequestPlanningStatusConfig,
+  resolveFeatureRequestPlanningStatusConfig
+} from './applyFeatureRequestPlanningStatus'
 import type { GitHubFeatureIssueDraft } from './buildGitHubFeatureIssueDraft'
 import {
   GITHUB_ISSUE_CREATE_ERROR_CODES,
@@ -18,8 +23,11 @@ import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './resolveGitHu
 export { GITHUB_ISSUE_CREATE_ERROR_CODES, GITHUB_ISSUE_DEFAULT_ASSIGNEE }
 export type { GitHubFetch, GitHubIssueCreateErrorCode, GitHubIssueCreateResult }
 
-/** Issue type name matching `.github/ISSUE_TEMPLATE/feature.yml` (`type: feature` → Feature). */
+/** Issue type name matching GitHub issue type Feature. */
 export const GITHUB_ISSUE_TYPE_FEATURE = 'Feature' as const
+
+/** Triage label for in-app user feature requests (clusters wishes without text dedupe). */
+export const GITHUB_FEATURE_REQUEST_LABEL = 'user request' as const
 
 function isJsonObject(value: JsonValue): value is JsonObject {
   return value != null && typeof value === 'object' && !Array.isArray(value)
@@ -36,14 +44,16 @@ function readPositiveIssueNumber(value: JsonValue): number | null {
  * POSTs a new Feature-typed issue to the configured repository.
  *
  * @param config - Server-only GitHub gate config
- * @param draft - Privacy-minimized title/body (no severity)
+ * @param draft - Privacy-minimized title/body (blank-style)
  * @param fetchImpl - Injected fetch (defaults to global `fetch` when present)
+ * @param statusConfig - Optional Planning Status ids (defaults from empty env)
  * @returns Created issue number, or a typed failure (never includes the token)
  */
 export async function createFeatureGitHubIssue(
   config: GitHubGateConfig,
   draft: GitHubFeatureIssueDraft,
-  fetchImpl?: GitHubFetch
+  fetchImpl?: GitHubFetch,
+  statusConfig?: GitHubFeatureRequestPlanningStatusConfig
 ): Promise<GitHubIssueCreateResult> {
   const fetchFn = fetchImpl ?? (globalThis.fetch as GitHubFetch | undefined)
   if (!fetchFn) {
@@ -54,6 +64,7 @@ export async function createFeatureGitHubIssue(
     title: draft.title,
     body: draft.body,
     assignees: [GITHUB_ISSUE_DEFAULT_ASSIGNEE],
+    labels: [GITHUB_FEATURE_REQUEST_LABEL],
     type: GITHUB_ISSUE_TYPE_FEATURE
   }
 
@@ -89,5 +100,15 @@ export async function createFeatureGitHubIssue(
   }
 
   const htmlUrl = typeof payload.html_url === 'string' ? payload.html_url : null
+  const nodeId = typeof payload.node_id === 'string' ? payload.node_id : null
+  if (nodeId != null) {
+    const resolvedStatus = statusConfig ?? resolveFeatureRequestPlanningStatusConfig({})
+    try {
+      await applyFeatureRequestPlanningTodoStatus(config, nodeId, resolvedStatus, fetchFn)
+    } catch {
+      // Soft-skip: intake/create already succeeded.
+    }
+  }
+
   return { ok: true, issueNumber, htmlUrl }
 }

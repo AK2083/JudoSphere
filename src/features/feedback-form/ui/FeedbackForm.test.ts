@@ -592,7 +592,23 @@ describe('FeedbackForm', () => {
       )
     )
 
-    sendFeedbackDraft.mockRejectedValueOnce(new Error('boom'))
+    sendFeedbackDraft.mockRejectedValueOnce(new Error('report intake HTTP 503: down'))
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="feedback-form-send-error-network"]').text()).toBe(
+        feedbackFormEn.sendErrorNetwork
+      )
+    )
+
+    sendFeedbackDraft.mockRejectedValueOnce(new Error('JUDOSPHERE_SUPABASE_URL is not set'))
+    await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="feedback-form-send-error-config"]').text()).toBe(
+        feedbackFormEn.sendErrorConfig
+      )
+    )
+
+    sendFeedbackDraft.mockRejectedValueOnce(new Error('db locked'))
     await wrapper.get('[data-testid="feedback-form-send"]').trigger('click')
     await vi.waitFor(() =>
       expect(wrapper.get('[data-testid="feedback-form-send-error"]').text()).toBe(

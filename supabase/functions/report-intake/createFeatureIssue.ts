@@ -2,14 +2,21 @@
  * GitHub Feature issue create for feature-request intake (mirrors createFeatureGitHubIssue.ts).
  */
 
+import {
+  applyFeatureRequestPlanningTodoStatus,
+  resolveFeatureRequestPlanningStatusConfigFromEnv
+} from './applyFeatureRequestPlanningStatus.ts'
 import type { GitHubFeatureIssueDraft, GitHubGateConfig, GitHubIssueCreateErrorCode } from './types.ts'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './githubClient.ts'
 
 /** Default GitHub login assigned on intake-created Feature issues. */
 export const GITHUB_ISSUE_DEFAULT_ASSIGNEE = 'AK2083' as const
 
-/** Issue type name matching the Feature issue template. */
+/** Issue type name matching the Feature issue type. */
 export const GITHUB_ISSUE_TYPE_FEATURE = 'Feature' as const
+
+/** Triage label for in-app user feature requests. */
+export const GITHUB_FEATURE_REQUEST_LABEL = 'user request' as const
 
 export type { GitHubIssueCreateErrorCode }
 
@@ -34,7 +41,7 @@ function readPositiveIssueNumber(value: unknown): number | null {
   return value
 }
 
-/** POSTs a new Feature-typed issue to the configured repository. */
+/** POSTs a new Feature-typed issue with user-request label and Planning Todo. */
 export async function createFeatureGitHubIssue(
   config: GitHubGateConfig,
   draft: GitHubFeatureIssueDraft
@@ -43,6 +50,7 @@ export async function createFeatureGitHubIssue(
     title: draft.title,
     body: draft.body,
     assignees: [GITHUB_ISSUE_DEFAULT_ASSIGNEE],
+    labels: [GITHUB_FEATURE_REQUEST_LABEL],
     type: GITHUB_ISSUE_TYPE_FEATURE
   }
 
@@ -72,12 +80,24 @@ export async function createFeatureGitHubIssue(
     return { ok: false, error: 'github_create_invalid_response', status: response.status }
   }
 
-  const record = payload as { number?: unknown; html_url?: unknown }
+  const record = payload as { number?: unknown; html_url?: unknown; node_id?: unknown }
   const issueNumber = readPositiveIssueNumber(record.number)
   if (issueNumber == null) {
     return { ok: false, error: 'github_create_invalid_response', status: response.status }
   }
 
   const htmlUrl = typeof record.html_url === 'string' ? record.html_url : null
+  if (typeof record.node_id === 'string') {
+    try {
+      await applyFeatureRequestPlanningTodoStatus(
+        config,
+        record.node_id,
+        resolveFeatureRequestPlanningStatusConfigFromEnv()
+      )
+    } catch {
+      // Soft-skip: intake/create already succeeded.
+    }
+  }
+
   return { ok: true, issueNumber, htmlUrl }
 }

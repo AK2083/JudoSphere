@@ -3,4 +3,5 @@
 pub mod database;
 pub mod error_report;
 pub mod greet;
+pub mod host_env;
 pub mod logging;

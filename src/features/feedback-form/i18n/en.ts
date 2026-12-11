@@ -1,6 +1,6 @@
 export default {
   title: 'Feedback',
-  description: 'Describe what you were doing, then send when this host is online.',
+  description: 'Briefly describe your request. Sending needs an internet connection on this PC.',
   kindTabsLabel: 'Feedback kind',
   kindBug: 'Bug / error',
   kindFeatureRequest: 'Feature request',
@@ -33,12 +33,19 @@ export default {
   attachAction: 'Attach sanitized extract',
   sendAction: 'Send',
   sendSending: 'Sending…',
-  sendUnavailableOffline: 'Send requires a network connection on this host.',
-  sendSkippedOffline: 'Could not send — this host looks offline.',
-  sendSkippedNotAllowed: 'Could not send — upload is not allowed on this host right now.',
-  sendError: 'Could not send the report.',
-  toastFeatureSent: 'Feature request sent successfully.',
-  toastBugSent: 'Bug report sent successfully.',
+  sendUnavailableOffline:
+    'No internet connection. Connect this PC to the network, then tap Send again.',
+  sendSkippedOffline: 'No internet connection. Check the cable or Wi‑Fi, then tap Send again.',
+  sendSkippedNotAllowed:
+    'Sending is not available right now. Try again later. As Administrator: check this PC’s connection settings.',
+  sendError:
+    'Sending did not work. Please try again. If it keeps failing, check the internet connection.',
+  sendErrorNetwork: 'Could not connect to send. Check the internet, then tap Send again.',
+  sendErrorConfig:
+    'Sending is not set up on this PC yet. As Administrator: add the connection details and restart JudoSphere.',
+  sendErrorPrepare: 'Please fill in all required fields, then tap Send again.',
+  toastFeatureSent: 'Feature request sent.',
+  toastBugSent: 'Bug report sent.',
   toastDismiss: 'Dismiss',
   statusBarOpen: 'Feedback',
   panelClose: 'Close feedback',

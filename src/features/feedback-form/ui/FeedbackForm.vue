@@ -462,6 +462,33 @@ function onSubmit(): void {
           {{ t(translationKeys.sendSkippedNotAllowed) }}
         </p>
         <p
+          v-else-if="draftSendFeedback === 'error_network'"
+          class="feedback-form__save-feedback feedback-form__save-feedback--error"
+          role="alert"
+          aria-live="assertive"
+          data-testid="feedback-form-send-error-network"
+        >
+          {{ t(translationKeys.sendErrorNetwork) }}
+        </p>
+        <p
+          v-else-if="draftSendFeedback === 'error_config'"
+          class="feedback-form__save-feedback feedback-form__save-feedback--error"
+          role="alert"
+          aria-live="assertive"
+          data-testid="feedback-form-send-error-config"
+        >
+          {{ t(translationKeys.sendErrorConfig) }}
+        </p>
+        <p
+          v-else-if="draftSendFeedback === 'error_prepare'"
+          class="feedback-form__save-feedback feedback-form__save-feedback--error"
+          role="alert"
+          aria-live="assertive"
+          data-testid="feedback-form-send-error-prepare"
+        >
+          {{ t(translationKeys.sendErrorPrepare) }}
+        </p>
+        <p
           v-else-if="draftSendFeedback === 'error'"
           class="feedback-form__save-feedback feedback-form__save-feedback--error"
           role="alert"

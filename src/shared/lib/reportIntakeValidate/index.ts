@@ -1,4 +1,13 @@
 export {
+  applyFeatureRequestPlanningTodoStatus,
+  GITHUB_PLANNING_STATUS_FIELD_ID_DEFAULT,
+  GITHUB_PLANNING_STATUS_FIELD_ID_ENV,
+  GITHUB_PLANNING_STATUS_TODO_OPTION_ID_DEFAULT,
+  GITHUB_PLANNING_STATUS_TODO_OPTION_ID_ENV,
+  type GitHubFeatureRequestPlanningStatusConfig,
+  resolveFeatureRequestPlanningStatusConfig
+} from './applyFeatureRequestPlanningStatus'
+export {
   applyPlanningSeverityField,
   buildIssueFieldValuesForSeverity,
   GITHUB_ISSUE_SEVERITY_FIELD_ID_ENV,
@@ -42,7 +51,11 @@ export {
 } from './buildGitHubIssueUpdateComment'
 export type { ReportIntakeHostCacheStatus } from './buildHostCacheStatus'
 export { buildHostCacheStatus } from './buildHostCacheStatus'
-export { createFeatureGitHubIssue, GITHUB_ISSUE_TYPE_FEATURE } from './createFeatureGitHubIssue'
+export {
+  createFeatureGitHubIssue,
+  GITHUB_FEATURE_REQUEST_LABEL,
+  GITHUB_ISSUE_TYPE_FEATURE
+} from './createFeatureGitHubIssue'
 export {
   createFingerprintGitHubIssue,
   GITHUB_ISSUE_CREATE_ERROR_CODES,
