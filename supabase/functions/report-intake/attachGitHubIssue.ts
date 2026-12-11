@@ -11,7 +11,7 @@ import {
   normalizeFingerprintRemoteRef,
   parseFingerprintRemoteRefIssueNumber
 } from './remoteRef.ts'
-import type { GitHubIssueDraft, ReportFingerprintStatus, ReportWirePayload } from './types.ts'
+import type { GitHubIssueDraft, ReportFingerprintStatus, ReportWireBugPayload } from './types.ts'
 
 /** Create vs update decision for the fingerprint → GitHub issue gate. */
 export type GitHubIssueMappingDecision =
@@ -21,7 +21,7 @@ export type GitHubIssueMappingDecision =
 /** Returns create vs update for the GitHub issue gate. */
 export function decideGitHubIssueMapping(
   remoteRef: string | null | undefined,
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   occurrenceCount: number
 ): GitHubIssueMappingDecision {
   if (hasFingerprintRemoteRef(remoteRef)) {

@@ -5,7 +5,7 @@
 
 import type { JsonValue } from './jsonValue'
 import type { ReportFingerprintAggregateExisting } from './reportIntakePersistTypes'
-import type { ReportWirePayload } from './reportWireTypes'
+import type { ReportWireBugPayload } from './reportWireTypes'
 
 /** Stable sample event id (UUID) for fixtures. */
 export const REPORT_INTAKE_FIXTURE_EVENT_ID = '550e8400-e29b-41d4-a716-446655440000'
@@ -14,8 +14,9 @@ export const REPORT_INTAKE_FIXTURE_EVENT_ID = '550e8400-e29b-41d4-a716-446655440
 export const REPORT_INTAKE_FIXTURE_FINGERPRINT =
   'a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988'
 
-/** Happy-path wire body matching the published upload contract. */
-export const REPORT_INTAKE_VALID_WIRE_BODY: ReportWirePayload = {
+/** Happy-path bug wire body matching the published upload contract. */
+export const REPORT_INTAKE_VALID_WIRE_BODY: ReportWireBugPayload = {
+  kind: 'bug',
   contract_version: 1,
   event_id: REPORT_INTAKE_FIXTURE_EVENT_ID,
   fingerprint: REPORT_INTAKE_FIXTURE_FINGERPRINT,

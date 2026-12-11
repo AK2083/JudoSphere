@@ -6,6 +6,11 @@
  * Mirrors `src/shared/lib/reportIntakeValidate/resolveGitHubGateConfig.ts`.
  */
 
+import {
+  isGitHubIssueCreateEnabled,
+  resolveReportIntakeStage,
+  REPORT_INTAKE_STAGE_ENV
+} from './reportIntakeStage.ts'
 import type { GitHubGateConfig, GitHubGateConfigResult, GitHubGateEnv } from './types.ts'
 import {
   GITHUB_GATE_API_BASE_URL_ENV,
@@ -37,6 +42,11 @@ export function parseGitHubRepository(
 
 /** Resolves gate config from an env bag (shared twin: resolveGitHubGateConfig). */
 export function resolveGitHubGateConfig(env: GitHubGateEnv): GitHubGateConfigResult {
+  const stage = resolveReportIntakeStage(env)
+  if (!isGitHubIssueCreateEnabled(stage)) {
+    return { ok: false, error: 'github_disabled_for_stage' }
+  }
+
   const token = env[GITHUB_GATE_TOKEN_ENV]?.trim() ?? ''
   if (token.length === 0) {
     return { ok: false, error: 'github_token_missing' }
@@ -64,7 +74,8 @@ export function resolveGitHubGateConfig(env: GitHubGateEnv): GitHubGateConfigRes
       token,
       owner: parsed.owner,
       repo: parsed.repo,
-      apiBaseUrl
+      apiBaseUrl,
+      stage
     }
   }
 }
@@ -98,7 +109,8 @@ export function readGitHubGateConfigFromEnv(): GitHubGateConfigResult {
   const env: GitHubGateEnv = {
     [GITHUB_GATE_TOKEN_ENV]: Deno.env.get(GITHUB_GATE_TOKEN_ENV),
     [GITHUB_GATE_REPOSITORY_ENV]: Deno.env.get(GITHUB_GATE_REPOSITORY_ENV),
-    [GITHUB_GATE_API_BASE_URL_ENV]: Deno.env.get(GITHUB_GATE_API_BASE_URL_ENV)
+    [GITHUB_GATE_API_BASE_URL_ENV]: Deno.env.get(GITHUB_GATE_API_BASE_URL_ENV),
+    [REPORT_INTAKE_STAGE_ENV]: Deno.env.get(REPORT_INTAKE_STAGE_ENV)
   }
   return resolveGitHubGateConfig(env)
 }

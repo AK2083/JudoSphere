@@ -5,7 +5,9 @@ import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { useTranslation } from '@shared/api'
 
 import translationKeys from '../i18n/keys'
+import { resetStuckPointerCursor } from '../model/resetStuckPointerCursor'
 import { useFeedbackFormLauncher } from '../model/useFeedbackFormLauncher'
+import { showFeedbackToast } from '../model/useFeedbackToast'
 import FeedbackForm from './FeedbackForm.vue'
 
 const { t } = useTranslation()
@@ -19,11 +21,13 @@ const formBind = computed(() => {
     fingerprint: string | null | undefined
     initialNotes: string | undefined
     logExcerptRaw: string | null | undefined
+    openSource: typeof current.source
     knownStatusOverride?: typeof current.knownStatusOverride
   } = {
     fingerprint: current.fingerprint,
     initialNotes: current.initialNotes,
-    logExcerptRaw: current.logExcerptRaw
+    logExcerptRaw: current.logExcerptRaw,
+    openSource: current.source
   }
   if (current.knownStatusOverride !== undefined) {
     base.knownStatusOverride = current.knownStatusOverride
@@ -47,6 +51,13 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     closeFeedbackForm()
   }
+}
+
+/** Explicit send succeeded — dismiss and toast for both kinds. */
+function onDraftSent(payload: { kind: string }): void {
+  showFeedbackToast(payload.kind === 'feature_request' ? 'feature_sent' : 'bug_sent')
+  closeFeedbackForm()
+  resetStuckPointerCursor()
 }
 </script>
 
@@ -82,6 +93,7 @@ function onKeydown(event: KeyboardEvent): void {
         <FeedbackForm
           :key="`${context.source}:${context.fingerprint ?? ''}:${context.initialNotes}`"
           v-bind="formBind"
+          @draft-sent="onDraftSent"
         />
       </div>
     </div>

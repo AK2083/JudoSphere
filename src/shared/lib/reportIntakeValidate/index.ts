@@ -1,4 +1,13 @@
 export {
+  applyFeatureRequestPlanningTodoStatus,
+  GITHUB_PLANNING_STATUS_FIELD_ID_DEFAULT,
+  GITHUB_PLANNING_STATUS_FIELD_ID_ENV,
+  GITHUB_PLANNING_STATUS_TODO_OPTION_ID_DEFAULT,
+  GITHUB_PLANNING_STATUS_TODO_OPTION_ID_ENV,
+  type GitHubFeatureRequestPlanningStatusConfig,
+  resolveFeatureRequestPlanningStatusConfig
+} from './applyFeatureRequestPlanningStatus'
+export {
   applyPlanningSeverityField,
   buildIssueFieldValuesForSeverity,
   GITHUB_ISSUE_SEVERITY_FIELD_ID_ENV,
@@ -11,9 +20,24 @@ export {
   resolveGitHubSeverityFieldConfig
 } from './applyGitHubIssueSeverityField'
 export {
+  decideGitHubFeatureIssueMapping,
+  eventFieldsAfterGitHubFeatureIssueCreate,
+  type GitHubFeatureIssueMappingDecision
+} from './attachGitHubFeatureIssueMapping'
+export {
   catalogFieldsAfterGitHubIssueCreate,
   decideGitHubIssueMapping
 } from './attachGitHubIssueMapping'
+export {
+  buildGitHubFeatureIssueDraft,
+  GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS,
+  GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS,
+  type GitHubFeatureIssueDraft
+} from './buildGitHubFeatureIssueDraft'
+export {
+  buildGitHubFeatureIssueUpdateComment,
+  GITHUB_FEATURE_ISSUE_UPDATE_NOTES_MAX_CHARS
+} from './buildGitHubFeatureIssueUpdateComment'
 export {
   buildGitHubIssueDraft,
   GITHUB_ISSUE_EXCERPT_MAX_CHARS,
@@ -27,6 +51,11 @@ export {
 } from './buildGitHubIssueUpdateComment'
 export type { ReportIntakeHostCacheStatus } from './buildHostCacheStatus'
 export { buildHostCacheStatus } from './buildHostCacheStatus'
+export {
+  createFeatureGitHubIssue,
+  GITHUB_FEATURE_REQUEST_LABEL,
+  GITHUB_ISSUE_TYPE_FEATURE
+} from './createFeatureGitHubIssue'
 export {
   createFingerprintGitHubIssue,
   GITHUB_ISSUE_CREATE_ERROR_CODES,
@@ -73,6 +102,12 @@ export {
   severityForReportKind
 } from './gitHubIssueSeverity'
 export type { JsonObject, JsonPrimitive, JsonValue } from './jsonValue'
+export {
+  buildFeatureRequestEventInsert,
+  featureRequestHostCacheSuccess,
+  featureRequestSyntheticFingerprint,
+  type ReportFeatureRequestEventInsert
+} from './persistFeatureRequestIntake'
 export {
   buildFingerprintAggregateUpsert,
   buildReportIntakeEventInsert,
@@ -128,11 +163,24 @@ export {
   type ReportIntakeRateGateDeny
 } from './reportIntakeRateGateTypes'
 export {
+  GITHUB_ISSUE_ENV_TEST_LABEL,
+  githubIssueLabelsForStage,
+  isGitHubIssueCreateEnabled,
+  REPORT_INTAKE_STAGE_ENV,
+  REPORT_INTAKE_STAGES,
+  type ReportIntakeStage,
+  resolveReportIntakeStage
+} from './reportIntakeStage'
+export {
+  REPORT_INTAKE_FEATURE_PERSIST_DENO_PATH,
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
   REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH,
   REPORT_INTAKE_GITHUB_CLIENT_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_DENO_PATH,
   REPORT_INTAKE_GITHUB_CREATE_RATE_GATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_FEATURE_ATTACH_DENO_PATH,
+  REPORT_INTAKE_GITHUB_FEATURE_CREATE_DENO_PATH,
+  REPORT_INTAKE_GITHUB_FEATURE_DRAFT_DENO_PATH,
   REPORT_INTAKE_GITHUB_ISSUE_DRAFT_DENO_PATH,
   REPORT_INTAKE_GITHUB_SEVERITY_DENO_PATH,
   REPORT_INTAKE_GITHUB_UPDATE_COMMENT_DENO_PATH,
@@ -150,10 +198,17 @@ export {
   validateReportIntakeSharedWireSources
 } from './reportIntakeValidateDocs'
 export {
+  isReportWireBugPayload,
+  isReportWireFeatureRequestPayload,
+  REPORT_WIRE_CONTRACT_VERSION_CURRENT,
   REPORT_WIRE_CONTRACT_VERSION_MIN,
   REPORT_WIRE_ERROR_CODES,
   REPORT_WIRE_FINGERPRINT_HEX_LENGTH,
+  REPORT_WIRE_KINDS,
+  type ReportWireBugPayload,
   type ReportWireErrorCode,
+  type ReportWireFeatureRequestPayload,
+  type ReportWireKind,
   type ReportWireOptionalNotesResult,
   type ReportWireOptionalNotesSuccess,
   type ReportWirePayload,
@@ -170,6 +225,7 @@ export {
   parseGitHubRepository,
   resolveGitHubGateConfig
 } from './resolveGitHubGateConfig'
+export { serializeReportWirePayload, serializeReportWirePayloadJson } from './serializeReportWire'
 export {
   GITHUB_ISSUE_UPDATE_ERROR_CODES,
   type GitHubIssueUpdateErrorCode,

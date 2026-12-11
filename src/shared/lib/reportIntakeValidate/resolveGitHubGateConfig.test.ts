@@ -7,6 +7,7 @@ import {
   GITHUB_GATE_REPOSITORY_ENV,
   GITHUB_GATE_TOKEN_ENV
 } from './reportIntakeGitHubTypes'
+import { REPORT_INTAKE_STAGE_ENV } from './reportIntakeStage'
 import {
   buildGitHubApiHeaders,
   githubIssuesCollectionUrl,
@@ -34,8 +35,9 @@ describe('resolveGitHubGateConfig', () => {
     expect(parseGitHubRepository('bad repo/name')).toBeNull()
   })
 
-  it('resolves config from token + repository env', () => {
+  it('resolves config from token + repository + production stage', () => {
     const result = resolveGitHubGateConfig({
+      [REPORT_INTAKE_STAGE_ENV]: 'production',
       [GITHUB_GATE_TOKEN_ENV]: ' ghp_test_token ',
       [GITHUB_GATE_REPOSITORY_ENV]: 'AK2083/JudoSphere'
     })
@@ -45,48 +47,73 @@ describe('resolveGitHubGateConfig', () => {
         token: 'ghp_test_token',
         owner: 'AK2083',
         repo: 'JudoSphere',
-        apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL
+        apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL,
+        stage: 'production'
       }
     })
   })
 
-  it('allows an optional API base URL override and strips trailing slashes', () => {
+  it('uses the same GITHUB_REPOSITORY key on test (value differs per deployment)', () => {
     const result = resolveGitHubGateConfig({
+      [REPORT_INTAKE_STAGE_ENV]: 'test',
       [GITHUB_GATE_TOKEN_ENV]: 'token',
-      [GITHUB_GATE_REPOSITORY_ENV]: 'o/r',
+      [GITHUB_GATE_REPOSITORY_ENV]: 'AK2083/JudoSphere-test',
       [GITHUB_GATE_API_BASE_URL_ENV]: 'https://ghes.example/api/v3///'
     })
     expect(result).toEqual({
       ok: true,
       config: {
         token: 'token',
-        owner: 'o',
-        repo: 'r',
-        apiBaseUrl: 'https://ghes.example/api/v3'
+        owner: 'AK2083',
+        repo: 'JudoSphere-test',
+        apiBaseUrl: 'https://ghes.example/api/v3',
+        stage: 'test'
       }
     })
   })
 
-  it('returns typed errors for missing or invalid env', () => {
-    expect(resolveGitHubGateConfig({})).toEqual({ ok: false, error: 'github_token_missing' })
+  it('soft-disables GitHub on develop even when token is set', () => {
     expect(
       resolveGitHubGateConfig({
+        [REPORT_INTAKE_STAGE_ENV]: 'develop',
+        [GITHUB_GATE_TOKEN_ENV]: 'token',
+        [GITHUB_GATE_REPOSITORY_ENV]: 'AK2083/JudoSphere'
+      })
+    ).toEqual({ ok: false, error: 'github_disabled_for_stage' })
+    expect(resolveGitHubGateConfig({})).toEqual({
+      ok: false,
+      error: 'github_disabled_for_stage'
+    })
+  })
+
+  it('returns typed errors for missing or invalid env', () => {
+    expect(
+      resolveGitHubGateConfig({
+        [REPORT_INTAKE_STAGE_ENV]: 'production'
+      })
+    ).toEqual({ ok: false, error: 'github_token_missing' })
+    expect(
+      resolveGitHubGateConfig({
+        [REPORT_INTAKE_STAGE_ENV]: 'production',
         [GITHUB_GATE_TOKEN_ENV]: '   '
       })
     ).toEqual({ ok: false, error: 'github_token_missing' })
     expect(
       resolveGitHubGateConfig({
+        [REPORT_INTAKE_STAGE_ENV]: 'production',
         [GITHUB_GATE_TOKEN_ENV]: 'token'
       })
     ).toEqual({ ok: false, error: 'github_repository_missing' })
     expect(
       resolveGitHubGateConfig({
+        [REPORT_INTAKE_STAGE_ENV]: 'production',
         [GITHUB_GATE_TOKEN_ENV]: 'token',
         [GITHUB_GATE_REPOSITORY_ENV]: '   '
       })
     ).toEqual({ ok: false, error: 'github_repository_missing' })
     expect(
       resolveGitHubGateConfig({
+        [REPORT_INTAKE_STAGE_ENV]: 'production',
         [GITHUB_GATE_TOKEN_ENV]: 'token',
         [GITHUB_GATE_REPOSITORY_ENV]: 'not-a-repo'
       })
@@ -98,7 +125,8 @@ describe('resolveGitHubGateConfig', () => {
       token: 'secret',
       owner: 'AK2083',
       repo: 'JudoSphere',
-      apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL
+      apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL,
+      stage: 'production' as const
     }
     expect(buildGitHubApiHeaders(config)).toEqual({
       Authorization: 'Bearer secret',

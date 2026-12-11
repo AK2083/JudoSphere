@@ -4,15 +4,24 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Fill missing JUDOSPHERE_* (and other) keys from repo `.env*` for local/dev hosts.
+    slices::host_env::load_host_env_files();
+
     tauri::Builder::default()
         .plugin(slices::logging::configure_log_builder(tauri_plugin_log::Builder::new()).build())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let db = slices::database::open(app.handle())?;
             app.manage(db);
+            let cloud_configured = std::env::var("JUDOSPHERE_SUPABASE_URL").is_ok()
+                && std::env::var("JUDOSPHERE_SUPABASE_ANON_KEY").is_ok();
             slices::logging::HostLogger::info(
                 slices::logging::HOST_TARGET,
-                "host started (database ready)",
+                if cloud_configured {
+                    "host started (database ready; cloud send configured)"
+                } else {
+                    "host started (database ready; cloud send not configured)"
+                },
             );
             Ok(())
         })

@@ -5,10 +5,11 @@
 import { decideGitHubIssueMapping } from './attachGitHubIssueMapping'
 import { evaluateGitHubIssueCreateRateGate } from './evaluateGitHubIssueCreateRateGate'
 import { GITHUB_ISSUE_CREATE_RATE_MAX } from './gitHubIssueCreateRateGateTypes'
-import type { ReportWirePayload } from './reportWireTypes'
+import type { ReportWireBugPayload } from './reportWireTypes'
 
 /** Sample payload for gate fixtures. */
-export const GITHUB_ISSUE_GATE_FIXTURE_PAYLOAD: ReportWirePayload = {
+export const GITHUB_ISSUE_GATE_FIXTURE_PAYLOAD: ReportWireBugPayload = {
+  kind: 'bug',
   contract_version: 1,
   event_id: '550e8400-e29b-41d4-a716-446655440000',
   fingerprint: 'a3f1c8e29b4d7a6e5f0c1d2e3b4a59687766554433221100ffeeddccbbaa9988',

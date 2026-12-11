@@ -12,6 +12,7 @@ import {
 import type { GitHubIssueDraft } from './buildGitHubIssueDraft'
 import type { JsonObject, JsonValue } from './jsonValue'
 import type { GitHubGateConfig } from './reportIntakeGitHubTypes'
+import { githubIssueLabelsForStage } from './reportIntakeStage'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './resolveGitHubGateConfig'
 
 /** Default GitHub login assigned on intake-created Bug issues. */
@@ -94,11 +95,15 @@ export async function createFingerprintGitHubIssue(
   const fieldConfig = severityFieldConfig ?? resolveGitHubSeverityFieldConfig({})
   const issueFieldValues = buildIssueFieldValuesForSeverity(draft.severity, fieldConfig)
 
+  const labels = githubIssueLabelsForStage(config.stage)
   const createBody: JsonObject = {
     title: draft.title,
     body: draft.body,
     assignees: [GITHUB_ISSUE_DEFAULT_ASSIGNEE],
     type: GITHUB_ISSUE_TYPE_BUG
+  }
+  if (labels.length > 0) {
+    Object.assign(createBody, { labels })
   }
   if (issueFieldValues.length > 0) {
     Object.assign(createBody, { issue_field_values: issueFieldValues })

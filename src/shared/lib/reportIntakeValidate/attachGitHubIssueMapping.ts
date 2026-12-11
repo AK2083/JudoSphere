@@ -12,7 +12,7 @@ import {
   parseFingerprintRemoteRefIssueNumber
 } from './fingerprintRemoteRef'
 import type { ReportFingerprintStatus } from './reportIntakePersistTypes'
-import type { ReportWirePayload } from './reportWireTypes'
+import type { ReportWireBugPayload } from './reportWireTypes'
 
 /** Create vs update decision for the fingerprint → GitHub issue gate. */
 export type GitHubIssueMappingDecision =
@@ -29,7 +29,7 @@ export type GitHubIssueMappingDecision =
  */
 export function decideGitHubIssueMapping(
   remoteRef: string | null | undefined,
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   occurrenceCount: number
 ): GitHubIssueMappingDecision {
   if (hasFingerprintRemoteRef(remoteRef)) {

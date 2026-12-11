@@ -6,7 +6,11 @@
 /** Edge/server env key for the GitHub bot/token (classic PAT, fine-grained PAT, or App token). */
 export const GITHUB_GATE_TOKEN_ENV = 'GITHUB_TOKEN' as const
 
-/** Edge/server env key for `owner/repo` of the issues target. */
+/**
+ * Edge/server env key for `owner/repo` of the issues target.
+ * Same name on every stage — set a different value per Edge deployment
+ * (e.g. `…/JudoSphere-test` on test, `…/JudoSphere` on production).
+ */
 export const GITHUB_GATE_REPOSITORY_ENV = 'GITHUB_REPOSITORY' as const
 
 /** Optional Edge/server env key to override the GitHub API base URL (tests / GHES). */
@@ -22,7 +26,8 @@ export const GITHUB_GATE_API_VERSION = '2022-11-28' as const
 export const GITHUB_GATE_CONFIG_ERROR_CODES = [
   'github_token_missing',
   'github_repository_missing',
-  'github_repository_invalid'
+  'github_repository_invalid',
+  'github_disabled_for_stage'
 ] as const
 
 /** One of {@link GITHUB_GATE_CONFIG_ERROR_CODES}. */
@@ -34,6 +39,8 @@ export type GitHubGateConfig = {
   owner: string
   repo: string
   apiBaseUrl: string
+  /** Intake stage that authorized this config (`test` or `production`). */
+  stage: 'test' | 'production'
 }
 
 /** Successful GitHub gate config resolution. */

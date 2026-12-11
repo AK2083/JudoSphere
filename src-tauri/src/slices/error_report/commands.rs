@@ -154,7 +154,8 @@ pub fn list_feedback_drafts_by_status(
 
 /// Prepares one upload-contract payload from a local feedback draft (no network).
 ///
-/// Returns `null` when the draft is missing, discarded, or has no fingerprint.
+/// Returns `null` when the draft is missing, discarded, a bug draft without fingerprint,
+/// or otherwise not mappable. Feature-request drafts prepare without fingerprint.
 #[tauri::command]
 pub fn prepare_report_upload_payload(
     state: State<'_, DbState>,

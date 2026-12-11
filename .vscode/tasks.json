@@ -5,6 +5,9 @@
       "label": "tauri:dev",
       "type": "npm",
       "script": "start",
+      "options": {
+        "envFile": "${workspaceFolder}/.env.development"
+      },
       "isBackground": true,
       "problemMatcher": {
         "owner": "tauri",

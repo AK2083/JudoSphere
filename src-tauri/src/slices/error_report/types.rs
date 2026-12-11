@@ -58,6 +58,32 @@ impl FeedbackDraftStatus {
     }
 }
 
+/// Intake kind stored on local feedback drafts (`bug` | `feature_request`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum FeedbackDraftKind {
+    #[default]
+    Bug,
+    FeatureRequest,
+}
+
+impl FeedbackDraftKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Bug => "bug",
+            Self::FeatureRequest => "feature_request",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self, String> {
+        match value.trim() {
+            "" | "bug" => Ok(Self::Bug),
+            "feature_request" => Ok(Self::FeatureRequest),
+            other => Err(format!("unknown feedback-draft kind: {other}")),
+        }
+    }
+}
+
 /// Input for inserting an error/report event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -133,10 +159,16 @@ pub struct KnownFingerprint {
 #[serde(rename_all = "camelCase")]
 pub struct FeedbackDraftWrite {
     pub id: String,
+    #[serde(default)]
+    pub kind: FeedbackDraftKind,
     pub fingerprint: Option<String>,
     pub notes: String,
     pub log_excerpt_json: Option<String>,
     pub status: FeedbackDraftStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 /// Stored feedback draft row.
@@ -144,10 +176,16 @@ pub struct FeedbackDraftWrite {
 #[serde(rename_all = "camelCase")]
 pub struct FeedbackDraft {
     pub id: String,
+    #[serde(default)]
+    pub kind: FeedbackDraftKind,
     pub fingerprint: Option<String>,
     pub notes: String,
     pub log_excerpt_json: Option<String>,
     pub status: FeedbackDraftStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -181,5 +219,19 @@ mod tests {
             assert_eq!(FeedbackDraftStatus::parse(status.as_str()).unwrap(), status);
         }
         assert!(FeedbackDraftStatus::parse("sent").is_err());
+    }
+
+    #[test]
+    fn draft_kind_round_trips() {
+        assert_eq!(
+            FeedbackDraftKind::parse(FeedbackDraftKind::Bug.as_str()).unwrap(),
+            FeedbackDraftKind::Bug
+        );
+        assert_eq!(
+            FeedbackDraftKind::parse(FeedbackDraftKind::FeatureRequest.as_str()).unwrap(),
+            FeedbackDraftKind::FeatureRequest
+        );
+        assert_eq!(FeedbackDraftKind::parse("").unwrap(), FeedbackDraftKind::Bug);
+        assert!(FeedbackDraftKind::parse("enhancement").is_err());
     }
 }

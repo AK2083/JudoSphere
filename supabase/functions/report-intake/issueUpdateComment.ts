@@ -2,13 +2,13 @@
  * Privacy-minimized update comment (mirrors buildGitHubIssueUpdateComment.ts).
  */
 
-import type { ReportWirePayload } from './types.ts'
+import type { ReportWireBugPayload } from './types.ts'
 
 export const GITHUB_ISSUE_UPDATE_NOTES_MAX_CHARS = 300 as const
 
 /** Builds a comment for an existing GitHub issue when the same fingerprint is seen again. */
 export function buildGitHubIssueUpdateComment(
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   occurrenceCount: number
 ): string {
   const notesRaw = payload.user_notes?.trim() ?? ''

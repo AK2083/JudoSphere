@@ -2,7 +2,7 @@
  * Privacy-minimized comment body for mapped fingerprint re-sightings (Feature #138 / Task #163).
  */
 
-import type { ReportWirePayload } from './reportWireTypes'
+import type { ReportWireBugPayload } from './reportWireTypes'
 
 /** Max characters of optional notes included in an update comment. */
 export const GITHUB_ISSUE_UPDATE_NOTES_MAX_CHARS = 300 as const
@@ -15,7 +15,7 @@ export const GITHUB_ISSUE_UPDATE_NOTES_MAX_CHARS = 300 as const
  * @returns Markdown comment body (no secrets, no raw unsanitized logs)
  */
 export function buildGitHubIssueUpdateComment(
-  payload: ReportWirePayload,
+  payload: ReportWireBugPayload,
   occurrenceCount: number
 ): string {
   const notesRaw = payload.user_notes?.trim() ?? ''

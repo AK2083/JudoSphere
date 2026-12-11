@@ -7,7 +7,11 @@ export type JsonObject = { readonly [key: string]: JsonValue }
 export type JsonValue = JsonPrimitive | JsonValue[] | JsonObject
 
 export const REPORT_WIRE_CONTRACT_VERSION_MIN = 1
+export const REPORT_WIRE_CONTRACT_VERSION_CURRENT = 2
 export const REPORT_WIRE_FINGERPRINT_HEX_LENGTH = 64
+
+export const REPORT_WIRE_KINDS = ['bug', 'feature_request'] as const
+export type ReportWireKind = (typeof REPORT_WIRE_KINDS)[number]
 
 export const REPORT_WIRE_ERROR_CODES = [
   'method_not_allowed',
@@ -20,25 +24,49 @@ export const REPORT_WIRE_ERROR_CODES = [
   'invalid_log_excerpt',
   'invalid_app_version',
   'invalid_user_notes',
-  'invalid_report_kind'
+  'invalid_report_kind',
+  'invalid_kind',
+  'invalid_title',
+  'invalid_description'
 ] as const
 
 export type ReportWireErrorCode = (typeof REPORT_WIRE_ERROR_CODES)[number]
 
 export type ReportWireReportKind = 'crash' | 'error' | 'feedback'
 
-export type ReportWirePayload = {
+export type ReportWireCommonFields = {
   contract_version: number
   event_id: string
+  app_version: string
+  user_notes?: string
+}
+
+export type ReportWireBugPayload = ReportWireCommonFields & {
+  kind: 'bug'
   fingerprint: string
   occurrence: number
   log_excerpt: string
-  app_version: string
-  user_notes?: string
   report_kind?: ReportWireReportKind
 }
 
-export type ReportWireRequiredField = keyof Omit<ReportWirePayload, 'user_notes' | 'report_kind'>
+export type ReportWireFeatureRequestPayload = ReportWireCommonFields & {
+  kind: 'feature_request'
+  title: string
+  description: string
+  fingerprint?: string
+  occurrence?: number
+  log_excerpt?: string
+}
+
+export type ReportWirePayload = ReportWireBugPayload | ReportWireFeatureRequestPayload
+
+export type ReportWireRequiredField = 'contract_version' | 'event_id' | 'app_version'
+
+export function isReportWireBugPayload(
+  payload: ReportWirePayload
+): payload is ReportWireBugPayload {
+  return payload.kind === 'bug'
+}
 
 export type ReportWireValidationFailure = {
   ok: false
@@ -66,12 +94,32 @@ export type ReportFingerprintStatus = (typeof REPORT_FINGERPRINT_STATUSES)[numbe
 
 export type ReportIntakeEventInsert = {
   event_id: string
+  intake_kind: 'bug'
   fingerprint: string
   occurrence: number
   contract_version: number
   log_excerpt: string
   app_version: string
   user_notes: string | null
+}
+
+export type ReportFeatureRequestEventInsert = {
+  event_id: string
+  intake_kind: 'feature_request'
+  fingerprint: string
+  occurrence: number
+  contract_version: number
+  log_excerpt: string
+  app_version: string
+  user_notes: string | null
+  title: string
+  description: string
+  remote_ref: string | null
+}
+
+export type GitHubFeatureIssueDraft = {
+  title: string
+  body: string
 }
 
 export type ReportFingerprintAggregateExisting = {
@@ -157,7 +205,8 @@ export const GITHUB_GATE_API_VERSION = '2022-11-28' as const
 export const GITHUB_GATE_CONFIG_ERROR_CODES = [
   'github_token_missing',
   'github_repository_missing',
-  'github_repository_invalid'
+  'github_repository_invalid',
+  'github_disabled_for_stage'
 ] as const
 
 /** One of {@link GITHUB_GATE_CONFIG_ERROR_CODES}. */
@@ -169,6 +218,8 @@ export type GitHubGateConfig = {
   owner: string
   repo: string
   apiBaseUrl: string
+  /** Intake stage that authorized this config (`test` or `production`). */
+  stage: 'test' | 'production'
 }
 
 /** Successful GitHub gate config resolution. */

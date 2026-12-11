@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
 
-import { FeedbackFormPanel, FeedbackStatusBar } from '@features/feedback-form'
+import { FeedbackFormPanel, FeedbackStatusBar, FeedbackToast } from '@features/feedback-form'
 import { AppNavigation, BrandNotch } from '@widgets'
 </script>
 
@@ -22,6 +22,7 @@ import { AppNavigation, BrandNotch } from '@widgets'
     </footer>
 
     <FeedbackFormPanel />
+    <FeedbackToast />
   </div>
 </template>
 

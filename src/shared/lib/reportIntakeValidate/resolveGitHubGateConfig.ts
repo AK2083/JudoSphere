@@ -12,6 +12,7 @@ import {
   type GitHubGateConfigResult,
   type GitHubGateEnv
 } from './reportIntakeGitHubTypes'
+import { isGitHubIssueCreateEnabled, resolveReportIntakeStage } from './reportIntakeStage'
 
 const OWNER_REPO_RE = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/
 
@@ -45,6 +46,11 @@ export function parseGitHubRepository(
  * @returns Config or a typed missing/invalid error — never logs the token
  */
 export function resolveGitHubGateConfig(env: GitHubGateEnv): GitHubGateConfigResult {
+  const stage = resolveReportIntakeStage(env)
+  if (!isGitHubIssueCreateEnabled(stage)) {
+    return { ok: false, error: 'github_disabled_for_stage' }
+  }
+
   const token = env[GITHUB_GATE_TOKEN_ENV]?.trim() ?? ''
   if (token.length === 0) {
     return { ok: false, error: 'github_token_missing' }
@@ -72,7 +78,8 @@ export function resolveGitHubGateConfig(env: GitHubGateEnv): GitHubGateConfigRes
       token,
       owner: parsed.owner,
       repo: parsed.repo,
-      apiBaseUrl
+      apiBaseUrl,
+      stage
     }
   }
 }
