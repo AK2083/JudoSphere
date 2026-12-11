@@ -19,7 +19,9 @@ export function foldOccurrenceCount(
 }
 
 /** Maps a validated wire payload to an intake-events insert row. */
-export function buildReportIntakeEventInsert(payload: ReportWireBugPayload): ReportIntakeEventInsert {
+export function buildReportIntakeEventInsert(
+  payload: ReportWireBugPayload
+): ReportIntakeEventInsert {
   return {
     event_id: payload.event_id,
     intake_kind: 'bug',

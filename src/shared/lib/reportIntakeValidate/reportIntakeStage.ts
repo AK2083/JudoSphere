@@ -38,7 +38,9 @@ export function resolveReportIntakeStage(
  * @param stage - Resolved intake stage
  * @returns `false` for develop (soft-skip); `true` for test and production
  */
-export function isGitHubIssueCreateEnabled(stage: ReportIntakeStage): boolean {
+export function isGitHubIssueCreateEnabled(
+  stage: ReportIntakeStage
+): stage is 'test' | 'production' {
   return stage === 'test' || stage === 'production'
 }
 

@@ -152,10 +152,8 @@ function validateBugPayload(
   body: JsonObject,
   base: Pick<ReportWireBugPayload, 'contract_version' | 'event_id' | 'app_version' | 'user_notes'>
 ): ReportWireValidationResult {
-  const fingerprint = parseMatchingString(
-    body.fingerprint,
-    FINGERPRINT_RE,
-    (value) => value.toLowerCase()
+  const fingerprint = parseMatchingString(body.fingerprint, FINGERPRINT_RE, (value) =>
+    value.toLowerCase()
   )
   if (fingerprint === undefined) return fail('invalid_fingerprint', 'fingerprint')
 

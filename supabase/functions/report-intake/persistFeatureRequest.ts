@@ -43,7 +43,7 @@ function readServiceRoleEnv(): { url: string; serviceRoleKey: string } | null {
 
 function featureRequestSyntheticFingerprint(eventId: string): string {
   const hex = eventId.replace(/-/g, '').toLowerCase()
-  return (`fe${hex}${'0'.repeat(64)}`).slice(0, 64)
+  return `fe${hex}${'0'.repeat(64)}`.slice(0, 64)
 }
 
 function buildFeatureRequestEventInsert(

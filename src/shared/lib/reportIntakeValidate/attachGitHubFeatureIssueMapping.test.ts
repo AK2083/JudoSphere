@@ -20,8 +20,9 @@ describe('decideGitHubFeatureIssueMapping', () => {
     const create = decideGitHubFeatureIssueMapping(null, PAYLOAD)
     expect(create.action).toBe('create')
     if (create.action === 'create') {
-      expect(create.draft.title).toContain('Feature:')
+      expect(create.draft.title).toBe(PAYLOAD.title)
       expect(create.draft.body).toContain(PAYLOAD.description)
+      expect(create.draft.body).not.toContain('## User Story')
     }
 
     const update = decideGitHubFeatureIssueMapping('99', PAYLOAD)

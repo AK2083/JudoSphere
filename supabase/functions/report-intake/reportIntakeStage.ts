@@ -26,7 +26,9 @@ export function resolveReportIntakeStage(
 }
 
 /** GitHub create/update allowed for test and production only. */
-export function isGitHubIssueCreateEnabled(stage: ReportIntakeStage): boolean {
+export function isGitHubIssueCreateEnabled(
+  stage: ReportIntakeStage
+): stage is 'test' | 'production' {
   return stage === 'test' || stage === 'production'
 }
 

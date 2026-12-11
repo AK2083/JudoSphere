@@ -7,7 +7,11 @@ import {
   resolveFeatureRequestPlanningStatusConfigFromEnv
 } from './applyFeatureRequestPlanningStatus.ts'
 import { githubIssueLabelsForStage } from './reportIntakeStage.ts'
-import type { GitHubFeatureIssueDraft, GitHubGateConfig, GitHubIssueCreateErrorCode } from './types.ts'
+import type {
+  GitHubFeatureIssueDraft,
+  GitHubGateConfig,
+  GitHubIssueCreateErrorCode
+} from './types.ts'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './githubClient.ts'
 
 /** Default GitHub login assigned on intake-created Feature issues. */
