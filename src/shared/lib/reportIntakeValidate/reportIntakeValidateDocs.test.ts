@@ -98,6 +98,7 @@ describe('reportIntakeValidateDocs', () => {
       'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
       'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
+      'src/shared/lib/reportIntakeValidate/reportIntakeStage.ts',
       'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
       'src/shared/lib/reportIntakeValidate/persistFeatureRequestIntake.ts',
       'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',

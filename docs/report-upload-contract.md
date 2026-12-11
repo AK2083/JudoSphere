@@ -106,10 +106,10 @@ Shared pure helpers (Vitest / Deno alignment): `validateReportWireBody`, `serial
 - Skips with `offline` when connectivity probe fails or `forceOffline: true`.
 - POSTs wire JSON to `{JUDOSPHERE_SUPABASE_URL}/functions/v1/report-intake` with **anon** key headers only (`Authorization: Bearer` + `apikey`).
 - Optional local overrides: `supabaseUrl` + `anonKey` (still rejected if they look like `service_role` / `ghp_` / `github_pat_`).
-- The host never holds a GitHub token. Issue create/update (Feature #138) runs only inside the Edge Function with server env `GITHUB_TOKEN` + `GITHUB_REPOSITORY`.
+- The host never holds a GitHub token. Issue create/update (Feature #138) runs only inside the Edge Function with server env `GITHUB_TOKEN` + `GITHUB_REPOSITORY` (value differs per stage deployment), gated by `REPORT_INTAKE_STAGE` (`develop` soft-skips; `test` / `production` create — see [report-intake-schema.md](./report-intake-schema.md#github-issue-gate-server-secrets)).
 - Issue **creation** is burst-gated server-side (separate from the upload fingerprint rate gate); comment updates on mapped issues are not counted toward that create budget.
-- **`kind=bug`:** fingerprint rate gate + catalog fold; GitHub issues use type **Bug** (severity field). Mapping lives on `report_fingerprint_aggregates.remote_ref`.
-- **`kind=feature_request`:** no fingerprint rate gate / catalog fold; GitHub issues use type **Feature**, label **`user request`**, blank-style body (not the Feature form template), assignee **AK2083**, Planning Status **Todo**. Mapping lives on `report_intake_events.remote_ref` keyed by `event_id`.
+- **`kind=bug`:** fingerprint rate gate + catalog fold; GitHub issues use type **Bug** (severity field); `test` stage also labels **`env:test`**. Mapping lives on `report_fingerprint_aggregates.remote_ref`.
+- **`kind=feature_request`:** no fingerprint rate gate / catalog fold; GitHub issues use type **Feature**, label **`user request`** (plus **`env:test`** on the test stage), blank-style body (not the Feature form template), assignee **AK2083**, Planning Status **Todo**. Mapping lives on `report_intake_events.remote_ref` keyed by `event_id`.
 
 Local stub: `supabase/functions/report-intake`.
 

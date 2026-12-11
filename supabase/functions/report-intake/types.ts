@@ -205,7 +205,8 @@ export const GITHUB_GATE_API_VERSION = '2022-11-28' as const
 export const GITHUB_GATE_CONFIG_ERROR_CODES = [
   'github_token_missing',
   'github_repository_missing',
-  'github_repository_invalid'
+  'github_repository_invalid',
+  'github_disabled_for_stage'
 ] as const
 
 /** One of {@link GITHUB_GATE_CONFIG_ERROR_CODES}. */
@@ -217,6 +218,8 @@ export type GitHubGateConfig = {
   owner: string
   repo: string
   apiBaseUrl: string
+  /** Intake stage that authorized this config (`test` or `production`). */
+  stage: 'test' | 'production'
 }
 
 /** Successful GitHub gate config resolution. */

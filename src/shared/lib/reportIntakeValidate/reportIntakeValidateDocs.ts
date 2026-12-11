@@ -83,6 +83,7 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/reportIntakePersistTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeRateGateTypes.ts',
   'src/shared/lib/reportIntakeValidate/reportIntakeGitHubTypes.ts',
+  'src/shared/lib/reportIntakeValidate/reportIntakeStage.ts',
   'src/shared/lib/reportIntakeValidate/persistReportIntake.ts',
   'src/shared/lib/reportIntakeValidate/persistFeatureRequestIntake.ts',
   'src/shared/lib/reportIntakeValidate/evaluateFingerprintRateGate.ts',

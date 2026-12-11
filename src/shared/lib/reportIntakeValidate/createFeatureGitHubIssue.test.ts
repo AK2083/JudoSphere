@@ -10,6 +10,7 @@ import {
   type GitHubFetch
 } from './createFeatureGitHubIssue'
 import { GITHUB_GATE_DEFAULT_API_BASE_URL } from './reportIntakeGitHubTypes'
+import { GITHUB_ISSUE_ENV_TEST_LABEL } from './reportIntakeStage'
 import type { ReportWireFeatureRequestPayload } from './reportWireTypes'
 
 const PAYLOAD: ReportWireFeatureRequestPayload = {
@@ -25,7 +26,8 @@ const CONFIG = {
   token: 'secret-token',
   owner: 'AK2083',
   repo: 'JudoSphere',
-  apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL
+  apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL,
+  stage: 'production' as const
 }
 
 describe('createFeatureGitHubIssue', () => {
@@ -67,6 +69,7 @@ describe('createFeatureGitHubIssue', () => {
       expect(body.assignees).toEqual([GITHUB_ISSUE_DEFAULT_ASSIGNEE])
       expect(body.labels).toEqual([GITHUB_FEATURE_REQUEST_LABEL])
       expect(body.title).toBe('Queue on LAN')
+      expect(body.labels).not.toContain(GITHUB_ISSUE_ENV_TEST_LABEL)
       expect(body.issue_field_values).toBeUndefined()
       expect(body.body).toContain(PAYLOAD.description)
       expect(body.body).not.toContain('## User Story')
@@ -93,6 +96,25 @@ describe('createFeatureGitHubIssue', () => {
       htmlUrl: 'https://github.com/AK2083/JudoSphere/issues/178'
     })
     expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
+  it('adds env:test label when the gate stage is test', async () => {
+    const fetchImpl = vi.fn<GitHubFetch>(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { labels: string[] }
+      expect(body.labels).toEqual([GITHUB_FEATURE_REQUEST_LABEL, GITHUB_ISSUE_ENV_TEST_LABEL])
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({ number: 42, html_url: null })
+      }
+    })
+    await expect(
+      createFeatureGitHubIssue(
+        { ...CONFIG, stage: 'test' },
+        buildGitHubFeatureIssueDraft(PAYLOAD),
+        fetchImpl
+      )
+    ).resolves.toEqual({ ok: true, issueNumber: 42, htmlUrl: null })
   })
 
   it('returns typed failures for transport and invalid responses', async () => {

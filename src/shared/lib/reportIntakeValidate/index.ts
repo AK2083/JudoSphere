@@ -163,6 +163,15 @@ export {
   type ReportIntakeRateGateDeny
 } from './reportIntakeRateGateTypes'
 export {
+  GITHUB_ISSUE_ENV_TEST_LABEL,
+  githubIssueLabelsForStage,
+  isGitHubIssueCreateEnabled,
+  REPORT_INTAKE_STAGE_ENV,
+  REPORT_INTAKE_STAGES,
+  type ReportIntakeStage,
+  resolveReportIntakeStage
+} from './reportIntakeStage'
+export {
   REPORT_INTAKE_FEATURE_PERSIST_DENO_PATH,
   REPORT_INTAKE_FUNCTION_ENTRY_PATH,
   REPORT_INTAKE_GITHUB_ATTACH_DENO_PATH,

@@ -8,7 +8,8 @@ const CONFIG = {
   token: 'secret-token',
   owner: 'AK2083',
   repo: 'JudoSphere',
-  apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL
+  apiBaseUrl: GITHUB_GATE_DEFAULT_API_BASE_URL,
+  stage: 'production' as const
 }
 
 describe('updateFingerprintGitHubIssue', () => {

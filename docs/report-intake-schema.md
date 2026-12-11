@@ -89,11 +89,22 @@ A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only;
 
 **Server-only Edge Function env (never ship in the desktop app or anon key path):**
 
-| Env                   | Purpose                                                            |
-| --------------------- | ------------------------------------------------------------------ |
-| `GITHUB_TOKEN`        | Bot / PAT / App installation token for the GitHub REST API         |
-| `GITHUB_REPOSITORY`   | Target `owner/repo` (example: `AK2083/JudoSphere`)                 |
-| `GITHUB_API_BASE_URL` | Optional override (tests / GHES); default `https://api.github.com` |
+| Env                   | Purpose                                                                                                                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REPORT_INTAKE_STAGE` | Intake stage: `develop` \| `test` \| `production`. Missing/invalid → **`develop`**. Only `test` and `production` create/update GitHub issues; `develop` soft-skips even when `GITHUB_TOKEN` is set. |
+| `GITHUB_TOKEN`        | Bot / PAT / App installation token for the GitHub REST API                                                                                                                                          |
+| `GITHUB_REPOSITORY`   | Target `owner/repo`. **Same env name on every stage** — set the value per Edge deployment (e.g. `AK2083/JudoSphere-test` on test, `AK2083/JudoSphere` on production).                               |
+| `GITHUB_API_BASE_URL` | Optional override (tests / GHES); default `https://api.github.com`                                                                                                                                  |
+
+**Stage → GitHub behavior:**
+
+| Stage        | Typical `GITHUB_REPOSITORY` value | GitHub create/update | Labels on new issues                                     |
+| ------------ | --------------------------------- | -------------------- | -------------------------------------------------------- |
+| `develop`    | (ignored)                         | Soft-skip (no API)   | —                                                        |
+| `test`       | e.g. `AK2083/JudoSphere-test`     | Enabled              | Bugs: `env:test`. Features: `user request` + `env:test`. |
+| `production` | e.g. `AK2083/JudoSphere`          | Enabled              | Bugs: none. Features: `user request` only.               |
+
+On each Supabase project set `REPORT_INTAKE_STAGE` and point `GITHUB_REPOSITORY` at that stage’s GitHub repo. Local `supabase functions serve` defaults to soft-skip unless you export `REPORT_INTAKE_STAGE=test` (and a test `GITHUB_REPOSITORY`).
 
 Module path: `supabase/functions/report-intake/githubClient.ts` (+ shared Vitest twins under `src/shared/lib/reportIntakeValidate/`). The hall host already rejects values that look like `ghp_` / `github_pat_` in local upload overrides; the GitHub token must never appear in Tauri or Vue bundles.
 

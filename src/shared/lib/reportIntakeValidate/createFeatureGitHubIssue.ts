@@ -18,6 +18,7 @@ import {
 } from './createFingerprintGitHubIssue'
 import type { JsonObject, JsonValue } from './jsonValue'
 import type { GitHubGateConfig } from './reportIntakeGitHubTypes'
+import { githubIssueLabelsForStage } from './reportIntakeStage'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './resolveGitHubGateConfig'
 
 export { GITHUB_ISSUE_CREATE_ERROR_CODES, GITHUB_ISSUE_DEFAULT_ASSIGNEE }
@@ -64,7 +65,7 @@ export async function createFeatureGitHubIssue(
     title: draft.title,
     body: draft.body,
     assignees: [GITHUB_ISSUE_DEFAULT_ASSIGNEE],
-    labels: [GITHUB_FEATURE_REQUEST_LABEL],
+    labels: githubIssueLabelsForStage(config.stage, [GITHUB_FEATURE_REQUEST_LABEL]),
     type: GITHUB_ISSUE_TYPE_FEATURE
   }
 

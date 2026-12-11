@@ -6,6 +6,7 @@ import {
   applyFeatureRequestPlanningTodoStatus,
   resolveFeatureRequestPlanningStatusConfigFromEnv
 } from './applyFeatureRequestPlanningStatus.ts'
+import { githubIssueLabelsForStage } from './reportIntakeStage.ts'
 import type { GitHubFeatureIssueDraft, GitHubGateConfig, GitHubIssueCreateErrorCode } from './types.ts'
 import { buildGitHubApiHeaders, githubIssuesCollectionUrl } from './githubClient.ts'
 
@@ -50,7 +51,7 @@ export async function createFeatureGitHubIssue(
     title: draft.title,
     body: draft.body,
     assignees: [GITHUB_ISSUE_DEFAULT_ASSIGNEE],
-    labels: [GITHUB_FEATURE_REQUEST_LABEL],
+    labels: githubIssueLabelsForStage(config.stage, [GITHUB_FEATURE_REQUEST_LABEL]),
     type: GITHUB_ISSUE_TYPE_FEATURE
   }
 
