@@ -50,7 +50,7 @@ When the user asks to implement a **Feature** that should have **Task** sub-issu
    - **Coverage 100%** statements/branches/functions/lines on every source file touched by the Task (Vitest `--coverage` scoped to those modules; example below)
    - **Tauri / Rust:** `cargo test --locked` in `src-tauri/` whenever host code was touched **or** the Task depends on / forwards into the host (default for this repo’s Feature work — run it unless the Task is clearly frontend-only with no host boundary)
 8. **Stop for review** — do **not** create a git commit on your own. Summarize the diff and quality-gate results; ask the user to review.
-9. Commit **only** after the user explicitly asks. Use **Conventional Commits** with a **short summary only** (no bullet lists) — see rule `commit-messages` (`feat:` / `fix:` / …, never GitHub titles like `Feature:`). Include `Refs #<taskNumber>` in the commit message. Husky `commit-msg` rejects non-conventional subjects.
+9. Commit **only** after the user explicitly asks. Use **Conventional Commits** with a **short summary only** (no bullet lists) — see rule `commit-messages` (`feat:` / `fix:` / …, never GitHub titles like `Feature:`; always **`git commit -S`**). Include `Refs #<taskNumber>` in the commit message. Husky `commit-msg` rejects non-conventional subjects and unsigned setup; `pre-push` rejects unsigned commits.
 10. After a successful commit, hooks / Husky `post-commit` mark that Task **Done** (project Status **Done**, then close).
 11. Start the **next** open Task only when the user asks (then `start-task` for that next Task).
 

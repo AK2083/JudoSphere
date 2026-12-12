@@ -1,3 +1,5 @@
 #!/usr/bin/env sh
-# Enforce Conventional Commits (reject GitHub title prefixes like Feature: / Bug:).
-node scripts/validate-commit-msg.mjs "$1"
+# Enforce Conventional Commits + signed-commit setup.
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+"$REPO_ROOT/scripts/require-commit-signing.sh"
+node "$REPO_ROOT/scripts/validate-commit-msg.mjs" "$1"

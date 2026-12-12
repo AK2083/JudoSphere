@@ -1,4 +1,4 @@
-# Temporarily disabled until app code and unit tests exist.
-# Re-enable both lines before feature work.
-# npm run typecheck
-# npm run test:coverage
+#!/usr/bin/env sh
+# Reject pushes that include unsigned commits.
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+"$REPO_ROOT/scripts/verify-pushed-commit-signatures.sh"

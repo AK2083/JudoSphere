@@ -7,6 +7,16 @@ alwaysApply: true
 
 Use **Conventional Commits**. Keep the message **short**: subject line plus at most one brief prose sentence. **No bullet points**, no file lists, no multi-paragraph bodies.
 
+## Signed commits (mandatory)
+
+Every commit must be **GPG- or SSH-signed** and verifiable (`git verify-commit`).
+
+- Prefer local `commit.gpgsign=true` (do **not** change git config from the agent).
+- When creating commits, always pass **`-S`** (e.g. `git commit -S -m …`) so signing is explicit even if config drifts.
+- History rewrites / rebases that recreate commits must also use **`-S`**.
+- Husky blocks unsigned subjects at commit-msg when `commit.gpgsign` is off, and `pre-push` rejects unsigned commits in the push range.
+- Keep GitHub **Require signed commits** on protected branches (e.g. `main`).
+
 ## Format
 
 ```
