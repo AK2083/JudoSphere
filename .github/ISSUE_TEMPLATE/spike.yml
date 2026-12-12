@@ -8,6 +8,7 @@ body:
         Use spikes for time-boxed investigation.
         Write the spike as a **user story** and name the **target audience** in the "As a …" clause.
         The story covers who needs the answer and why — use the fields below for concrete questions, time box, and results.
+        **Projects:** use **JudoSphere Planning** only — do **not** add Spikes to **JudoSphere Roadmap 2027** (Roadmap is Feature/Bug only).
 
   - type: textarea
     id: user_story

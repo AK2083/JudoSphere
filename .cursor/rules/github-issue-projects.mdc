@@ -1,0 +1,31 @@
+---
+description: Only Feature and Bug issues may join the Roadmap project
+alwaysApply: true
+---
+
+# GitHub issue ↔ project membership
+
+When **creating or updating** GitHub issues (any template: Feature, Bug, Task, Refactor, Spike, Workflow, audit findings, …):
+
+## Roadmap
+
+- **Only** issue types / title prefixes **Feature** and **Bug** may be on **JudoSphere Roadmap 2027** (`roadmapAllowedIssueTypes` in `.workflow/feature-task/config.json`).
+- **Do not** add Task, Refactor, Spike, Workflow, or other types to Roadmap (manually or via `gh project item-add`).
+- If GitHub auto-adds a non-Feature/Bug issue to Roadmap, **strip it** immediately.
+
+## Planning
+
+- Prefer **JudoSphere Planning** (`projectTitle`) for work that needs board tracking (Tasks, Refactors, Spikes, Workflows, and Features/Bugs that are actively planned).
+
+## After every create
+
+```bash
+python3 .workflow/feature-task/engine.py ensure-task-projects <issueNumber>
+```
+
+This ensures Planning membership and removes Roadmap for anything that is not Feature/Bug (by GitHub issue type **or** title prefix `Feature:` / `Bug:`).
+
+## Do not
+
+- Pass `--project` / project flags that target Roadmap when creating non-Feature/Bug issues.
+- Hand-roll `deleteProjectV2Item` — use `ensure-task-projects` instead.
