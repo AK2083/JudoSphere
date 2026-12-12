@@ -16,9 +16,7 @@
     "allowJs": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "ignoreDeprecations": "6.0",
 
-    "baseUrl": ".",
     "paths": {
       "@config": ["./config"],
       "@config/*": ["./config/*"],

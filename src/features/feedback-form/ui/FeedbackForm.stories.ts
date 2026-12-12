@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { LanguageCode } from '@shared/lib'
 
@@ -62,7 +62,10 @@ export const KnownStatus: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(feedbackFormEn.knownStatusKnown)).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: feedbackFormEn.sendAction })).toBeEnabled()
+    // Auto-attach of `logExcerptRaw` is async; wait before asserting Send.
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: feedbackFormEn.sendAction })).toBeEnabled()
+    )
   }
 }
 
