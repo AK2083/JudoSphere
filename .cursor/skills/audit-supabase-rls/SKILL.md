@@ -21,3 +21,9 @@ Report intake is not live on a shared remote yet. Prefer **editing/squashing** `
 2. **Policy coverage** for SELECT/INSERT/UPDATE/DELETE as required.
 3. **Anon key** limited to intended public/read paths.
 4. **Service role key** only in trusted host/server environment — never in Vue/`@shared/api` browser-facing code.
+
+## Output format
+
+Write the **user-facing audit report in German**. Keep file paths and code identifiers unchanged. Use severity labels `Kritisch` / `Hoch` / `Mittel` / `Niedrig` / `Hinweis`.
+
+List flaws with file paths, lines, severity, and recommended fixes.
