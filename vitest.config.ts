@@ -80,6 +80,7 @@ export default defineConfig({
                 })
               ],
               test: {
+                // Addon-vitest may suffix this name with the configDir path; filter via `storybook*`.
                 name: 'storybook',
                 // Vitest 5: browser API host/port live on `test.api` (DojoSphere used Vitest 4 `browser.api`)
                 api: {
