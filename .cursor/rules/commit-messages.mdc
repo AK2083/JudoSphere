@@ -17,6 +17,17 @@ Optional one-sentence why. Refs #<task>
 
 Common types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`.
 
+Types are **lowercase** Conventional Commit tokens only. Do **not** use GitHub issue/PR title prefixes as the commit type:
+
+| Wrong (issue/PR title) | Right (commit) |
+| ---------------------- | -------------- |
+| `Feature: …`           | `feat: …`      |
+| `Bug: …`               | `fix: …`       |
+| `Refactor: …`          | `refactor: …`  |
+| `Spike: …` / `Workflow: …` | `chore:` / `docs:` / appropriate type |
+
+Same rule for **squash-merge / PR titles** that become the merge commit subject: use `feat:` not `Feature:`.
+
 For Feature/Task workflow commits, always include `Refs #<taskNumber>` (required for Done hooks).
 
 ## Examples
@@ -41,4 +52,8 @@ feat: add logging
 - Added installUnhandledErrorForwarding
 - Wired main.ts
 - Added tests
+```
+
+```
+Feature: Feedback form kind tabs
 ```
