@@ -2,6 +2,13 @@
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+use crate::slices::ipc_limits::{
+    require_max_bytes, require_optional_max_bytes, MAX_ERROR_CONTEXT_JSON_BYTES,
+    MAX_ERROR_MESSAGE_BYTES, MAX_ERROR_SOURCE_BYTES, MAX_FEEDBACK_DESCRIPTION_BYTES,
+    MAX_FEEDBACK_LOG_EXCERPT_BYTES, MAX_FEEDBACK_NOTES_BYTES, MAX_FEEDBACK_TITLE_BYTES,
+    MAX_ID_BYTES,
+};
+
 use super::types::{
     ErrorEvent, FeedbackDraft, FeedbackDraftKind, FeedbackDraftStatus,
     FeedbackDraftWrite, FingerprintGate, FingerprintGateWrite, KnownFingerprint,
@@ -16,12 +23,44 @@ fn require_non_empty(field: &str, value: &str) -> Result<(), String> {
     }
 }
 
+fn require_new_error_event_limits(event: &NewErrorEvent) -> Result<(), String> {
+    require_max_bytes("id", &event.id, MAX_ID_BYTES)?;
+    require_max_bytes("fingerprint", &event.fingerprint, MAX_ID_BYTES)?;
+    require_max_bytes("source", &event.source, MAX_ERROR_SOURCE_BYTES)?;
+    require_max_bytes("message", &event.message, MAX_ERROR_MESSAGE_BYTES)?;
+    require_optional_max_bytes(
+        "context_json",
+        event.context_json.as_deref(),
+        MAX_ERROR_CONTEXT_JSON_BYTES,
+    )?;
+    Ok(())
+}
+
+fn require_feedback_draft_limits(draft: &FeedbackDraftWrite) -> Result<(), String> {
+    require_max_bytes("id", &draft.id, MAX_ID_BYTES)?;
+    require_optional_max_bytes("fingerprint", draft.fingerprint.as_deref(), MAX_ID_BYTES)?;
+    require_max_bytes("notes", &draft.notes, MAX_FEEDBACK_NOTES_BYTES)?;
+    require_optional_max_bytes(
+        "log_excerpt_json",
+        draft.log_excerpt_json.as_deref(),
+        MAX_FEEDBACK_LOG_EXCERPT_BYTES,
+    )?;
+    require_optional_max_bytes("title", draft.title.as_deref(), MAX_FEEDBACK_TITLE_BYTES)?;
+    require_optional_max_bytes(
+        "description",
+        draft.description.as_deref(),
+        MAX_FEEDBACK_DESCRIPTION_BYTES,
+    )?;
+    Ok(())
+}
+
 /// Inserts a new error/report event.
 pub fn insert_error_event(conn: &Connection, event: &NewErrorEvent) -> Result<(), String> {
     require_non_empty("id", &event.id)?;
     require_non_empty("fingerprint", &event.fingerprint)?;
     require_non_empty("source", &event.source)?;
     require_non_empty("message", &event.message)?;
+    require_new_error_event_limits(event)?;
 
     match &event.occurred_at {
         Some(occurred_at) => {
@@ -400,6 +439,7 @@ const FEEDBACK_DRAFT_SELECT: &str = "SELECT id, kind, fingerprint, notes, log_ex
 /// title / description; no cloud upload happens here.
 pub fn upsert_feedback_draft(conn: &Connection, draft: &FeedbackDraftWrite) -> Result<(), String> {
     require_non_empty("id", &draft.id)?;
+    require_feedback_draft_limits(draft)?;
     if draft.kind == FeedbackDraftKind::FeatureRequest {
         require_feature_request_fields(draft)?;
     }
@@ -836,5 +876,44 @@ mod tests {
         assert!(excerpt.contains("mat-2 boom"));
         assert!(excerpt.contains("[REDACTED]"));
         assert_eq!(draft.notes, "organizer note without secrets");
+    }
+
+    #[test]
+    fn insert_error_event_rejects_oversized_message() {
+        use crate::slices::ipc_limits::MAX_ERROR_MESSAGE_BYTES;
+
+        let conn = open_db();
+        let err = insert_error_event(
+            &conn,
+            &NewErrorEvent {
+                id: "evt-huge".into(),
+                fingerprint: "fp-huge".into(),
+                source: "test".into(),
+                message: "m".repeat(MAX_ERROR_MESSAGE_BYTES + 1),
+                context_json: None,
+                occurred_at: None,
+            },
+        )
+        .unwrap_err();
+        assert!(err.contains("message exceeds max length"));
+    }
+
+    #[test]
+    fn upsert_feedback_draft_rejects_oversized_log_excerpt() {
+        use crate::slices::ipc_limits::MAX_FEEDBACK_LOG_EXCERPT_BYTES;
+
+        let conn = open_db();
+        let err = upsert_feedback_draft(
+            &conn,
+            &bug_draft_write(
+                "draft-huge",
+                Some("fp-h"),
+                "note",
+                Some(&"x".repeat(MAX_FEEDBACK_LOG_EXCERPT_BYTES + 1)),
+                FeedbackDraftStatus::Pending,
+            ),
+        )
+        .unwrap_err();
+        assert!(err.contains("log_excerpt_json exceeds max length"));
     }
 }

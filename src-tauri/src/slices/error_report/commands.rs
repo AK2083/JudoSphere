@@ -3,6 +3,7 @@
 use tauri::State;
 
 use crate::slices::database::connection::DbState;
+use crate::slices::ipc_limits::{require_max_bytes, MAX_HOST_CACHE_BODY_JSON_BYTES};
 
 use super::fingerprint::{derive_fingerprint, ErrorFingerprintInput};
 use super::preprocess::{preprocess_error_report, PreprocessOptions, PreprocessResult};
@@ -281,6 +282,7 @@ pub fn refresh_known_fingerprint_status_cmd(
     body_json: String,
     options: RefreshKnownFingerprintOptions,
 ) -> Result<KnownFingerprintRefreshResult, String> {
+    require_max_bytes("body_json", &body_json, MAX_HOST_CACHE_BODY_JSON_BYTES)?;
     if !options.explicit_refresh {
         return Ok(KnownFingerprintRefreshResult::Skipped {
             reason: super::host_cache_refresh::KnownFingerprintRefreshSkipReason::RefreshNotAllowed,

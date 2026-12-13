@@ -168,6 +168,11 @@ describe('createDefaultLogger', () => {
     expect(createDefaultLogger({ readEnv: () => 'loud' }).minLevel).toBe(DEFAULT_LOG_LEVEL)
   })
 
+  it('uses JSON default when no Vite LOG_* env reader is provided', () => {
+    isTauriMock.mockReturnValue(false)
+    expect(createDefaultLogger().minLevel).toBe(DEFAULT_LOG_LEVEL)
+  })
+
   it('uses TauriSink on the host UI', () => {
     isTauriMock.mockReturnValue(true)
     const logger = createDefaultLogger({ readEnv: () => 'debug' })
