@@ -1,4 +1,4 @@
-import { type LogLevel, resolveLogLevelFromEnv } from '@shared/config'
+import { DEFAULT_LOG_LEVEL, type LogLevel, resolveLogLevelFromEnv } from '@shared/config'
 
 import { ConsoleSink } from './consoleSink'
 import { resolveIsHostUi } from './hostUi'
@@ -14,17 +14,15 @@ export type CreateDefaultLoggerOptions = {
   minLevel?: LogLevel
   /** Override host detection (tests). */
   isHostUi?: boolean
-  /** Override env reader for the min level (tests). */
+  /** Override env reader for the min level (tests only — UI does not read `LOG_*`). */
   readEnv?: (key: string) => string | undefined
 }
 
-function readViteLogLevelEnv(_key: string): string | undefined {
-  return import.meta.env.LOG_LEVEL
-}
-
 /**
- * Builds a logger with host-aware sink and env-based min level
- * (`LOG_LEVEL` from `config/logging.json`).
+ * Builds a logger with host-aware sink.
+ *
+ * Client min level defaults from `config/logging.json` (`DEFAULT_LOG_LEVEL`).
+ * Host durable log level stays Rust/`LOG_LEVEL` via `build.rs` — not Vite `envPrefix`.
  *
  * @param options - Optional overrides for tests.
  * @returns Configured {@link Logger}.
@@ -33,7 +31,8 @@ export function createDefaultLogger(options: CreateDefaultLoggerOptions = {}): L
   const isHostUi = resolveIsHostUi(options.isHostUi)
   const sink = options.sink ?? (isHostUi ? new TauriSink() : new ConsoleSink())
   const minLevel =
-    options.minLevel ?? resolveLogLevelFromEnv(options.readEnv ?? readViteLogLevelEnv)
+    options.minLevel ??
+    (options.readEnv ? resolveLogLevelFromEnv(options.readEnv) : DEFAULT_LOG_LEVEL)
   return new Logger(sink, minLevel)
 }
 

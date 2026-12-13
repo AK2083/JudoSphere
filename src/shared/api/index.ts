@@ -81,7 +81,7 @@ export {
   TauriSink,
   vueErrorSource
 } from './log'
-export { openUrl } from './opener'
+export { assertOpenableUrl, openUrl } from './opener'
 export type { Pinia, Store, StoreDefinition } from './pinia'
 export { createPinia, defineStore, storeToRefs } from './pinia'
 export { greet } from './tauri'

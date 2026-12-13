@@ -7,6 +7,8 @@
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
+use crate::slices::ipc_limits::{require_max_bytes, MAX_HOST_CACHE_BODY_JSON_BYTES};
+
 use super::host_cache_apply::{apply_host_cache_status, parse_host_cache_status_json};
 use super::types::KnownFingerprintStatus;
 
@@ -53,6 +55,7 @@ pub fn refresh_known_fingerprint_status(
     body_json: &str,
     gate: &KnownFingerprintRefreshGate,
 ) -> Result<KnownFingerprintRefreshResult, String> {
+    require_max_bytes("body_json", body_json, MAX_HOST_CACHE_BODY_JSON_BYTES)?;
     if !gate.explicit_refresh {
         return Ok(KnownFingerprintRefreshResult::Skipped {
             reason: KnownFingerprintRefreshSkipReason::RefreshNotAllowed,
@@ -201,5 +204,20 @@ mod tests {
         .unwrap_err();
         assert!(err.contains("invalid host-cache") || err.contains("host-cache"));
         assert!(get_known_fingerprint(&conn, "fp-a").unwrap().is_none());
+    }
+
+    #[test]
+    fn rejects_oversized_body_json_before_parse() {
+        let conn = open_db();
+        let err = refresh_known_fingerprint_status(
+            &conn,
+            &"x".repeat(MAX_HOST_CACHE_BODY_JSON_BYTES + 1),
+            &KnownFingerprintRefreshGate {
+                explicit_refresh: true,
+                online: true,
+            },
+        )
+        .unwrap_err();
+        assert!(err.contains("body_json exceeds max length"));
     }
 }

@@ -14,7 +14,7 @@ const includeStorybookProject = process.env.VITEST_STORYBOOK === 'true'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
-  envPrefix: ['VITE_', 'LOG_'],
+  envPrefix: ['VITE_'],
   resolve: {
     alias: {
       '@config': path.resolve(dirname, 'config'),

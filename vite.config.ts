@@ -13,8 +13,8 @@ const host = process.env.TAURI_DEV_HOST || DEV_HOST
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [vue(), tailwindcss()],
-  // Expose LOG_* to the client (log level SSOT via env; see config/logging.json).
-  envPrefix: ['VITE_', 'LOG_'],
+  // Host-only LOG_* stays out of the client bundle (Rust `build.rs` / `.env`).
+  envPrefix: ['VITE_'],
   resolve: {
     alias: {
       '@config': path.resolve(dirname, 'config'),
