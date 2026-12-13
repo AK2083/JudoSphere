@@ -26,3 +26,9 @@ Use this skill when developing or reviewing Vue 3 components under `src/**/*.vue
 3. **Responsive Tailwind:**
    - Use responsive utilities (`sm:`, `md:`, `lg:`) and `@shared/ui` primitives.
    - No Vuetify grid/`useDisplay()` assumptions.
+
+## Output format
+
+Write the **user-facing audit report in German**. Keep file paths and code identifiers unchanged. Use severity labels `Kritisch` / `Hoch` / `Mittel` / `Niedrig` / `Hinweis`.
+
+List flaws with file paths, lines, severity, and recommended fixes.

@@ -9,6 +9,7 @@ body:
         Thanks for reporting a bug.
         Write the report as a **user story** and name the **target audience** in the "As a …" clause.
         Put the expected behavior in "I want …"; use the fields below for what goes wrong and how to reproduce it.
+        Bugs may sit on **JudoSphere Roadmap 2027** and/or **JudoSphere Planning** (Roadmap is **Feature** and **Bug** only).
 
   - type: textarea
     id: user_story

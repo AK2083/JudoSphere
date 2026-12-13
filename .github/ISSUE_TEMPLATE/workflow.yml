@@ -8,6 +8,7 @@ body:
         Use this template for process, tooling, and CI/CD improvements.
         Write the request as a **user story** and name the **target audience** in the "As a …" clause.
         The story covers who, what, and why — use the fields below only for current state and how to change it.
+        **Projects:** use **JudoSphere Planning** only — do **not** add Workflows to **JudoSphere Roadmap 2027** (Roadmap is Feature/Bug only).
 
   - type: textarea
     id: user_story

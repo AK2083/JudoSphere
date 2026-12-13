@@ -7,6 +7,16 @@ alwaysApply: true
 
 Use **Conventional Commits**. Keep the message **short**: subject line plus at most one brief prose sentence. **No bullet points**, no file lists, no multi-paragraph bodies.
 
+## Signed commits (mandatory)
+
+Every commit must be **GPG- or SSH-signed** and verifiable (`git verify-commit`).
+
+- Prefer local `commit.gpgsign=true` (do **not** change git config from the agent).
+- When creating commits, always pass **`-S`** (e.g. `git commit -S -m …`) so signing is explicit even if config drifts.
+- History rewrites / rebases that recreate commits must also use **`-S`**.
+- Husky blocks unsigned subjects at commit-msg when `commit.gpgsign` is off, and `pre-push` rejects unsigned commits in the push range.
+- Keep GitHub **Require signed commits** on protected branches (e.g. `main`).
+
 ## Format
 
 ```
@@ -16,6 +26,17 @@ Optional one-sentence why. Refs #<task>
 ```
 
 Common types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`.
+
+Types are **lowercase** Conventional Commit tokens only. Do **not** use GitHub issue/PR title prefixes as the commit type:
+
+| Wrong (issue/PR title) | Right (commit) |
+| ---------------------- | -------------- |
+| `Feature: …`           | `feat: …`      |
+| `Bug: …`               | `fix: …`       |
+| `Refactor: …`          | `refactor: …`  |
+| `Spike: …` / `Workflow: …` | `chore:` / `docs:` / appropriate type |
+
+Same rule for **squash-merge / PR titles** that become the merge commit subject: use `feat:` not `Feature:`.
 
 For Feature/Task workflow commits, always include `Refs #<taskNumber>` (required for Done hooks).
 
@@ -41,4 +62,8 @@ feat: add logging
 - Added installUnhandledErrorForwarding
 - Wired main.ts
 - Added tests
+```
+
+```
+Feature: Feedback form kind tabs
 ```

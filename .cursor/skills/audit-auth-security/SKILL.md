@@ -23,4 +23,6 @@ Use this skill to audit authorization, authentication, and database code under `
 
 ## Output format
 
+Write the **user-facing audit report in German**. Keep file paths and code identifiers unchanged. Use severity labels `Kritisch` / `Hoch` / `Mittel` / `Niedrig` / `Hinweis`.
+
 List flaws with file paths, lines, severity, and recommended fixes.

@@ -17,3 +17,9 @@ Use this skill when implementing endpoints that send data externally or generate
 2. Confirm authorization at a trusted layer (Tauri host and/or Supabase RLS) before dispatch.
 3. Export minimization: exclude non-public fields unless permitted.
 4. Ensure private member data is not rendered publicly without authorization.
+
+## Output format
+
+Write the **user-facing audit report in German**. Keep file paths and code identifiers unchanged. Use severity labels `Kritisch` / `Hoch` / `Mittel` / `Niedrig` / `Hinweis`.
+
+List flaws with file paths, lines, severity, and recommended fixes.

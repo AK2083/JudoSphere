@@ -168,8 +168,11 @@ Prefer the **24/outline** set for shell chrome. Mark decorative icons with `aria
 - **pre-commit** (`.husky/pre-commit`) — `lint-staged`:
   - ESLint paths (`src/**/*.{js,mjs,cjs,ts,vue}`, `*.config.{js,mjs,cjs,ts}`, `config/**/*.ts`): ESLint `--fix`, then Prettier
   - Markdown / JSON (`*.{md,json,jsonc}`): Prettier only
+- **commit-msg** (`.husky/commit-msg`) — Conventional Commits (`feat:` / `fix:` / …, never `Feature:`) and requires `commit.gpgsign=true`
 - **post-commit** (`.husky/post-commit`) — marks the active Feature **Task** as Done after a successful commit (see agent workflow below)
-- **pre-push** (`.husky/pre-push`) — currently commented out; when enabled: `npm run typecheck` then `npm run test:coverage`. Storybook stays opt-in.
+- **pre-push** (`.husky/pre-push`) — rejects pushes that include unsigned commits (`git verify-commit`)
+
+**Signed commits are mandatory.** Enable once: `git config commit.gpgsign true` (and configure your GPG/SSH signing key). Prefer `git commit -S`. Protected branches (e.g. `main`) should keep GitHub **Require signed commits**.
 
 To bypass in an emergency only: `git commit --no-verify` / `git push --no-verify` (avoid for normal work).
 

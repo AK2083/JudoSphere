@@ -70,9 +70,9 @@ Also copy milestone/labels from the Feature when present.
 
 ### Project scope note
 
-**Roadmap** (`roadmapProjectTitles`, default **JudoSphere Roadmap 2027**) may only keep issue types in `roadmapAllowedIssueTypes` (**Feature** and **Bug**). Task, Spike, Workflow, Refactor, and any other template/type must not remain there. Tasks belong on `projectTitle` (**JudoSphere Planning**).
+**Roadmap** (`roadmapProjectTitles`, default **JudoSphere Roadmap 2027**) may only keep issue types in `roadmapAllowedIssueTypes` (**Feature** and **Bug**). Task, Spike, Workflow, Refactor, and any other template/type must not remain there. Tasks belong on `projectTitle` (**JudoSphere Planning**). Same rule applies to **every** agent-created issue (not only Tasks) — see rule `github-issue-projects`.
 
-GitHub often auto-adds Feature sub-issues to Roadmap. **Do not** hand-roll `deleteProjectV2Item` — after each Task is created, run the engine helper (adds Planning + strips Roadmap when the type is not Feature/Bug):
+GitHub often auto-adds issues to Roadmap. **Do not** hand-roll `deleteProjectV2Item` — after each issue is created, run the engine helper (adds Planning + strips Roadmap when the type is not Feature/Bug):
 
 ```bash
 python3 .workflow/feature-task/engine.py ensure-task-projects <taskNumber>
