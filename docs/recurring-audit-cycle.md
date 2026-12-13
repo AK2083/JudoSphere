@@ -23,25 +23,28 @@ Paths: `.cursor/skills/<skill-name>/SKILL.md`.
 
 ## Default deliverable
 
-- For **every finding**, open a dedicated GitHub issue (**Bug** / **Feature** / **Refactor** as appropriate).
+- For **each audit skill that has findings**, open **exactly one** GitHub **Bug** that lists **all** findings for that skill in the issue body (numbered sections). Do **not** open one Bug per finding — that floods the Planning board.
+- If a skill has **no** findings, do not open a Bug for it; note “no findings” in the cycle summary.
 - Do **not** silently fix findings in the audit pass unless explicitly asked. Issues first; remediation follows the normal Feature/Task workflow.
-- Link each finding issue back to **#54** (body reference and/or `Refs #54`).
-- User-facing audit report prose is **German** (paths and code identifiers stay English), per each skill’s output rules.
+- Relate each audit Bug back to **#54** (`Relates to` / GraphQL `addRelatesTo`). Do **not** relate Tasks to Bugs unless the Maintainer asks.
+- **Bug issue title and body must be English** (paths and code identifiers stay as in the repo). Chat/audit report prose to the Maintainer may stay **German**, per each skill’s output rules.
 
-## Finding issue template
+## Audit Bug template (one per skill)
 
-Every finding issue body should include at least:
+**Title shape:** `Bug: <skill-name> — cycle findings <YYYY-MM-DD>`
 
-| Field                     | Purpose                                                                                      |
-| ------------------------- | -------------------------------------------------------------------------------------------- |
-| **Skill name**            | Which `audit-*` skill produced the finding                                                   |
-| **Short title**           | Concise finding title (also reflected in the issue title)                                    |
-| **Severity / risk**       | e.g. Kritisch / Hoch / Mittel / Niedrig / Hinweis (or Critical / High / Medium / Low / Note) |
-| **Affected paths**        | Files, modules, or surfaces involved                                                         |
-| **Suggested remediation** | Concrete next step for a follow-up Task                                                      |
-| **Link to #54**           | Back-reference to the recurring cycle anchor                                                 |
+Issue body should include:
 
-Suggested title shape: `<Skill>: <short finding title>` (plus the usual Bug/Feature/Refactor type or title prefix used in this repo).
+| Section            | Purpose                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| **Skill**          | Which `audit-*` skill produced the findings                                         |
+| **Cycle date**     | Date of this audit pass                                                             |
+| **Link to #54**    | Back-reference to the recurring cycle anchor                                        |
+| **Findings (1…n)** | For each finding: short title, severity/risk, affected paths, suggested remediation |
+
+Severity labels in Bugs (English only): **Critical** / **High** / **Medium** / **Low** / **Note**.
+
+Within the issue, enumerate findings as `### 1. …`, `### 2. …`, etc., so remediation can later split into Tasks without reopening dozens of Bugs.
 
 ## Skips
 
@@ -56,7 +59,7 @@ When you skip:
 
 After all skills have been run or skipped:
 
-1. Comment on **#54** with: date, skills run, issue numbers opened, and skips with reasons.
+1. Comment on **#54** with: date, skills run, **one Bug number per skill** (or “no findings” / skip reason), and skips with reasons.
 2. Update the cycle checklist on #54 to match what completed in this pass.
 3. Leave or re-apply the `recurring` label so the next pass is obvious.
 4. Do **not** close #54 solely because one cycle finished, unless the Maintainer deliberately parks the anchor until the next scheduled pass (then reopen next time).
