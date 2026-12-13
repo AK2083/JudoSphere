@@ -1,3 +1,5 @@
+import { sanitizeLogTextForClient } from '@shared/lib/logRedact/sanitizeLogTextForClient'
+
 import { LOG_LEVEL_ORDER, type LogLevel, type LogRecord, type LogSink } from './types'
 
 /**
@@ -97,7 +99,11 @@ export class Logger {
     if (!this.#shouldEmit(level)) {
       return
     }
-    const record: LogRecord = source === undefined ? { level, message } : { level, message, source }
+    const safeMessage = sanitizeLogTextForClient(message)
+    const record: LogRecord =
+      source === undefined
+        ? { level, message: safeMessage }
+        : { level, message: safeMessage, source }
     try {
       const result = this.#sink.write(record)
       if (result != null && typeof (result as Promise<void>).then === 'function') {

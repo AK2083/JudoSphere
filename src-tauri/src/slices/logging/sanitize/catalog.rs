@@ -1,4 +1,4 @@
-//! English log-label synonym catalog for redact rules.
+//! Log-label synonym catalog for redact rules (English + German labels in JSON).
 //!
 //! Single source: repo `config/log-redact.json`. Text labeled-key regexes and
 //! JSON sensitive-key checks both derive from this file — do not duplicate lists
@@ -133,6 +133,16 @@ mod tests {
         assert!(cat.is_sensitive_key("email"));
         assert!(!cat.is_sensitive_key("level"));
         assert!(!cat.is_sensitive_key("message"));
+    }
+
+    #[test]
+    fn catalog_loads_german_label_synonyms() {
+        let cat = catalog();
+        assert!(cat.is_sensitive_key("passwort"));
+        assert!(cat.is_sensitive_key("telefonnummer"));
+        assert!(cat.is_sensitive_key("geburtsdatum"));
+        assert!(cat.is_sensitive_key("vorname"));
+        assert!(cat.is_sensitive_key("e-mail"));
     }
 
     #[test]

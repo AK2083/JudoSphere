@@ -5,7 +5,10 @@ export default {
   kindBug: 'Bug / error',
   kindFeatureRequest: 'Feature request',
   notesLabel: 'Your notes',
-  notesHelp: 'Briefly what happened and what you were doing when the problem appeared.',
+  notesHelp:
+    'Briefly what happened and what you were doing when the problem appeared. Avoid names, email addresses, or phone numbers in this field.',
+  notesPrivacyWarning:
+    'This note looks like it may contain an email address. Consider removing personal contact details.',
   notesPlaceholder: 'I was assigning mats when…',
   notesCount: '{current} / {max}',
   titleLabel: 'Short title',

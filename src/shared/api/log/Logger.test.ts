@@ -89,6 +89,14 @@ describe('TauriSink', () => {
 })
 
 describe('Logger', () => {
+  it('redacts likely PII before the sink receives the record', () => {
+    const writes: LogRecord[] = []
+    const logger = new Logger(recordingSink(writes), 'info')
+    logger.info('contact ada@test.example please')
+    expect(writes[0]?.message).not.toContain('ada@test.example')
+    expect(writes[0]?.message).toContain('[REDACTED]')
+  })
+
   it('emits through the sink for allowed levels and exposes getters', () => {
     const writes: LogRecord[] = []
     const logger = new Logger(recordingSink(writes), 'info')

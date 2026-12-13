@@ -113,6 +113,13 @@ Shared pure helpers (Vitest / Deno alignment): `validateReportWireBody`, `serial
 
 Local stub: `supabase/functions/report-intake`.
 
+## Local SQLite retention (operator)
+
+- The Tauri host keeps offline `error_events` and `feedback_drafts` in the app SQLite file until they age out or are uploaded/discarded.
+- On startup, rows older than **90 days** (`LOCAL_ERROR_DATA_RETENTION_DAYS` in `src-tauri/src/slices/error_report/retention.rs`) are purged: `error_events` by `occurred_at`, `feedback_drafts` by `updated_at`.
+- This complements rolling **host log file** rotation (`src-tauri/src/slices/logging/config.rs`); it is not a substitute for minimizing typed PII in feedback notes.
+- Purge counts are not shown in the hall UI; operators who need long-term crash history rely on successful uploads to the Edge intake tables.
+
 ## Idempotency
 
 Retries must reuse the same `event_id` (draft UUID). For bugs, also reuse `fingerprint` so the server can fold duplicates instead of creating spam rows/issues. The host may POST the same prepared payload again safely. Cloud intake stores `event_id` as Postgres `uuid`.

@@ -2,6 +2,7 @@
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+use crate::slices::logging::{sanitize_log_text, sanitize_structured_extract};
 use crate::slices::ipc_limits::{
     require_max_bytes, require_optional_max_bytes, MAX_ERROR_CONTEXT_JSON_BYTES,
     MAX_ERROR_MESSAGE_BYTES, MAX_ERROR_SOURCE_BYTES, MAX_FEEDBACK_DESCRIPTION_BYTES,
@@ -62,6 +63,12 @@ pub fn insert_error_event(conn: &Connection, event: &NewErrorEvent) -> Result<()
     require_non_empty("message", &event.message)?;
     require_new_error_event_limits(event)?;
 
+    let message = sanitize_log_text(&event.message);
+    let context_json = event
+        .context_json
+        .as_deref()
+        .map(sanitize_structured_extract);
+
     match &event.occurred_at {
         Some(occurred_at) => {
             require_non_empty("occurred_at", occurred_at)?;
@@ -73,8 +80,8 @@ pub fn insert_error_event(conn: &Connection, event: &NewErrorEvent) -> Result<()
                     event.id,
                     event.fingerprint,
                     event.source,
-                    event.message,
-                    event.context_json,
+                    message,
+                    context_json,
                     occurred_at
                 ],
             )
@@ -89,8 +96,8 @@ pub fn insert_error_event(conn: &Connection, event: &NewErrorEvent) -> Result<()
                     event.id,
                     event.fingerprint,
                     event.source,
-                    event.message,
-                    event.context_json
+                    message,
+                    context_json
                 ],
             )
             .map_err(|error| error.to_string())?;
@@ -569,6 +576,29 @@ mod tests {
         let listed = list_error_events_by_fingerprint(&conn, "fp-a").unwrap();
         assert_eq!(listed.len(), 2);
         assert!(get_error_event(&conn, "missing").unwrap().is_none());
+    }
+
+    #[test]
+    fn insert_error_event_sanitizes_message_and_context() {
+        let conn = open_db();
+        insert_error_event(
+            &conn,
+            &NewErrorEvent {
+                id: "evt-pii".into(),
+                fingerprint: "fp".into(),
+                source: "ui".into(),
+                message: "failed for ada@test.example tel +49 170 1234567".into(),
+                context_json: Some(r#"{"email":"secret@club.test","note":"ok"}"#.into()),
+                occurred_at: None,
+            },
+        )
+        .unwrap();
+        let loaded = get_error_event(&conn, "evt-pii").unwrap().unwrap();
+        assert!(!loaded.message.contains("ada@test.example"));
+        assert!(!loaded.message.contains("170 1234567"));
+        let ctx = loaded.context_json.unwrap();
+        assert!(!ctx.contains("secret@club.test"));
+        assert!(ctx.contains("[REDACTED]"));
     }
 
     #[test]

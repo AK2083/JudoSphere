@@ -1,8 +1,7 @@
 //! Central host-side sanitize/redact for log text and structured extracts.
 //!
 //! Display and export/attach paths must call these functions — do not reimplement
-//! redaction rules in Vue. Log field labels are English-only (host logs stay EN);
-//! synonyms live in `config/log-redact.json` via [`catalog`].
+//! redaction rules in Vue. Label synonyms (EN + DE) live in `config/log-redact.json` via [`catalog`].
 
 mod catalog;
 
@@ -27,6 +26,21 @@ static JWT: LazyLock<Regex> = LazyLock::new(|| {
 /// Bare email addresses in log lines (shape-based, not a label synonym).
 static EMAIL_SHAPE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b").expect("email shape regex")
+});
+
+/// Conservative phone-like digit runs (unlabeled), e.g. `+49 170 1234567`.
+static PHONE_SHAPE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?x)
+        (?:^|[^\d])
+        (\+?\d[\d\s()./\-]{7,}\d)
+        (?:[^\d]|$)
+    ")
+    .expect("phone shape regex")
+});
+
+/// ISO calendar dates (unlabeled DOB-shaped values), e.g. `1990-05-01`.
+static ISO_DATE_SHAPE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(19|20)\d{2}-\d{2}-\d{2}\b").expect("iso date shape regex")
 });
 
 /// Replace a labeled `key[:=]value` match, preserving quote style when present.
@@ -58,7 +72,15 @@ pub fn sanitize_log_text(input: &str) -> String {
     out = redact_labeled(&cat.labeled_email, &out);
     out = EMAIL_SHAPE.replace_all(&out, REDACTED).into_owned();
     out = redact_labeled(&cat.labeled_phone, &out);
+    out = PHONE_SHAPE
+        .replace_all(&out, |caps: &regex::Captures| {
+            let full = caps.get(0).map(|m| m.as_str()).unwrap_or("");
+            let phone = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+            full.replace(phone, REDACTED)
+        })
+        .into_owned();
     out = redact_labeled(&cat.labeled_dob, &out);
+    out = ISO_DATE_SHAPE.replace_all(&out, REDACTED).into_owned();
     out
 }
 
@@ -200,5 +222,27 @@ mod tests {
         assert!(out.contains("secret=\"[REDACTED]\""));
         assert!(out.contains("token='[REDACTED]'"));
         assert!(out.contains("pin=[REDACTED]"));
+    }
+
+    #[test]
+    fn redacts_german_labeled_pii_keys() {
+        let input =
+            "E-Mail=ada@club.test Telefon=+49 170 999 Name=Max Mustermann Geburtsdatum=1990-05-01";
+        let out = sanitize_log_text(input);
+        assert!(!out.contains("ada@club.test"));
+        assert!(!out.contains("170 999"));
+        assert!(!out.contains("Max Mustermann"));
+        assert!(!out.contains("1990-05-01"));
+        assert!(out.contains(REDACTED));
+    }
+
+    #[test]
+    fn redacts_unlabeled_phone_and_iso_date_shapes() {
+        let input = "callback failed for +49 170 1234567 on 1990-05-01 mat-2";
+        let out = sanitize_log_text(input);
+        assert!(!out.contains("170 1234567"));
+        assert!(!out.contains("1990-05-01"));
+        assert!(out.contains("mat-2"));
+        assert!(out.contains(REDACTED));
     }
 }
