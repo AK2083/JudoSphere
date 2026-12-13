@@ -42,6 +42,26 @@ mod tests {
     }
 
     #[test]
+    fn forward_ui_log_redacts_secrets_before_durable_write() {
+        assert!(forward_ui_log(
+            "error".into(),
+            "submit failed password=hall-secret".into(),
+            Some("Form.vue".into())
+        )
+        .is_ok());
+        // Sanitization is asserted on the intake record helper; this covers the
+        // command → intake path without panicking on catalog-shaped secrets.
+        let record = ForwardedUiLogRecord::new(
+            log::Level::Error,
+            "submit failed password=hall-secret",
+            Some("Form.vue".into()),
+        );
+        let sanitized = record.sanitized_display_message();
+        assert!(!sanitized.contains("hall-secret"));
+        assert!(sanitized.contains(REDACTED));
+    }
+
+    #[test]
     fn forward_ui_log_rejects_unknown_level() {
         let err = forward_ui_log("loud".into(), "x".into(), None).unwrap_err();
         assert!(err.contains("unknown log level"));

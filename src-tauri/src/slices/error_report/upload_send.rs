@@ -170,10 +170,22 @@ impl ReportUploadTransport for UreqReportUploadTransport {
         let status = response.status();
         let body = response.into_string().unwrap_or_default();
         if !(200..300).contains(&status) {
-            return Err(format!("report intake HTTP {status}: {body}"));
+            return Err(ipc_error_for_non_success_http(status, &body));
         }
         Ok(ReportUploadHttpResponse { status, body })
     }
+}
+
+/// IPC-safe error for non-2xx intake responses: status only to callers.
+///
+/// A redacted body is written to the durable host log for diagnosis.
+pub(crate) fn ipc_error_for_non_success_http(status: u16, body: &str) -> String {
+    let redacted = crate::slices::logging::sanitize_structured_extract(body);
+    crate::slices::logging::HostLogger::warn(
+        crate::slices::logging::HOST_TARGET,
+        &format!("report intake HTTP {status}: {redacted}"),
+    );
+    format!("report intake HTTP {status}")
 }
 
 /// Sends one prepared payload when the gate allows it.
@@ -308,13 +320,15 @@ mod tests {
             if self.fail {
                 return Err("transport failed".into());
             }
-            Ok(ReportUploadHttpResponse {
-                status: self.response_status,
-                body: self
-                    .response_body
-                    .clone()
-                    .unwrap_or_else(sample_host_cache_body),
-            })
+            let status = self.response_status;
+            let body = self
+                .response_body
+                .clone()
+                .unwrap_or_else(sample_host_cache_body);
+            if !(200..300).contains(&status) {
+                return Err(ipc_error_for_non_success_http(status, &body));
+            }
+            Ok(ReportUploadHttpResponse { status, body })
         }
     }
 
@@ -550,6 +564,37 @@ mod tests {
         assert!(!resolve_online_gate(&transport, "http://127.0.0.1:1", Some(true)));
         assert!(resolve_online_gate(&transport, "http://127.0.0.1:1", Some(false)));
         assert!(resolve_online_gate(&transport, "http://127.0.0.1:1", None));
+    }
+
+    #[test]
+    fn non_success_http_returns_status_only_to_ipc() {
+        let secret_body =
+            r#"{"error":"unauthorized","password":"hall-secret","detail":"token=leak.me"}"#;
+        let transport = FakeTransport {
+            online: true,
+            response_status: 401,
+            response_body: Some(secret_body.into()),
+            ..FakeTransport::default()
+        };
+        let err = send_report_upload_payload(
+            &sample_payload(),
+            &sample_config(),
+            &ReportUploadGate {
+                explicit_send: true,
+                online: true,
+            },
+            &transport,
+        )
+        .unwrap_err();
+
+        assert_eq!(err, "report intake HTTP 401");
+        assert!(!err.contains("hall-secret"));
+        assert!(!err.contains("leak.me"));
+        assert!(!err.contains(secret_body));
+
+        let ipc_only = ipc_error_for_non_success_http(503, secret_body);
+        assert_eq!(ipc_only, "report intake HTTP 503");
+        assert!(!ipc_only.contains("hall-secret"));
     }
 
     #[test]

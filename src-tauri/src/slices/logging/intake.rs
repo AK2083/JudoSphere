@@ -6,6 +6,7 @@ use log::Level;
 
 use super::facade::{HostLogger, HOST_UI_TARGET};
 use super::levels::parse_level as parse_configured_level;
+use super::sanitize::sanitize_structured_extract;
 
 /// A log record forwarded from the host UI (no cloud; local host only).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,11 +39,22 @@ impl ForwardedUiLogRecord {
             _ => self.message.clone(),
         }
     }
+
+    /// Durable-trail text: same sanitize engine as export / feedback attach.
+    pub fn sanitized_display_message(&self) -> String {
+        sanitize_structured_extract(&self.display_message())
+    }
 }
 
 /// Accept a forwarded host-UI record into the durable host log (offline file trail).
+///
+/// Secrets and catalog PII are redacted before the rolling file write.
 pub fn accept_forwarded_ui_record(record: &ForwardedUiLogRecord) {
-    HostLogger::log(record.level, HOST_UI_TARGET, &record.display_message());
+    HostLogger::log(
+        record.level,
+        HOST_UI_TARGET,
+        &record.sanitized_display_message(),
+    );
 }
 
 #[cfg(test)]
@@ -82,5 +94,37 @@ mod tests {
         let record = ForwardedUiLogRecord::new(Level::Error, "ui failure", Some("main".into()));
         accept_forwarded_ui_record(&record);
         accept_forwarded_ui_record(&ForwardedUiLogRecord::new(Level::Debug, "noise", None));
+    }
+
+    #[test]
+    fn sanitized_display_message_redacts_catalog_secrets_on_forward_path() {
+        use super::super::sanitize::REDACTED;
+
+        let record = ForwardedUiLogRecord::new(
+            Level::Error,
+            "login failed password=hall-secret token=leak.me",
+            Some("Auth.vue".into()),
+        );
+        let out = record.sanitized_display_message();
+        assert!(out.starts_with("[Auth.vue] "));
+        assert!(!out.contains("hall-secret"));
+        assert!(!out.contains("leak.me"));
+        assert!(out.contains(REDACTED));
+        accept_forwarded_ui_record(&record);
+    }
+
+    #[test]
+    fn sanitized_display_message_redacts_json_secret_keys() {
+        use super::super::sanitize::REDACTED;
+
+        let record = ForwardedUiLogRecord::new(
+            Level::Warn,
+            r#"{"password":"hall-secret","note":"mat-1"}"#,
+            None,
+        );
+        let out = record.sanitized_display_message();
+        assert!(!out.contains("hall-secret"));
+        assert!(out.contains(REDACTED));
+        assert!(out.contains("mat-1"));
     }
 }
