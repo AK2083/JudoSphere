@@ -1978,6 +1978,7 @@ dependencies = [
 name = "judosphere"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "log",
  "regex",
  "rusqlite",

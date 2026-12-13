@@ -1,12 +1,16 @@
 /**
- * In-memory burst gate for GitHub **issue creation** only (Feature #138 / Task #164).
- * Comment updates on mapped issues are not counted. Mirrors shared evaluateGitHubIssueCreateRateGate.
+ * Burst gate for GitHub **issue creation** only (Feature #138 / Task #164).
+ * Comment updates on mapped issues are not counted. Persists in `report_intake_rate_limit_buckets`.
+ * Mirrors shared evaluateGitHubIssueCreateRateGate.
  */
 
+import {
+  GITHUB_ISSUE_CREATE_RATE_BUCKET_KEY,
+  loadRateLimitTimestamps,
+  saveRateLimitTimestamps
+} from './rateLimitStore.ts'
 import type { GitHubIssueCreateRateGateDecision } from './types.ts'
 import { GITHUB_ISSUE_CREATE_RATE_MAX, GITHUB_ISSUE_CREATE_RATE_WINDOW_MS } from './types.ts'
-
-let createHits: number[] = []
 
 /** Pure sliding-window evaluation (shared twin). */
 export function evaluateGitHubIssueCreateRateGate(
@@ -36,20 +40,16 @@ export function evaluateGitHubIssueCreateRateGate(
 }
 
 /**
- * Applies the in-memory create burst gate (global across fingerprints).
+ * Applies the create burst gate (global across fingerprints; DB-backed).
  *
  * @param nowMs - Current time in ms
  * @returns Rate-gate decision for issue **creation**
  */
-export function applyGitHubIssueCreateRateGate(
+export async function applyGitHubIssueCreateRateGate(
   nowMs: number = Date.now()
-): GitHubIssueCreateRateGateDecision {
-  const decision = evaluateGitHubIssueCreateRateGate(createHits, nowMs)
-  createHits = decision.timestamps
+): Promise<GitHubIssueCreateRateGateDecision> {
+  const prior = await loadRateLimitTimestamps(GITHUB_ISSUE_CREATE_RATE_BUCKET_KEY)
+  const decision = evaluateGitHubIssueCreateRateGate(prior, nowMs)
+  await saveRateLimitTimestamps(GITHUB_ISSUE_CREATE_RATE_BUCKET_KEY, decision.timestamps)
   return decision
-}
-
-/** Test helper: clears in-memory create timestamps. */
-export function resetGitHubIssueCreateRateGateForTests(): void {
-  createHits = []
 }

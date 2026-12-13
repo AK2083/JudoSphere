@@ -18,6 +18,7 @@ declare module 'jsr:@supabase/supabase-js@2' {
     eq(column: string, value: string): FilterBuilder<T>
     maybeSingle(): Promise<QueryResult<T>>
     insert(row: T): Promise<QueryResult<null>>
+    upsert(row: T | Partial<T>): Promise<QueryResult<null>>
     update(row: Partial<T>): FilterBuilder<T>
   }
 

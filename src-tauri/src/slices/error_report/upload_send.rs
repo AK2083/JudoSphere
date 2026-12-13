@@ -269,13 +269,36 @@ fn reject_forbidden_secret(value: &str) -> Result<(), String> {
     if lower.contains("service_role")
         || value.starts_with("ghp_")
         || value.starts_with("github_pat_")
+        || value.starts_with("sb_secret_")
     {
         return Err(
-            "service_role and GitHub tokens must not be used for report upload (anon key only)"
+            "report upload accepts anon / publishable keys only (never service_role, sb_secret_, or GitHub tokens)"
                 .into(),
         );
     }
+    if let Some(role) = supabase_jwt_role_claim(value) {
+        if role != "anon" {
+            return Err(format!(
+                "Supabase JWT role must be anon for report upload (got {role})"
+            ));
+        }
+    }
     Ok(())
+}
+
+/// Reads the `role` claim from a JWT-shaped Supabase key without signature verification.
+fn supabase_jwt_role_claim(token: &str) -> Option<String> {
+    use base64::Engine;
+
+    let payload_b64 = token.split('.').nth(1)?;
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(payload_b64)
+        .ok()?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    value
+        .get("role")
+        .and_then(|role| role.as_str())
+        .map(str::to_string)
 }
 
 fn require_non_empty(field: &str, value: &str) -> Result<(), String> {
@@ -544,8 +567,26 @@ mod tests {
                 .contains("service_role")
         );
         assert!(
+            ReportUploadEndpointConfig::new(
+                "http://localhost/functions/v1/x",
+                "sb_secret_deadbeef"
+            )
+            .unwrap_err()
+            .contains("sb_secret_")
+        );
+        assert!(
             ReportUploadEndpointConfig::new("http://localhost/functions/v1/x", "ghp_notallowed")
                 .is_err()
+        );
+        let service_role_jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.sig";
+        assert!(
+            ReportUploadEndpointConfig::new("http://localhost/functions/v1/x", service_role_jwt)
+                .unwrap_err()
+                .contains("role must be anon")
+        );
+        let anon_jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.sig";
+        assert!(
+            ReportUploadEndpointConfig::new("http://localhost/functions/v1/x", anon_jwt).is_ok()
         );
         assert!(
             ReportUploadEndpointConfig::from_supabase_base("http://127.0.0.1:54321", "anon-ok")
