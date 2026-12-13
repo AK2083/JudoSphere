@@ -93,7 +93,9 @@ export async function saveRateLimitTimestamps(
     hit_timestamps_ms: [...timestamps],
     updated_at: new Date().toISOString()
   }
-  const { error } = await supabase.from<RateLimitUpsertRow>(REPORT_INTAKE_RATE_LIMIT_TABLE).upsert(row)
+  const { error } = await supabase
+    .from<RateLimitUpsertRow>(REPORT_INTAKE_RATE_LIMIT_TABLE)
+    .upsert(row)
 
   if (error) {
     console.error(
