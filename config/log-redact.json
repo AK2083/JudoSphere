@@ -4,7 +4,9 @@
     "secret": [
       "password",
       "passwd",
+      "passwort",
       "secret",
+      "geheimnis",
       "token",
       "api_key",
       "api-key",
@@ -23,23 +25,47 @@
     "name": [
       "full_name",
       "full-name",
+      "voller_name",
+      "voller-name",
       "first_name",
       "first-name",
+      "vorname",
       "last_name",
       "last-name",
+      "nachname",
       "member_name",
       "member-name",
       "competitor_name",
       "competitor-name",
       "competitor",
       "member",
+      "teilnehmer",
       "athlete",
+      "sportler",
       "judoka",
       "name"
     ],
-    "phone": ["phone", "mobile", "tel"],
-    "dob": ["birth_date", "birth-date", "birthdate", "date_of_birth", "date-of-birth", "dob"],
-    "email": ["email"]
+    "phone": [
+      "phone",
+      "mobile",
+      "tel",
+      "telefon",
+      "telefonnummer",
+      "handy",
+      "mobilnummer",
+      "mobil"
+    ],
+    "dob": [
+      "birth_date",
+      "birth-date",
+      "birthdate",
+      "date_of_birth",
+      "date-of-birth",
+      "dob",
+      "geburtsdatum",
+      "geburtstag"
+    ],
+    "email": ["email", "e-mail", "e_mail", "mail"]
   },
   "jsonOnlyKeys": ["authorization"]
 }

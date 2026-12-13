@@ -3,6 +3,7 @@ import { computed, getCurrentInstance, ref, toRef } from 'vue'
 import { PaperAirplaneIcon, PaperClipIcon } from '@heroicons/vue/24/outline'
 
 import { type FeedbackDraftKind, type KnownFingerprintStatus, useTranslation } from '@shared/api'
+import { logTextLikelyContainsEmail } from '@shared/lib/logRedact/sanitizeLogTextForClient'
 
 import translationKeys from '../i18n/keys'
 import { formatAttachedExcerptPreview } from '../model/formatAttachedExcerptPreview'
@@ -101,6 +102,10 @@ const notesCountLabel = computed(() =>
     current: notes.value.length,
     max: notesMaxLength
   })
+)
+
+const showNotesPrivacyWarning = computed(
+  () => kind.value === 'bug' && logTextLikelyContainsEmail(notes.value)
 )
 
 const attachmentMessage = computed(() => {
@@ -264,6 +269,14 @@ function onSubmit(): void {
           <p id="feedback-form-notes-help" class="feedback-form__help">
             {{ t(translationKeys.notesHelp) }}
           </p>
+          <p
+            v-if="showNotesPrivacyWarning"
+            id="feedback-form-notes-privacy"
+            class="feedback-form__help feedback-form__help--caution"
+            data-testid="feedback-form-notes-privacy"
+          >
+            {{ t(translationKeys.notesPrivacyWarning) }}
+          </p>
           <textarea
             id="feedback-form-notes"
             ref="notesField"
@@ -272,7 +285,11 @@ function onSubmit(): void {
             :value="notes"
             :maxlength="notesMaxLength"
             :placeholder="t(translationKeys.notesPlaceholder)"
-            aria-describedby="feedback-form-notes-help feedback-form-notes-count"
+            :aria-describedby="
+              showNotesPrivacyWarning
+                ? 'feedback-form-notes-help feedback-form-notes-privacy feedback-form-notes-count'
+                : 'feedback-form-notes-help feedback-form-notes-count'
+            "
             @input="onNotesInput"
             @mousedown="onNotesMouseDown"
             @contextmenu="onNotesContextMenu"

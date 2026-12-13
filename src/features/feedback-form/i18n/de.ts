@@ -6,7 +6,10 @@ export default {
   kindBug: 'Bug / Fehler',
   kindFeatureRequest: 'Feature-Wunsch',
   notesLabel: 'Ihre Notizen',
-  notesHelp: 'Kurz, was passiert ist und was Sie getan haben, als das Problem auftrat.',
+  notesHelp:
+    'Kurz, was passiert ist und was Sie getan haben, als das Problem auftrat. Bitte keine Namen, E-Mail-Adressen oder Telefonnummern eintragen.',
+  notesPrivacyWarning:
+    'Der Text könnte eine E-Mail-Adresse enthalten. Bitte persönliche Kontaktdaten entfernen.',
   notesPlaceholder: 'Ich habe gerade Matten zugewiesen, als…',
   notesCount: '{current} / {max}',
   titleLabel: 'Kurztitel',

@@ -9,6 +9,7 @@ const translationKeys = {
   kindFeatureRequest: 'feedbackForm.kindFeatureRequest',
   notesLabel: 'feedbackForm.notesLabel',
   notesHelp: 'feedbackForm.notesHelp',
+  notesPrivacyWarning: 'feedbackForm.notesPrivacyWarning',
   notesPlaceholder: 'feedbackForm.notesPlaceholder',
   notesCount: 'feedbackForm.notesCount',
   titleLabel: 'feedbackForm.titleLabel',
