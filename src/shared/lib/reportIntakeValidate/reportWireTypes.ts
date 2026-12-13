@@ -11,6 +11,18 @@ export const REPORT_WIRE_CONTRACT_VERSION_CURRENT = 2
 /** SHA-256 hex digest length produced by the host fingerprint helper. */
 export const REPORT_WIRE_FINGERPRINT_HEX_LENGTH = 64
 
+/** Max `user_notes` characters (matches UI `FEEDBACK_NOTES_MAX_LENGTH`). */
+export const REPORT_WIRE_USER_NOTES_MAX_CHARS = 1000
+
+/** Max feature `title` characters (matches UI `FEEDBACK_FEATURE_TEXT_MAX_LENGTH`). */
+export const REPORT_WIRE_TITLE_MAX_CHARS = 500
+
+/** Max feature `description` characters (matches UI `FEEDBACK_FEATURE_TEXT_MAX_LENGTH`). */
+export const REPORT_WIRE_DESCRIPTION_MAX_CHARS = 500
+
+/** Max `log_excerpt` characters (matches host `MAX_FEEDBACK_LOG_EXCERPT_BYTES` for ASCII). */
+export const REPORT_WIRE_LOG_EXCERPT_MAX_CHARS = 512 * 1024
+
 /** Stable intake kinds on the shared upload pipe (`bug` | `feature_request`). */
 export const REPORT_WIRE_KINDS = ['bug', 'feature_request'] as const
 

@@ -32,6 +32,44 @@ const labeledEmail = labeledRegex(logRedact.labels.email, LABELED_VALUE_GENERIC)
 const labeledPhone = labeledRegex(logRedact.labels.phone, LABELED_VALUE_PHONE)
 const labeledDob = labeledRegex(logRedact.labels.dob, LABELED_VALUE_GENERIC)
 
+function normalizeSensitiveKey(raw: string): string {
+  return raw.trim().toLowerCase().replace(/-/g, '_')
+}
+
+const sensitiveJsonKeys = new Set(
+  [
+    ...logRedact.labels.secret,
+    ...logRedact.labels.name,
+    ...logRedact.labels.phone,
+    ...logRedact.labels.dob,
+    ...logRedact.labels.email,
+    ...logRedact.jsonOnlyKeys
+  ].map(normalizeSensitiveKey)
+)
+
+function isSensitiveJsonKey(key: string): boolean {
+  return sensitiveJsonKeys.has(normalizeSensitiveKey(key))
+}
+
+type Jsonish = string | number | boolean | null | Jsonish[] | { [key: string]: Jsonish }
+
+function sanitizeJsonValue(value: Jsonish): Jsonish {
+  if (Array.isArray(value)) {
+    return value.map(sanitizeJsonValue)
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: { [key: string]: Jsonish } = {}
+    for (const [key, child] of Object.entries(value)) {
+      out[key] = isSensitiveJsonKey(key) ? REDACTED : sanitizeJsonValue(child)
+    }
+    return out
+  }
+  if (typeof value === 'string') {
+    return sanitizeLogTextForClient(value)
+  }
+  return value
+}
+
 function replaceLabeled(input: string, pattern: RegExp): string {
   return input.replace(
     pattern,
@@ -74,4 +112,17 @@ export function sanitizeLogTextForClient(input: string): string {
 export function logTextLikelyContainsEmail(text: string): boolean {
   EMAIL_SHAPE.lastIndex = 0
   return EMAIL_SHAPE.test(text)
+}
+
+/**
+ * Sanitize a structured extract: JSON when parseable, otherwise plain text rules.
+ * @param raw - Host log excerpt or similar payload.
+ * @returns Redacted JSON string or redacted plain text.
+ */
+export function sanitizeStructuredExtractForClient(raw: string): string {
+  try {
+    return JSON.stringify(sanitizeJsonValue(JSON.parse(raw) as Jsonish))
+  } catch {
+    return sanitizeLogTextForClient(raw)
+  }
 }

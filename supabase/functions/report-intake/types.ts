@@ -9,6 +9,10 @@ export type JsonValue = JsonPrimitive | JsonValue[] | JsonObject
 export const REPORT_WIRE_CONTRACT_VERSION_MIN = 1
 export const REPORT_WIRE_CONTRACT_VERSION_CURRENT = 2
 export const REPORT_WIRE_FINGERPRINT_HEX_LENGTH = 64
+export const REPORT_WIRE_USER_NOTES_MAX_CHARS = 1000
+export const REPORT_WIRE_TITLE_MAX_CHARS = 500
+export const REPORT_WIRE_DESCRIPTION_MAX_CHARS = 500
+export const REPORT_WIRE_LOG_EXCERPT_MAX_CHARS = 512 * 1024
 
 export const REPORT_WIRE_KINDS = ['bug', 'feature_request'] as const
 export type ReportWireKind = (typeof REPORT_WIRE_KINDS)[number]

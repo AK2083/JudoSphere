@@ -30,6 +30,14 @@ describe('buildGitHubIssueUpdateComment', () => {
     expect(body).not.toContain('{"lines":["boom"]}')
   })
 
+  it('redacts likely PII in notes', () => {
+    const body = buildGitHubIssueUpdateComment(
+      { ...PAYLOAD, user_notes: 'contact ada@club.test' },
+      3
+    )
+    expect(body).not.toContain('ada@club.test')
+  })
+
   it('handles missing and long notes', () => {
     const withoutNotes = { ...PAYLOAD }
     delete withoutNotes.user_notes

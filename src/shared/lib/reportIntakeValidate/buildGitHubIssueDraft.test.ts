@@ -42,6 +42,17 @@ describe('buildGitHubIssueDraft', () => {
     expect(draft.body).not.toMatch(/ghp_|github_pat_|service_role/i)
   })
 
+  it('redacts organizer notes and labeled secrets in excerpts before GitHub body', () => {
+    const draft = buildGitHubIssueDraft({
+      ...PAYLOAD,
+      user_notes: 'reach ada@club.test if needed',
+      log_excerpt: '{"token":"abc","lines":["boom"]}'
+    })
+    expect(draft.body).not.toContain('ada@club.test')
+    expect(draft.body).not.toContain('"abc"')
+    expect(draft.body).toContain('[REDACTED]')
+  })
+
   it('sets High severity for explicit crash report_kind', () => {
     const draft = buildGitHubIssueDraft({ ...PAYLOAD, report_kind: 'crash' })
     expect(draft.severity).toBe('High')

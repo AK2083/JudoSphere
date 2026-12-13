@@ -11,6 +11,7 @@ import {
   decideGitHubFeatureIssueMapping,
   eventFieldsAfterGitHubFeatureIssueCreate
 } from './attachGitHubFeatureIssue.ts'
+import { sanitizeLogText } from './sanitize.ts'
 import { createFeatureGitHubIssue } from './createFeatureIssue.ts'
 import { readGitHubGateConfigFromEnv } from './githubClient.ts'
 import { applyGitHubIssueCreateRateGate } from './issueCreateRateGate.ts'
@@ -57,9 +58,9 @@ function buildFeatureRequestEventInsert(
     contract_version: payload.contract_version,
     log_excerpt: '{}',
     app_version: payload.app_version,
-    user_notes: payload.user_notes ?? null,
-    title: payload.title,
-    description: payload.description,
+    user_notes: payload.user_notes === undefined ? null : sanitizeLogText(payload.user_notes),
+    title: sanitizeLogText(payload.title),
+    description: sanitizeLogText(payload.description),
     remote_ref: null
   }
 }

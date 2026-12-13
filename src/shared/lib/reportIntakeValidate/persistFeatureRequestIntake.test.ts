@@ -55,6 +55,18 @@ describe('buildFeatureRequestEventInsert', () => {
     }
     expect(buildFeatureRequestEventInsert(minimal).user_notes).toBeNull()
   })
+
+  it('redacts labeled PII in title, description, and notes', () => {
+    const row = buildFeatureRequestEventInsert({
+      ...PAYLOAD,
+      title: 'email=ada@club.test',
+      description: 'token=secret',
+      user_notes: 'phone=+49 170 1234567'
+    })
+    expect(row.title).not.toContain('ada@club.test')
+    expect(row.description).not.toContain('secret')
+    expect(row.user_notes).not.toContain('170 1234567')
+  })
 })
 
 describe('featureRequestHostCacheSuccess', () => {

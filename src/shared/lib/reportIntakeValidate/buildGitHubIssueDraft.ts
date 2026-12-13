@@ -5,6 +5,11 @@
  * `event_id` stays in the intake DB for idempotency and is not mirrored into the issue.
  */
 
+import {
+  sanitizeLogTextForClient,
+  sanitizeStructuredExtractForClient
+} from '@shared/lib/logRedact/sanitizeLogTextForClient'
+
 import { type GitHubIssueSeverity, resolveGitHubIssueSeverity } from './gitHubIssueSeverity'
 import type { ReportWireBugPayload } from './reportWireTypes'
 
@@ -42,7 +47,7 @@ export function buildGitHubIssueDraft(payload: ReportWireBugPayload): GitHubIssu
   const prefix = payload.fingerprint.slice(0, GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN)
   const title = `Bug: user report ${prefix}`
 
-  const notesRaw = payload.user_notes?.trim() ?? ''
+  const notesRaw = sanitizeLogTextForClient(payload.user_notes?.trim() ?? '')
   const actualBehavior =
     notesRaw.length === 0
       ? '_No organizer notes provided. See Screenshots / Logs for the sanitized host excerpt._'
@@ -51,7 +56,10 @@ export function buildGitHubIssueDraft(payload: ReportWireBugPayload): GitHubIssu
           return cut.truncated ? `${cut.text}… _(truncated)_` : cut.text
         })()
 
-  const excerptCut = truncate(payload.log_excerpt, GITHUB_ISSUE_EXCERPT_MAX_CHARS)
+  const excerptCut = truncate(
+    sanitizeStructuredExtractForClient(payload.log_excerpt),
+    GITHUB_ISSUE_EXCERPT_MAX_CHARS
+  )
   const excerptBlock = excerptCut.truncated
     ? `${excerptCut.text}…\n\n_(sanitized host excerpt truncated)_`
     : excerptCut.text

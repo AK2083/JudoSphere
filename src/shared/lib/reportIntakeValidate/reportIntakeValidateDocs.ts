@@ -110,6 +110,9 @@ export const REPORT_INTAKE_VALIDATE_SHARED_PATHS = [
   'src/shared/lib/reportIntakeValidate/serializeReportWire.ts'
 ] as const
 
+/** Repo-relative path to the Deno redact twin. */
+export const REPORT_INTAKE_SANITIZE_DENO_PATH = 'supabase/functions/report-intake/sanitize.ts'
+
 /** One Deno-source alignment finding. */
 export type ReportIntakeValidateDocsIssue = {
   code: string

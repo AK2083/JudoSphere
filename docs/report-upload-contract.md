@@ -31,7 +31,7 @@ Posted to the Edge Function body. Current host-stamped `contract_version` is **`
 | `event_id`         | string | yes      | UUID string = local feedback draft id (`crypto.randomUUID()` on host) |
 | `app_version`      | string | yes      | Host SemVer (`CARGO_PKG_VERSION` / package alignment)                 |
 | `kind`             | string | no\*     | `bug` \| `feature_request`. Omitted → `bug`.                          |
-| `user_notes`       | string | no       | Omitted when blank                                                    |
+| `user_notes`       | string | no       | Omitted when blank; max **1000** characters (UI notes cap)            |
 
 \*Required in spirit for new host payloads; omitted only for backward-compatible v1 bug uploads.
 
@@ -43,7 +43,7 @@ Fingerprint fold fields stay required. Optional `report_kind` still drives Bug s
 | ------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `fingerprint` | string | yes      | Stable host SHA-256 hex digest (no PII)                                                                                                                                                                      |
 | `occurrence`  | number | yes      | `>= 1`; from local fingerprint gate when present                                                                                                                                                             |
-| `log_excerpt` | string | yes      | Compact JSON log extract; host must sanitize before send (or `{}`)                                                                                                                                           |
+| `log_excerpt` | string | yes      | Compact JSON log extract; host must sanitize before send (or `{}`). Edge **re-scrubs** with the redact catalog before persist/GitHub. Max **524288** characters.                                             |
 | `report_kind` | string | no       | `crash` \| `error` \| `feedback`. When omitted, the GitHub gate infers from `log_excerpt` (crash signals → High, recovered errors → Medium, empty/`{}` → Low). Occurrence count does **not** raise severity. |
 
 Example (bug):
@@ -68,11 +68,11 @@ Fingerprint / occurrence / log excerpt are **optional** (usually omitted). Featu
 
 | Field         | Type   | Required | Notes                                          |
 | ------------- | ------ | -------- | ---------------------------------------------- |
-| `title`       | string | yes      | Short title / summary                          |
-| `description` | string | yes      | Free-text description (wish / why / context)   |
+| `title`       | string | yes      | Short title / summary; max **500** characters  |
+| `description` | string | yes      | Free-text description; max **500** characters  |
 | `fingerprint` | string | no       | If present, must be a valid 64-char hex digest |
 | `occurrence`  | number | no       | If present, integer `>= 1`                     |
-| `log_excerpt` | string | no       | If present, must be a string                   |
+| `log_excerpt` | string | no       | If present, must be a string; same max as bug  |
 
 `report_kind` is **not** allowed on feature-request payloads (reject as `invalid_report_kind`).
 
@@ -110,6 +110,8 @@ Shared pure helpers (Vitest / Deno alignment): `validateReportWireBody`, `serial
 - Issue **creation** is burst-gated server-side (separate from the upload fingerprint rate gate); comment updates on mapped issues are not counted toward that create budget.
 - **`kind=bug`:** fingerprint rate gate + catalog fold; GitHub issues use type **Bug** (severity field); `test` stage also labels **`env:test`**. Mapping lives on `report_fingerprint_aggregates.remote_ref`.
 - **`kind=feature_request`:** no fingerprint rate gate / catalog fold; GitHub issues use type **Feature**, label **`user request`** (plus **`env:test`** on the test stage), blank-style body (not the Feature form template), assignee **AK2083**, Planning Status **Todo**. Mapping lives on `report_intake_events.remote_ref` keyed by `event_id`.
+
+- GitHub issue bodies/comments include organizer **free text** after a second redact pass (labeled secrets, emails, phone/date shapes). Residual typed PII can still appear. Prefer a **private** intake repository and limited issue visibility.
 
 Local stub: `supabase/functions/report-intake`.
 

@@ -47,6 +47,16 @@ describe('buildReportIntakeEventInsert', () => {
     delete withoutNotes.user_notes
     expect(buildReportIntakeEventInsert(withoutNotes).user_notes).toBeNull()
   })
+
+  it('re-scrubs labeled secrets in a forged log_excerpt', () => {
+    const row = buildReportIntakeEventInsert({
+      ...PAYLOAD,
+      log_excerpt: '{"token":"hall-secret"}',
+      user_notes: 'email=ada@club.test'
+    })
+    expect(row.log_excerpt).not.toContain('hall-secret')
+    expect(row.user_notes).not.toContain('ada@club.test')
+  })
 })
 
 describe('buildFingerprintAggregateUpsert', () => {

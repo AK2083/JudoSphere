@@ -225,7 +225,7 @@ Organizers do not need a Supabase dashboard or GitHub account to complete a send
 | Receipt (`report_intake_events` / `report_intake_receipts_readable`)         | `event_id`, `fingerprint`, `occurrence`, `contract_version`, **sanitized** `log_excerpt`, `app_version`, optional `user_notes`, `received_at` (+ joined catalog `status` / `remote_ref` on the view) | Raw unsanitized logs; organizer identity; email; phone; passwords; auth tokens |
 | Catalog (`report_fingerprint_aggregates` / `report_intake_catalog_readable`) | `fingerprint`, `occurrence_count`, `first_seen`, `status`, optional `remote_ref` (GitHub issue number string), `updated_at` (+ `last_received_at` on the view)                                       | Full upload body; PII; GitHub tokens; URLs as secrets                          |
 
-`log_excerpt` is already sanitized on the host before upload; the cloud does **not** keep a parallel raw blob. `user_notes` is optional free text from the hall and may be sensitive — treat it carefully in reviews and retention decisions.
+`log_excerpt` is sanitized on the host before upload **and re-scrubbed** in the Edge Function before persist/GitHub. The cloud does **not** keep a parallel raw blob. `user_notes` is optional free text from the hall (length-capped); labeled PII is redacted before GitHub, but residual organizer text may remain — treat GitHub issues as potentially sensitive and prefer a private intake repository.
 
 ### Who can see it
 
@@ -244,7 +244,7 @@ Technical minimization (column set, host sanitization, revoked anon grants, oper
 ## Privacy minimization
 
 - Columns match the upload contract only: fingerprint, occurrence, sanitized log excerpt, app version, optional free-text notes (see **Operator access boundaries & stored data** above).
-- The host must sanitize `log_excerpt` before upload; the cloud does not store a parallel unsanitized blob.
+- The host must sanitize `log_excerpt` before upload; Edge re-scrubs with the same catalog before persist and GitHub drafts. The cloud does not store a parallel unsanitized blob.
 - No organizer identity, email, phone, passwords, or unsanitized log blobs.
 - `user_notes` may contain organizer-written text; treat as potentially sensitive in reviews and retention decisions.
 
