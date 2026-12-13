@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
   }
 
   const payload = result.payload
-  const rate = applyFingerprintRateGate(payload.fingerprint)
+  const rate = await applyFingerprintRateGate(payload.fingerprint)
   if (!rate.allow) {
     const response = failResponse(429, rate.error)
     response.headers.set('Retry-After', String(rate.retry_after_seconds))

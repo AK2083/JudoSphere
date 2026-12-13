@@ -88,6 +88,7 @@
       "eslint --fix",
       "prettier --write"
     ],
+    "supabase/functions/**/*.ts": "prettier --write",
     "*.{md,json,jsonc}": "prettier --write"
   }
 }

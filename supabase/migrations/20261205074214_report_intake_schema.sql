@@ -56,6 +56,8 @@ create table public.report_fingerprint_aggregates (
 
 alter table public.report_intake_events enable row level security;
 alter table public.report_fingerprint_aggregates enable row level security;
+alter table public.report_intake_events force row level security;
+alter table public.report_fingerprint_aggregates force row level security;
 
 -- No CREATE POLICY for anon/authenticated: with RLS on and no allow-policies, those roles
 -- cannot read or write rows even if table privileges remain. Revoke privileges anyway so
@@ -63,6 +65,25 @@ alter table public.report_fingerprint_aggregates enable row level security;
 
 revoke all on table public.report_intake_events from anon, authenticated;
 revoke all on table public.report_fingerprint_aggregates from anon, authenticated;
+revoke all on table public.report_intake_events from public;
+revoke all on table public.report_fingerprint_aggregates from public;
+
+-- Edge Function rate gates (per-fingerprint + global GitHub create burst) persist across cold starts.
+create table public.report_intake_rate_limit_buckets (
+  bucket_key text primary key,
+  hit_timestamps_ms bigint[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.report_intake_rate_limit_buckets enable row level security;
+alter table public.report_intake_rate_limit_buckets force row level security;
+
+revoke all on table public.report_intake_rate_limit_buckets from anon, authenticated;
+revoke all on table public.report_intake_rate_limit_buckets from public;
+grant select, insert, update, delete on table public.report_intake_rate_limit_buckets to service_role;
+
+comment on table public.report_intake_rate_limit_buckets is
+  'Sliding-window rate limit state for report-intake Edge Function (service role only).';
 
 -- Server-side Edge Function path (service role bypasses RLS; keep explicit table grants).
 grant select, insert, update, delete on table public.report_intake_events to service_role;
@@ -126,5 +147,7 @@ comment on view public.report_intake_catalog_readable is
 
 revoke all on table public.report_intake_receipts_readable from anon, authenticated;
 revoke all on table public.report_intake_catalog_readable from anon, authenticated;
+revoke all on table public.report_intake_receipts_readable from public;
+revoke all on table public.report_intake_catalog_readable from public;
 grant select on table public.report_intake_receipts_readable to service_role;
 grant select on table public.report_intake_catalog_readable to service_role;

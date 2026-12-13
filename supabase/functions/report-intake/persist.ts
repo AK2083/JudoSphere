@@ -123,7 +123,7 @@ async function syncGitHubIssueMapping(
     return { status, remote_ref: decision.remote_ref }
   }
 
-  const createGate = applyGitHubIssueCreateRateGate()
+  const createGate = await applyGitHubIssueCreateRateGate()
   if (!createGate.allow) {
     console.error(
       JSON.stringify({

@@ -13,6 +13,8 @@ Persona: **Maintainer** — operator-side triage and docs; not a competition-day
 
 While pre-production, schema + RLS live in one squashed migration: `supabase/migrations/*_report_intake_schema.sql`. Edit that file in place instead of stacking new scripts until a real remote has applied it.
 
+Local `supabase/config.jsonc` sets `api.auto_expose_new_tables` to **`false`** so new `public` objects need explicit `GRANT`s before they appear on the Data API (same hygiene as production).
+
 ## Tables
 
 Two tables, two jobs:
@@ -85,7 +87,7 @@ Fingerprint → GitHub **Bug** mapping (Feature **#138**) uses catalog `remote_r
 
 Feature-request → GitHub **Feature** mapping (Feature **#143** / Tasks **#178**, **#180**) uses receipt `remote_ref` on `report_intake_events` (`createFeatureIssue.ts`). New issues use type **Feature**, assignee **AK2083**, label **`user request`**, a blank-style title/description body, and soft-add to **JudoSphere Planning** with Status **Todo** (board backlog column; other Planning fields stay empty). Idempotent re-sends comment on the same Feature issue; crash fingerprint catalog rows are not created.
 
-A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only; comment updates are not counted toward that budget.
+A separate burst gate (`issueCreateRateGate.ts`) limits **issue creation** only; comment updates are not counted toward that budget. Fingerprint and create gates persist timestamps in `report_intake_rate_limit_buckets` (service role only) so cold starts do not reset limits.
 
 **Server-only Edge Function env (never ship in the desktop app or anon key path):**
 

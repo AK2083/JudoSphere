@@ -1,11 +1,11 @@
 /**
- * In-memory per-fingerprint rate gate for anon callers (mirrors shared evaluateFingerprintRateGate).
+ * Per-fingerprint rate gate for anon callers (mirrors shared evaluateFingerprintRateGate).
+ * State persists in `report_intake_rate_limit_buckets` via service role.
  */
 
+import { loadRateLimitTimestamps, saveRateLimitTimestamps } from './rateLimitStore.ts'
 import type { ReportIntakeRateGateDecision } from './types.ts'
 import { REPORT_INTAKE_RATE_MAX_REQUESTS, REPORT_INTAKE_RATE_WINDOW_MS } from './types.ts'
-
-const fingerprintHits = new Map<string, number[]>()
 
 /** Pure sliding-window evaluation (shared twin). */
 export function evaluateFingerprintRateGate(
@@ -35,18 +35,18 @@ export function evaluateFingerprintRateGate(
 }
 
 /**
- * Applies the in-memory rate gate for one fingerprint.
+ * Applies the rate gate for one fingerprint (DB-backed when service role is configured).
  *
  * @param fingerprint - Validated SHA-256 fingerprint key
  * @param nowMs - Current time in ms
  * @returns Rate-gate decision
  */
-export function applyFingerprintRateGate(
+export async function applyFingerprintRateGate(
   fingerprint: string,
   nowMs: number = Date.now()
-): ReportIntakeRateGateDecision {
-  const prior = fingerprintHits.get(fingerprint) ?? []
+): Promise<ReportIntakeRateGateDecision> {
+  const prior = await loadRateLimitTimestamps(fingerprint)
   const decision = evaluateFingerprintRateGate(prior, nowMs)
-  fingerprintHits.set(fingerprint, decision.timestamps)
+  await saveRateLimitTimestamps(fingerprint, decision.timestamps)
   return decision
 }

@@ -9,6 +9,9 @@ export const REPORT_INTAKE_EVENT_TABLE = 'report_intake_events'
 /** Fingerprint aggregate catalog table name. */
 export const REPORT_FINGERPRINT_AGGREGATE_TABLE = 'report_fingerprint_aggregates'
 
+/** Edge Function sliding-window rate limit state (service role only). */
+export const REPORT_INTAKE_RATE_LIMIT_TABLE = 'report_intake_rate_limit_buckets'
+
 /** Maintainer triage view: receipts + joined catalog fields (Feature #139 / Task #170). */
 export const REPORT_INTAKE_RECEIPTS_READABLE_VIEW = 'report_intake_receipts_readable'
 
