@@ -2,7 +2,8 @@
 //!
 //! - **Call sites** use [`HostLogger`] — no `tauri-plugin-log` types.
 //! - **App wiring** (`lib.rs`) uses [`configure_log_builder`] once at startup for durable file sinks.
-//! - Host UI forwards via [`commands::forward_ui_log`] into [`accept_forwarded_ui_record`].
+//! - Host UI forwards via [`commands::forward_ui_log`] into [`accept_forwarded_ui_record`]
+//!   (sanitized with [`sanitize_structured_extract`] before the durable write).
 //! - Export uses [`commands::sanitize_log_extract`]; feedback attach sanitizes via
 //!   [`sanitize_structured_extract`] inside the error_report store.
 //!
