@@ -3,6 +3,8 @@
  * Title + description only — no Feature-template User Story / AC fill-in (Task #180).
  */
 
+import { sanitizeLogTextForClient } from '@shared/lib/logRedact/sanitizeLogTextForClient'
+
 import type { ReportWireFeatureRequestPayload } from './reportWireTypes'
 
 /** Max characters of the description included in the issue body. */
@@ -33,10 +35,16 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
 export function buildGitHubFeatureIssueDraft(
   payload: ReportWireFeatureRequestPayload
 ): GitHubFeatureIssueDraft {
-  const titleCut = truncate(payload.title.trim(), GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS)
+  const titleCut = truncate(
+    sanitizeLogTextForClient(payload.title.trim()),
+    GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS
+  )
   const title = titleCut.truncated ? `${titleCut.text}…` : titleCut.text
 
-  const descriptionCut = truncate(payload.description.trim(), GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS)
+  const descriptionCut = truncate(
+    sanitizeLogTextForClient(payload.description.trim()),
+    GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS
+  )
   const descriptionBlock = descriptionCut.truncated
     ? `${descriptionCut.text}… _(truncated)_`
     : descriptionCut.text

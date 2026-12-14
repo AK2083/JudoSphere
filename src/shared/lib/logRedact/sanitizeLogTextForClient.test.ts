@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   logTextLikelyContainsEmail,
   REDACTED,
-  sanitizeLogTextForClient
+  sanitizeLogTextForClient,
+  sanitizeStructuredExtractForClient
 } from './sanitizeLogTextForClient'
 
 describe('sanitizeLogTextForClient', () => {
@@ -27,6 +28,30 @@ describe('sanitizeLogTextForClient', () => {
     const out = sanitizeLogTextForClient(`token="secret" pin='1234'`)
     expect(out).toContain(`token="${REDACTED}"`)
     expect(out).toContain(`pin='${REDACTED}'`)
+  })
+})
+
+describe('sanitizeStructuredExtractForClient', () => {
+  it('redacts sensitive JSON keys and string leaves', () => {
+    const out = sanitizeStructuredExtractForClient(
+      '{"token":"abc","note":"email=ada@test.example"}'
+    )
+    expect(out).toContain(REDACTED)
+    expect(out).not.toContain('abc')
+    expect(out).not.toContain('ada@test.example')
+  })
+
+  it('falls back to plain-text rules when JSON is invalid', () => {
+    const out = sanitizeStructuredExtractForClient('pin=1234 ready')
+    expect(out).not.toContain('1234')
+    expect(out).toContain('ready')
+  })
+
+  it('walks arrays and leaves non-string primitives', () => {
+    const out = sanitizeStructuredExtractForClient('{"n":1,"ok":true,"lines":["token=abc"]}')
+    expect(out).toContain('"n":1')
+    expect(out).toContain('"ok":true')
+    expect(out).not.toContain('token=abc')
   })
 })
 

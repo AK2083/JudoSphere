@@ -41,4 +41,14 @@ describe('buildGitHubFeatureIssueDraft', () => {
     expect(draft.title.startsWith('Feature:')).toBe(false)
     expect(draft.body).toContain('… _(truncated)_')
   })
+
+  it('redacts likely PII in title and description', () => {
+    const draft = buildGitHubFeatureIssueDraft({
+      ...PAYLOAD,
+      title: 'email=ada@club.test',
+      description: 'call +49 170 1234567'
+    })
+    expect(draft.title).not.toContain('ada@club.test')
+    expect(draft.body).not.toContain('170 1234567')
+  })
 })

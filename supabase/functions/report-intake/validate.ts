@@ -4,6 +4,7 @@
  */
 
 import { parseOptionalReportKind } from './issueSeverity.ts'
+import { sanitizeLogText, sanitizeStructuredExtract } from './sanitize.ts'
 import type {
   JsonObject,
   JsonValue,
@@ -19,8 +20,12 @@ import type {
 } from './types.ts'
 import {
   REPORT_WIRE_CONTRACT_VERSION_MIN,
+  REPORT_WIRE_DESCRIPTION_MAX_CHARS,
   REPORT_WIRE_FINGERPRINT_HEX_LENGTH,
-  REPORT_WIRE_KINDS
+  REPORT_WIRE_KINDS,
+  REPORT_WIRE_LOG_EXCERPT_MAX_CHARS,
+  REPORT_WIRE_TITLE_MAX_CHARS,
+  REPORT_WIRE_USER_NOTES_MAX_CHARS
 } from './types.ts'
 
 type ReportWireFieldRule = {
@@ -87,7 +92,48 @@ function parseOptionalUserNotes(raw: JsonValue | undefined): ReportWireOptionalN
   if (raw === undefined || raw === null) return { ok: true }
   if (typeof raw !== 'string') return fail('invalid_user_notes', 'user_notes')
   const trimmed = raw.trim()
-  return trimmed === '' ? { ok: true } : { ok: true, value: trimmed }
+  if (trimmed === '') return { ok: true }
+  if (trimmed.length > REPORT_WIRE_USER_NOTES_MAX_CHARS) {
+    return fail('invalid_user_notes', 'user_notes')
+  }
+  return { ok: true, value: trimmed }
+}
+
+function requireMaxChars(
+  value: string,
+  max: number,
+  error: string,
+  field: string
+): ReportWireValidationFailure | null {
+  return value.length > max ? fail(error, field) : null
+}
+
+function scrubBugPayload(payload: ReportWireBugPayload): ReportWireBugPayload {
+  const scrubbed: ReportWireBugPayload = {
+    ...payload,
+    log_excerpt: sanitizeStructuredExtract(payload.log_excerpt)
+  }
+  if (payload.user_notes !== undefined) {
+    scrubbed.user_notes = sanitizeLogText(payload.user_notes)
+  }
+  return scrubbed
+}
+
+function scrubFeaturePayload(
+  payload: ReportWireFeatureRequestPayload
+): ReportWireFeatureRequestPayload {
+  const scrubbed: ReportWireFeatureRequestPayload = {
+    ...payload,
+    title: sanitizeLogText(payload.title),
+    description: sanitizeLogText(payload.description)
+  }
+  if (payload.user_notes !== undefined) {
+    scrubbed.user_notes = sanitizeLogText(payload.user_notes)
+  }
+  if (payload.log_excerpt !== undefined) {
+    scrubbed.log_excerpt = sanitizeStructuredExtract(payload.log_excerpt)
+  }
+  return scrubbed
 }
 
 function parseKind(raw: JsonValue | undefined): ReportWireKind | null | undefined {
@@ -124,6 +170,13 @@ function parseOptionalLogExcerpt(
 ): { ok: true; value?: string } | ReportWireValidationFailure {
   if (raw === undefined || raw === null) return { ok: true }
   if (typeof raw !== 'string') return fail('invalid_log_excerpt', 'log_excerpt')
+  const oversize = requireMaxChars(
+    raw,
+    REPORT_WIRE_LOG_EXCERPT_MAX_CHARS,
+    'invalid_log_excerpt',
+    'log_excerpt'
+  )
+  if (oversize) return oversize
   return { ok: true, value: raw }
 }
 
@@ -134,6 +187,9 @@ function parseRequiredFeatureText(
 ): { ok: true; value: string } | ReportWireValidationFailure {
   const value = parseNonEmptyString(raw)
   if (value === undefined) return fail(error, field)
+  const max = field === 'title' ? REPORT_WIRE_TITLE_MAX_CHARS : REPORT_WIRE_DESCRIPTION_MAX_CHARS
+  const oversize = requireMaxChars(value, max, error, field)
+  if (oversize) return oversize
   return { ok: true, value }
 }
 
@@ -161,6 +217,13 @@ function validateBugPayload(
   if (occurrence === undefined) return fail('invalid_occurrence', 'occurrence')
 
   if (typeof body.log_excerpt !== 'string') return fail('invalid_log_excerpt', 'log_excerpt')
+  const excerptOversize = requireMaxChars(
+    body.log_excerpt,
+    REPORT_WIRE_LOG_EXCERPT_MAX_CHARS,
+    'invalid_log_excerpt',
+    'log_excerpt'
+  )
+  if (excerptOversize) return excerptOversize
 
   const reportKind = parseReportKindField(body.report_kind)
   if (!reportKind.ok) return reportKind
@@ -176,7 +239,7 @@ function validateBugPayload(
   }
   if (base.user_notes !== undefined) payload.user_notes = base.user_notes
   if (reportKind.value !== undefined) payload.report_kind = reportKind.value
-  return { ok: true, payload }
+  return { ok: true, payload: scrubBugPayload(payload) }
 }
 
 function validateFeatureRequestPayload(
@@ -218,7 +281,7 @@ function validateFeatureRequestPayload(
   if (fingerprint.value !== undefined) payload.fingerprint = fingerprint.value
   if (occurrence.value !== undefined) payload.occurrence = occurrence.value
   if (logExcerpt.value !== undefined) payload.log_excerpt = logExcerpt.value
-  return { ok: true, payload }
+  return { ok: true, payload: scrubFeaturePayload(payload) }
 }
 
 /** JSON error response helper (no side effects). */

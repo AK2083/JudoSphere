@@ -3,6 +3,8 @@
  * No fingerprint catalog fold — mapping is per `event_id` on the receipt row.
  */
 
+import { sanitizeLogTextForClient } from '@shared/lib/logRedact/sanitizeLogTextForClient'
+
 import type { ReportIntakePersistSuccess } from './reportIntakePersistTypes'
 import type { ReportWireFeatureRequestPayload } from './reportWireTypes'
 
@@ -49,9 +51,10 @@ export function buildFeatureRequestEventInsert(
     contract_version: payload.contract_version,
     log_excerpt: '{}',
     app_version: payload.app_version,
-    user_notes: payload.user_notes ?? null,
-    title: payload.title,
-    description: payload.description,
+    user_notes:
+      payload.user_notes === undefined ? null : sanitizeLogTextForClient(payload.user_notes),
+    title: sanitizeLogTextForClient(payload.title),
+    description: sanitizeLogTextForClient(payload.description),
     remote_ref: null
   }
 }

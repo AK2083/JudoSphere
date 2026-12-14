@@ -2,6 +2,7 @@
  * Pure fold helpers (mirrors src/shared/lib/reportIntakeValidate/persistReportIntake.ts).
  */
 
+import { sanitizeLogText, sanitizeStructuredExtract } from './sanitize.ts'
 import type {
   ReportFingerprintAggregateExisting,
   ReportFingerprintAggregateUpsert,
@@ -28,9 +29,9 @@ export function buildReportIntakeEventInsert(
     fingerprint: payload.fingerprint,
     occurrence: payload.occurrence,
     contract_version: payload.contract_version,
-    log_excerpt: payload.log_excerpt,
+    log_excerpt: sanitizeStructuredExtract(payload.log_excerpt),
     app_version: payload.app_version,
-    user_notes: payload.user_notes ?? null
+    user_notes: payload.user_notes === undefined ? null : sanitizeLogText(payload.user_notes)
   }
 }
 

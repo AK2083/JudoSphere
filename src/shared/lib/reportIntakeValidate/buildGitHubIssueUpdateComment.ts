@@ -2,6 +2,8 @@
  * Privacy-minimized comment body for mapped fingerprint re-sightings (Feature #138 / Task #163).
  */
 
+import { sanitizeLogTextForClient } from '@shared/lib/logRedact/sanitizeLogTextForClient'
+
 import type { ReportWireBugPayload } from './reportWireTypes'
 
 /** Max characters of optional notes included in an update comment. */
@@ -18,7 +20,7 @@ export function buildGitHubIssueUpdateComment(
   payload: ReportWireBugPayload,
   occurrenceCount: number
 ): string {
-  const notesRaw = payload.user_notes?.trim() ?? ''
+  const notesRaw = sanitizeLogTextForClient(payload.user_notes?.trim() ?? '')
   const notesLine =
     notesRaw.length === 0
       ? '- Notes: _none_'

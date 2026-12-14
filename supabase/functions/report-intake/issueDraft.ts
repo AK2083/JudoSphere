@@ -4,6 +4,7 @@
  */
 
 import { resolveGitHubIssueSeverity } from './issueSeverity.ts'
+import { sanitizeLogText, sanitizeStructuredExtract } from './sanitize.ts'
 import type { GitHubIssueDraft, ReportWireBugPayload } from './types.ts'
 
 /** Max characters of optional notes included in Actual Behavior. */
@@ -30,7 +31,7 @@ export function buildGitHubIssueDraft(payload: ReportWireBugPayload): GitHubIssu
   const prefix = payload.fingerprint.slice(0, GITHUB_ISSUE_TITLE_FINGERPRINT_PREFIX_LEN)
   const title = `Bug: user report ${prefix}`
 
-  const notesRaw = payload.user_notes?.trim() ?? ''
+  const notesRaw = sanitizeLogText(payload.user_notes?.trim() ?? '')
   const actualBehavior =
     notesRaw.length === 0
       ? '_No organizer notes provided. See Screenshots / Logs for the sanitized host excerpt._'
@@ -39,7 +40,10 @@ export function buildGitHubIssueDraft(payload: ReportWireBugPayload): GitHubIssu
           return cut.truncated ? `${cut.text}… _(truncated)_` : cut.text
         })()
 
-  const excerptCut = truncate(payload.log_excerpt, GITHUB_ISSUE_EXCERPT_MAX_CHARS)
+  const excerptCut = truncate(
+    sanitizeStructuredExtract(payload.log_excerpt),
+    GITHUB_ISSUE_EXCERPT_MAX_CHARS
+  )
   const excerptBlock = excerptCut.truncated
     ? `${excerptCut.text}…\n\n_(sanitized host excerpt truncated)_`
     : excerptCut.text

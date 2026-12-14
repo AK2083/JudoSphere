@@ -3,6 +3,11 @@
  * Deno Edge Function performs the service-role writes.
  */
 
+import {
+  sanitizeLogTextForClient,
+  sanitizeStructuredExtractForClient
+} from '@shared/lib/logRedact/sanitizeLogTextForClient'
+
 import type {
   ReportFingerprintAggregateExisting,
   ReportFingerprintAggregateUpsert,
@@ -41,9 +46,10 @@ export function buildReportIntakeEventInsert(
     fingerprint: payload.fingerprint,
     occurrence: payload.occurrence,
     contract_version: payload.contract_version,
-    log_excerpt: payload.log_excerpt,
+    log_excerpt: sanitizeStructuredExtractForClient(payload.log_excerpt),
     app_version: payload.app_version,
-    user_notes: payload.user_notes ?? null
+    user_notes:
+      payload.user_notes === undefined ? null : sanitizeLogTextForClient(payload.user_notes)
   }
 }
 

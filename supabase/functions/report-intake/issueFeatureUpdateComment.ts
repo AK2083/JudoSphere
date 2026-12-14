@@ -2,6 +2,7 @@
  * Feature-request update comment (mirrors buildGitHubFeatureIssueUpdateComment.ts).
  */
 
+import { sanitizeLogText } from './sanitize.ts'
 import type { ReportWireFeatureRequestPayload } from './types.ts'
 
 /** Max characters of the description in the update comment. */
@@ -19,7 +20,7 @@ export function buildGitHubFeatureIssueUpdateComment(
   payload: ReportWireFeatureRequestPayload
 ): string {
   const descriptionCut = truncate(
-    payload.description.trim(),
+    sanitizeLogText(payload.description.trim()),
     GITHUB_FEATURE_ISSUE_UPDATE_NOTES_MAX_CHARS
   )
   const descriptionLine = descriptionCut.truncated
@@ -29,7 +30,7 @@ export function buildGitHubFeatureIssueUpdateComment(
   return [
     '### Feature-request intake (idempotent re-send)',
     '',
-    `- Title: ${payload.title.trim()}`,
+    `- Title: ${sanitizeLogText(payload.title.trim())}`,
     `- Description: ${descriptionLine}`,
     `- App version: \`${payload.app_version}\``,
     '',

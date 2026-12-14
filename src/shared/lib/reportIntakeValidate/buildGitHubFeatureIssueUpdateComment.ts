@@ -2,6 +2,8 @@
  * Comment body for idempotent feature-request re-sends.
  */
 
+import { sanitizeLogTextForClient } from '@shared/lib/logRedact/sanitizeLogTextForClient'
+
 import type { ReportWireFeatureRequestPayload } from './reportWireTypes'
 
 /** Max characters of the description in the update comment. */
@@ -24,7 +26,7 @@ export function buildGitHubFeatureIssueUpdateComment(
   payload: ReportWireFeatureRequestPayload
 ): string {
   const descriptionCut = truncate(
-    payload.description.trim(),
+    sanitizeLogTextForClient(payload.description.trim()),
     GITHUB_FEATURE_ISSUE_UPDATE_NOTES_MAX_CHARS
   )
   const descriptionLine = descriptionCut.truncated
@@ -34,7 +36,7 @@ export function buildGitHubFeatureIssueUpdateComment(
   return [
     '### Feature-request intake (idempotent re-send)',
     '',
-    `- Title: ${payload.title.trim()}`,
+    `- Title: ${sanitizeLogTextForClient(payload.title.trim())}`,
     `- Description: ${descriptionLine}`,
     `- App version: \`${payload.app_version}\``,
     '',

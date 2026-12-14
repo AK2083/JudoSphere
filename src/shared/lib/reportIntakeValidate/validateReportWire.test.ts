@@ -6,9 +6,13 @@ import {
   isReportWireFeatureRequestPayload,
   REPORT_WIRE_CONTRACT_VERSION_CURRENT,
   REPORT_WIRE_CONTRACT_VERSION_MIN,
+  REPORT_WIRE_DESCRIPTION_MAX_CHARS,
   REPORT_WIRE_ERROR_CODES,
   REPORT_WIRE_FINGERPRINT_HEX_LENGTH,
-  REPORT_WIRE_KINDS
+  REPORT_WIRE_KINDS,
+  REPORT_WIRE_LOG_EXCERPT_MAX_CHARS,
+  REPORT_WIRE_TITLE_MAX_CHARS,
+  REPORT_WIRE_USER_NOTES_MAX_CHARS
 } from './reportWireTypes'
 import { validateReportWireBody, validateReportWireMethod } from './validateReportWire'
 
@@ -199,6 +203,46 @@ describe('validateReportWireBody', () => {
       error: 'invalid_user_notes',
       field: 'user_notes'
     })
+  })
+
+  it('rejects oversized free-text and log_excerpt', () => {
+    expect(
+      validateReportWireBody(
+        validBugBody({ user_notes: 'n'.repeat(REPORT_WIRE_USER_NOTES_MAX_CHARS + 1) })
+      )
+    ).toMatchObject({ ok: false, error: 'invalid_user_notes', field: 'user_notes' })
+    expect(
+      validateReportWireBody(
+        validBugBody({ log_excerpt: 'e'.repeat(REPORT_WIRE_LOG_EXCERPT_MAX_CHARS + 1) })
+      )
+    ).toMatchObject({ ok: false, error: 'invalid_log_excerpt', field: 'log_excerpt' })
+    expect(
+      validateReportWireBody(
+        validFeatureBody({ title: 't'.repeat(REPORT_WIRE_TITLE_MAX_CHARS + 1) })
+      )
+    ).toMatchObject({ ok: false, error: 'invalid_title', field: 'title' })
+    expect(
+      validateReportWireBody(
+        validFeatureBody({
+          description: 'd'.repeat(REPORT_WIRE_DESCRIPTION_MAX_CHARS + 1)
+        })
+      )
+    ).toMatchObject({ ok: false, error: 'invalid_description', field: 'description' })
+    expect(
+      validateReportWireBody(
+        validFeatureBody({ log_excerpt: 'e'.repeat(REPORT_WIRE_LOG_EXCERPT_MAX_CHARS + 1) })
+      )
+    ).toMatchObject({ ok: false, error: 'invalid_log_excerpt', field: 'log_excerpt' })
+  })
+
+  it('re-scrubs a forged log_excerpt with labeled secrets', () => {
+    const result = validateReportWireBody(
+      validBugBody({ log_excerpt: '{"token":"hall-secret","lines":["boom"]}' })
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok || !isReportWireBugPayload(result.payload)) return
+    expect(result.payload.log_excerpt).not.toContain('hall-secret')
+    expect(result.payload.log_excerpt).toContain('[REDACTED]')
   })
 
   it('accepts optional report_kind and rejects invalid values', () => {

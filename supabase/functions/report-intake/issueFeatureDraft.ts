@@ -2,6 +2,7 @@
  * Privacy-minimized blank-style GitHub Feature issue draft (mirrors buildGitHubFeatureIssueDraft.ts).
  */
 
+import { sanitizeLogText } from './sanitize.ts'
 import type { GitHubFeatureIssueDraft, ReportWireFeatureRequestPayload } from './types.ts'
 
 /** Max characters of the description included in the issue body. */
@@ -23,10 +24,16 @@ function truncate(value: string, maxChars: number): { text: string; truncated: b
 export function buildGitHubFeatureIssueDraft(
   payload: ReportWireFeatureRequestPayload
 ): GitHubFeatureIssueDraft {
-  const titleCut = truncate(payload.title.trim(), GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS)
+  const titleCut = truncate(
+    sanitizeLogText(payload.title.trim()),
+    GITHUB_FEATURE_ISSUE_TITLE_MAX_CHARS
+  )
   const title = titleCut.truncated ? `${titleCut.text}…` : titleCut.text
 
-  const descriptionCut = truncate(payload.description.trim(), GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS)
+  const descriptionCut = truncate(
+    sanitizeLogText(payload.description.trim()),
+    GITHUB_FEATURE_ISSUE_NOTES_MAX_CHARS
+  )
   const descriptionBlock = descriptionCut.truncated
     ? `${descriptionCut.text}… _(truncated)_`
     : descriptionCut.text

@@ -2,6 +2,7 @@
  * Privacy-minimized update comment (mirrors buildGitHubIssueUpdateComment.ts).
  */
 
+import { sanitizeLogText } from './sanitize.ts'
 import type { ReportWireBugPayload } from './types.ts'
 
 export const GITHUB_ISSUE_UPDATE_NOTES_MAX_CHARS = 300 as const
@@ -11,7 +12,7 @@ export function buildGitHubIssueUpdateComment(
   payload: ReportWireBugPayload,
   occurrenceCount: number
 ): string {
-  const notesRaw = payload.user_notes?.trim() ?? ''
+  const notesRaw = sanitizeLogText(payload.user_notes?.trim() ?? '')
   const notesLine =
     notesRaw.length === 0
       ? '- Notes: _none_'
